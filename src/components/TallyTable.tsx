@@ -23,15 +23,15 @@ const cell = (c: Tally | string) =>
   );
 
 /** Rows of make rates side by side, each with the count it came from, so no share hides its size. */
-export function TallyTable({ heads, rows }: { heads: string[]; rows: TallyRow[] }) {
+export function TallyTable({ heads, rows }: { heads: ReactNode[]; rows: TallyRow[] }) {
   return (
     <div className="table-wrap">
       <table className="tally-table">
         <thead>
           <tr>
             <th />
-            {heads.map((h) => (
-              <th key={h}>{h}</th>
+            {heads.map((h, i) => (
+              <th key={i}>{h}</th>
             ))}
           </tr>
         </thead>

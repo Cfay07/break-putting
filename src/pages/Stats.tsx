@@ -24,6 +24,7 @@ import { SampleTag } from '../components/SampleTag';
 import { ShootSplitCard } from '../components/ShootSplitCard';
 import { FilterChips } from '../components/FilterChips';
 import { TopicHero, Tiles } from '../components/TopicHero';
+import { PutterTag } from '../components/PutterTag';
 import { TopicRows, type TopicRow } from '../components/TopicRows';
 import { TallyTable, tonePair } from '../components/TallyTable';
 import { Dial } from '../components/Dial';
@@ -35,6 +36,7 @@ import { lagTrend, lagTrendStory } from '../lib/lagStory';
 import { levelOf } from '../lib/level';
 import {
   birdieStory,
+  MIN_BIRDIE,
   birdieSub,
   birdieVsPar,
   compareRates,
@@ -491,7 +493,7 @@ function RoundStats({ topic }: { topic?: Topic }) {
             </svg>
             Stats
           </button>
-          <h1 className="topic-h1">{TOPICS[topic]}</h1>
+          <h1 className={TOPICS[topic].length > 14 ? 'topic-h1 long' : 'topic-h1'}>{TOPICS[topic]}</h1>
         </>
       ) : (
         <StatsSwitch practice={false} />
@@ -1292,7 +1294,7 @@ function RoundStats({ topic }: { topic?: Topic }) {
                   </p>
                 )
               )}
-              <h2>Every putter</h2>
+              <h2>Every putter, per 18</h2>
               {anyShort && (
                 <p className="small muted" style={{ margin: '0 0 6px' }}>
                   Per eighteen holes, so a nine-hole round counts double.
@@ -1319,8 +1321,8 @@ function RoundStats({ topic }: { topic?: Topic }) {
                       return (
                         <tr key={p.id}>
                           <td>
-                            {p.name}
-                            <span className="small muted" style={{ display: 'block' }}>
+                            <PutterTag putterId={p.id} />
+                            <span className="small muted" style={{ display: 'block', marginTop: 4 }}>
                               {sub.rounds} {sub.rounds === 1 ? 'round' : 'rounds'}
                               {p.active ? ' · in the bag' : ''}
                             </span>
@@ -1328,7 +1330,7 @@ function RoundStats({ topic }: { topic?: Topic }) {
                           <td>{sub.puttsPerRound?.toFixed(1)}</td>
                           <td>{sub.threePuttsPerRound?.toFixed(1)}</td>
                           <td>{pctText(sub.scoringPct)}</td>
-                          <td className={(sub.sgPerRound ?? 0) >= 0 ? 'pos' : 'neg'}>
+                          <td className={sgTone(sub.sgPerRound)}>
                             {signedFor(sub.sgPerRound ?? 0, sample(sub.rounds, 5, 'rounds'))}
                           </td>
                         </tr>
@@ -1343,6 +1345,12 @@ function RoundStats({ topic }: { topic?: Topic }) {
           {!lock && topic === 'birdie' && (
             <>
               <p className="topic-answer">{birdieStory(birdie)}</p>
+              {birdie.tried >= MIN_BIRDIE && (
+                <div className="th-pair th-vs">
+                  <TopicHero value={birdie.holed} label="Birdie putts holed" />
+                  <TopicHero value={Math.round(birdie.expected)} label="Expected at par" />
+                </div>
+              )}
               {birdie.bands.length > 0 && (
                 <>
                   <h2>First putt on the green</h2>
@@ -1363,6 +1371,8 @@ function RoundStats({ topic }: { topic?: Topic }) {
     </div>
   );
 }
+
+const sgTone = (v: number | null) => (v === null ? undefined : v <= -0.05 ? 'neg' : v >= 0.05 ? 'pos' : undefined);
 
 /** A rate after a mistake against every other hole. Red only when it is five points worse. */
 function SpiralRow({ label, you, usual }: { label: string; you: number; usual: number }) {
@@ -1393,6 +1403,7 @@ function PressureSplit({ p }: { p: NonNullable<ReturnType<typeof pressureFor>> }
           {
             label: 'Gained per 18',
             cells: [t.sg === null ? '--' : signed(t.sg, 1), c.sg === null ? '--' : signed(c.sg, 1)],
+            tone: [sgTone(t.sg), sgTone(c.sg)],
           },
           {
             label: 'Bleed a round',
@@ -1444,7 +1455,7 @@ function PutterSplit({ pair }: { pair: NonNullable<ReturnType<typeof putterPair>
       <p className="topic-answer">{putterStory(pair)}</p>
       <h2>Same distances, each putter</h2>
       <TallyTable
-        heads={[a.putter.name, b.putter.name]}
+        heads={[<PutterTag key="a" putterId={a.putter.id} />, <PutterTag key="b" putterId={b.putter.id} />]}
         rows={[
           ...PUTTER_BANDS.map((band, i) => line(band.label, a.bands[i], b.bands[i])),
           line('Lags inside 10%', a.lags, b.lags),

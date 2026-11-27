@@ -3661,3 +3661,23 @@ button.tile:active { filter: brightness(0.97); }
 .topic-page .shape-bar { order: 3; grid-column: 1 / -1; height: 8px; background: var(--sunk); }
 .topic-page .shape-bar > i { background: var(--sage); }
 .topic-page .shape-row:first-child .shape-bar > i { background: var(--ink); }
+.topic-h1.long { font-size: 32px; }
+.topic-page .tally-table td:first-child { color: var(--ink); }
+.topic-page .tally-table th .tag { font-family: var(--label); font-size: 12px; letter-spacing: 0; text-transform: none; }
+.topic-page .compare-n { display: inline; margin-left: 4px; font-family: var(--body); font-size: 11px; font-weight: 600; color: var(--ink-3); }
+.th-vs { margin-top: 20px; align-items: end; }
+.th-vs .th + .th .th-v { font-size: 48px; color: #4d6558; }
+.strike-tiles { display: grid; grid-template-columns: 1fr 1.5fr 1fr; gap: 8px; margin-top: 14px; }
+.st { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 92px; padding: 12px 6px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); }
+.st b { font-family: var(--display); font-size: 32px; font-weight: 800; line-height: 1; color: var(--ink); }
+.st small { margin-top: 6px; font-family: var(--label); font-size: 11px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: var(--ink-2); }
+.st-centre { border: 1.5px solid #1f7a4d; }
+.st-centre b { font-size: 46px; color: #1f7a4d; }
+.topic-page .strike-rounds { gap: 4px; margin-top: 14px; }
+.topic-page .sr-col i { width: 100%; max-width: 34px; border-radius: 3px 3px 0 0; }
+.topic-page .sr-col:last-child i { background: #b5603a; }
+.topic-page .sr-col small { font-family: var(--display); font-size: 13px; font-weight: 700; color: var(--ink); }
+.topic-page .hole-card th, .topic-page .hole-card td { padding: 10px 3px; }
+.topic-page .hole-card tbody td { font-size: 15px; }
+.topic-page .hole-card tbody td:first-child { font-family: var(--display); font-size: 17px; font-weight: 800; }
+.topic-page .hole-card .hc-par { display: block; font-family: var(--body); font-size: 10px; font-weight: 500; color: var(--ink-3); }

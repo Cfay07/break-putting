@@ -1,14 +1,9 @@
-import { useState } from "react";
-import { LAG_FROM, LEAVE_STANDARD } from "../lib/stats";
-import {
-  breakDirsOf,
-  type MissSide,
-  type Round,
-  type Speed,
-} from "../lib/types";
+import { useState } from 'react';
+import { LAG_FROM, LEAVE_STANDARD } from '../lib/stats';
+import { breakDirsOf, type MissSide, type Round, type Speed } from '../lib/types';
 
-type Slope = "up" | "down" | "flat";
-type Result = "good" | "two" | "three";
+type Slope = 'up' | 'down' | 'flat';
+type Result = 'good' | 'two' | 'three';
 
 interface Lag {
   key: string;
@@ -28,24 +23,20 @@ const CAP = 12;
 /** How far a dot can sit from the hole before it would leave the card. */
 const EDGE_X = 122;
 const EDGE_Y = 100;
-const COLOR: Record<Result, string> = {
-  good: "#2e8a5c",
-  two: "#9aa79f",
-  three: "#a52a1f",
-};
-const SLOPES: [Slope | "all", string][] = [
-  ["all", "All"],
-  ["up", "Uphill"],
-  ["down", "Downhill"],
-  ["flat", "Flat"],
+const COLOR: Record<Result, string> = { good: '#2e8a5c', two: '#9aa79f', three: '#a52a1f' };
+const SLOPES: [Slope | 'all', string][] = [
+  ['all', 'All'],
+  ['up', 'Uphill'],
+  ['down', 'Downhill'],
+  ['flat', 'Flat'],
 ];
 
 /** Which way it finished, laid out like the miss grid: short left, long right, the high side up. */
 function direction(side: MissSide, speed: Speed): [number, number] {
   // Dead on line at the right pace is a lip-out, which stays near the hole just past it.
-  if (side === "online" && speed === "good") return [1, 0];
-  const x = speed === "short" ? -1 : speed === "long" ? 1 : 0;
-  const y = side === "high" ? -1 : side === "low" ? 1 : 0;
+  if (side === 'online' && speed === 'good') return [1, 0];
+  const x = speed === 'short' ? -1 : speed === 'long' ? 1 : 0;
+  const y = side === 'high' ? -1 : side === 'low' ? 1 : 0;
   return [x, y];
 }
 
@@ -65,17 +56,8 @@ function lagsOf(rounds: Round[]): Lag[] {
         leave,
         side: p.missSide,
         speed: p.speed,
-        slope: dirs.includes("uphill")
-          ? "up"
-          : dirs.includes("downhill")
-            ? "down"
-            : "flat",
-        result:
-          h.putts.length >= 3
-            ? "three"
-            : leave !== null && leave <= p.d * LEAVE_STANDARD
-              ? "good"
-              : "two",
+        slope: dirs.includes('uphill') ? 'up' : dirs.includes('downhill') ? 'down' : 'flat',
+        result: h.putts.length >= 3 ? 'three' : leave !== null && leave <= p.d * LEAVE_STANDARD ? 'good' : 'two',
       });
     }
   }
@@ -89,7 +71,7 @@ function lagsOf(rounds: Round[]): Lag[] {
  * the average leave of the lags shown, holed ones counting as zero.
  */
 export function LagMap({ rounds }: { rounds: Round[] }) {
-  const [slope, setSlope] = useState<Slope | "all">("all");
+  const [slope, setSlope] = useState<Slope | 'all'>('all');
   // Every lag in the rounds you filtered to. A cap of the newest fifty once hid two of the
   // Cobra's three-putts from its first day; the filter, not the map, decides how far back to go.
   const recent = lagsOf(rounds);
@@ -99,44 +81,36 @@ export function LagMap({ rounds }: { rounds: Round[] }) {
   // A map of the few lags someone bothered to tag is the worst of them, not how they lag. With the
   // DF3 only four of 26 had a finish, and all four were three-putts.
   if (tagged.length * 2 < missed.length) {
-    const threes = tagged.filter((l) => l.result === "three").length;
+    const threes = tagged.filter((l) => l.result === 'three').length;
     return (
       <>
         <h2>Where they finish</h2>
         <div className="card lag-map">
           <p className="small muted" style={{ margin: 0 }}>
-            Only {tagged.length} of your {missed.length} missed lags have where
-            they finished tagged
-            {threes === tagged.length
-              ? ", and every one of them is a three-putt"
-              : ""}
-            , so a map would show the worst of them, not how you lag. It draws
-            once most of them carry a finish.
+            Only {tagged.length} of your {missed.length} missed lags have where they finished tagged
+            {threes === tagged.length ? ', and every one of them is a three-putt' : ''}, so a map would show the worst of
+            them, not how you lag. It draws once most of them carry a finish.
           </p>
         </div>
       </>
     );
   }
 
-  const shown = recent.filter((l) => slope === "all" || l.slope === slope);
-  const plotted = shown.filter(
-    (l) => !l.made && l.side && l.speed && l.leave !== null,
-  );
+  const shown = recent.filter((l) => slope === 'all' || l.slope === slope);
+  const plotted = shown.filter((l) => !l.made && l.side && l.speed && l.leave !== null);
   const left = shown.filter((l) => l.leave !== null);
-  const avg = left.length
-    ? left.reduce((a, l) => a + l.leave!, 0) / left.length
-    : null;
+  const avg = left.length ? left.reduce((a, l) => a + l.leave!, 0) / left.length : null;
   const holed = shown.filter((l) => l.made).length;
   const untagged = shown.filter((l) => !l.made && (!l.side || !l.speed)).length;
 
   const groups = new Map<string, Lag[]>();
   for (const l of plotted) {
-    const k = direction(l.side!, l.speed!).join(",");
+    const k = direction(l.side!, l.speed!).join(',');
     groups.set(k, [...(groups.get(k) ?? []), l]);
   }
   const placed = [...groups.entries()]
     .flatMap(([k, ls]) => {
-      const [x, y] = k.split(",").map(Number);
+      const [x, y] = k.split(',').map(Number);
       const base = Math.atan2(y, x);
       // Cells sit 45 degrees apart, so a fan stays inside about 35 of them however many it holds.
       const step = ls.length > 1 ? Math.min(0.14, 0.6 / (ls.length - 1)) : 0;
@@ -147,18 +121,13 @@ export function LagMap({ rounds }: { rounds: Round[] }) {
           // To scale out past the last ring too, as far as the card allows in that direction. Only
           // a leave longer than the card is pulled in to its edge, so one huge miss never shrinks
           // every other lag into the cup.
-          const room = Math.min(
-            EDGE_X / Math.abs(Math.cos(a) || 1e-6),
-            EDGE_Y / Math.abs(Math.sin(a) || 1e-6),
-          );
+          const room = Math.min(EDGE_X / Math.abs(Math.cos(a) || 1e-6), EDGE_Y / Math.abs(Math.sin(a) || 1e-6));
           const r = Math.min(l.leave! * SCALE, room);
           return { ...l, cx: Math.cos(a) * r, cy: Math.sin(a) * r };
         });
     })
     // Three-putts last, so no plain dot is ever drawn over their 3.
-    .sort(
-      (a, b) => Number(a.result === "three") - Number(b.result === "three"),
-    );
+    .sort((a, b) => Number(a.result === 'three') - Number(b.result === 'three'));
   const present = new Set(recent.map((l) => l.slope));
   const ring = avg !== null && avg > 0 ? Math.min(avg, CAP) * SCALE : null;
 
@@ -168,26 +137,20 @@ export function LagMap({ rounds }: { rounds: Round[] }) {
       <div className="card lag-map">
         {present.size > 1 && (
           <div className="chips chips-sm lm-slopes">
-            {SLOPES.filter(([k]) => k === "all" || present.has(k)).map(
-              ([k, label]) => (
-                <button
-                  key={k}
-                  type="button"
-                  className={slope === k ? "chip chip-sel" : "chip"}
-                  aria-pressed={slope === k}
-                  onClick={() => setSlope(k)}
-                >
-                  {label}
-                </button>
-              ),
-            )}
+            {SLOPES.filter(([k]) => k === 'all' || present.has(k)).map(([k, label]) => (
+              <button
+                key={k}
+                type="button"
+                className={slope === k ? 'chip chip-sel' : 'chip'}
+                aria-pressed={slope === k}
+                onClick={() => setSlope(k)}
+              >
+                {label}
+              </button>
+            ))}
           </div>
         )}
-        <svg
-          viewBox="-130 -108 260 216"
-          role="img"
-          aria-label="Where your lag putts finished around the hole"
-        >
+        <svg viewBox="-130 -108 260 216" role="img" aria-label="Where your lag putts finished around the hole">
           <line x1={-98} y1={0} x2={98} y2={0} className="lm-axis" />
           <line x1={0} y1={-104} x2={0} y2={104} className="lm-axis" />
           {RINGS.map((r) => (
@@ -207,28 +170,15 @@ export function LagMap({ rounds }: { rounds: Round[] }) {
             Low
           </text>
           {placed.map((l) =>
-            l.result === "three" ? (
+            l.result === 'three' ? (
               <g key={l.key}>
-                <circle
-                  cx={l.cx}
-                  cy={l.cy}
-                  r={5.6}
-                  fill={COLOR.three}
-                  className="lm-dot"
-                />
+                <circle cx={l.cx} cy={l.cy} r={5.6} fill={COLOR.three} className="lm-dot" />
                 <text x={l.cx} y={l.cy + 2.4} className="lm-three">
                   3
                 </text>
               </g>
             ) : (
-              <circle
-                key={l.key}
-                cx={l.cx}
-                cy={l.cy}
-                r={4}
-                fill={COLOR[l.result]}
-                className="lm-dot"
-              />
+              <circle key={l.key} cx={l.cx} cy={l.cy} r={4} fill={COLOR[l.result]} className="lm-dot" />
             ),
           )}
           <circle r={4.2} className="lm-cup" />
@@ -238,11 +188,7 @@ export function LagMap({ rounds }: { rounds: Round[] }) {
             </text>
           ))}
           {ring !== null && (
-            <text
-              x={Math.cos(-0.75) * ring + 3}
-              y={Math.sin(-0.75) * ring - 3}
-              className="lm-avg-label"
-            >
+            <text x={Math.cos(-0.75) * ring + 3} y={Math.sin(-0.75) * ring - 3} className="lm-avg-label">
               Avg {avg!.toFixed(1)} ft
             </text>
           )}
@@ -261,16 +207,12 @@ export function LagMap({ rounds }: { rounds: Round[] }) {
             Three-putt
           </span>
         </div>
-        <p className="small muted" style={{ margin: "8px 0 0" }}>
-          Your lags from {LAG_FROM}+ ft, each at the length it left you. Short
-          is left, long is right, the high side is up.
-          {holed ? ` ${holed} went in.` : ""}
-          {plotted.some((l) => l.leave! > CAP)
-            ? ` A dot outside the ${CAP} ft ring went further than that.`
-            : ""}
-          {untagged > 0
-            ? ` ${untagged} had no finish tagged, so they are not on the map.`
-            : ""}
+        <p className="small muted" style={{ margin: '8px 0 0' }}>
+          Your lags from {LAG_FROM}+ ft, each at the length it left you. Short is left, long is right, the high side is
+          up.
+          {holed ? ` ${holed} went in.` : ''}
+          {plotted.some((l) => l.leave! > CAP) ? ` A dot outside the ${CAP} ft ring went further than that.` : ''}
+          {untagged > 0 ? ` ${untagged} had no finish tagged, so they are not on the map.` : ''}
         </p>
       </div>
     </>

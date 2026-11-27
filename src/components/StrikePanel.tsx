@@ -52,65 +52,64 @@ export function StrikePanel({
     <>
       <p className="topic-answer">{strikeStory(rows, byRound.length)}</p>
 
-      <div className="card strike-card">
-        <div className="strike-face" role="img" aria-label="Where on the face your putts came off">
-          {ordered.map((r) => (
-            <div key={r.key} className={`sf-seg sf-${r.key}`} style={{ flexGrow: r.putts }}>
-              <b className="num">{pct(r.putts, total)}%</b>
-              <span>{r.label}</span>
-              <small>{r.putts}</small>
-            </div>
-          ))}
-        </div>
-
-        <div className="field-label">Where the misses went</div>
-        <div className="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>Strike</th>
-                <th>Missed</th>
-                <th>Short</th>
-                <th>Long</th>
-                <th>Right pace</th>
-              </tr>
-            </thead>
-            <tbody>
-              {ordered.map((r) => (
-                <tr key={r.key}>
-                  <td>{r.label}</td>
-                  <td className="num">{r.missed}</td>
-                  <td className={r.short > r.long * 2 && r.short >= 3 ? 'num neg' : 'num'}>{r.short}</td>
-                  <td className={r.long > r.short * 2 && r.long >= 3 ? 'num neg' : 'num'}>{r.long}</td>
-                  <td className="num">{r.pace}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-        {ordered.some((r) => r.missed > r.short + r.long + r.pace) && (
-          <p className="small muted" style={{ margin: '6px 0 0' }}>
-            Misses with no pace tagged count in Missed only.
-          </p>
-        )}
-
-        {byRound.length > 1 && (
-          <>
-            <div className="field-label">Off the middle, round by round</div>
-            <div className="strike-rounds" ref={strip}>
-              {byRound.map((r) => (
-                <div key={r.id} className="sr-col" title={`${r.middle} of ${r.tagged}`}>
-                  <small className="num">{pct(r.middle, r.tagged)}%</small>
-                  <i style={{ height: `${Math.max(4, pct(r.middle, r.tagged) * 0.6)}px` }} />
-                  <span>{fmtDate(r.date).replace(/,? \d{4}$/, '')}</span>
-                </div>
-              ))}
-            </div>
-          </>
-        )}
+      <div className="strike-tiles" role="img" aria-label="Where on the face your putts came off">
+        {ordered.map((r) => (
+          <div key={r.key} className={`st st-${r.key}`}>
+            <b className="num">{pct(r.putts, total)}%</b>
+            <small>
+              {r.label} · {r.putts}
+            </small>
+          </div>
+        ))}
       </div>
 
-      <div className="field-label">Holed against usual</div>
+      <h2>Where the misses went</h2>
+      <div className="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Strike</th>
+              <th>Missed</th>
+              <th>Short</th>
+              <th>Long</th>
+              <th>Right pace</th>
+            </tr>
+          </thead>
+          <tbody>
+            {ordered.map((r) => (
+              <tr key={r.key}>
+                <td>{r.label}</td>
+                <td className="num">{r.missed}</td>
+                <td className={r.short > r.long * 2 && r.short >= 3 ? 'num neg' : 'num'}>{r.short}</td>
+                <td className={r.long > r.short * 2 && r.long >= 3 ? 'num neg' : 'num'}>{r.long}</td>
+                <td className="num">{r.pace}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {ordered.some((r) => r.missed > r.short + r.long + r.pace) && (
+        <p className="small muted" style={{ margin: '6px 0 0' }}>
+          Misses with no pace tagged count in Missed only.
+        </p>
+      )}
+
+      {byRound.length > 1 && (
+        <>
+          <h2>Off the middle, round by round</h2>
+          <div className="strike-rounds" ref={strip}>
+            {byRound.map((r) => (
+              <div key={r.id} className="sr-col" title={`${r.middle} of ${r.tagged}`}>
+                <small className="num">{pct(r.middle, r.tagged)}%</small>
+                <i style={{ height: `${Math.max(4, pct(r.middle, r.tagged) * 0.6)}px` }} />
+                <span>{fmtDate(r.date).replace(/,? \d{4}$/, '')}</span>
+              </div>
+            ))}
+          </div>
+        </>
+      )}
+
+      <h2>Holed against usual</h2>
       <div className="table-wrap">
         <table>
           <thead>

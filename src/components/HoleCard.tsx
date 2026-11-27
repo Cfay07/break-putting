@@ -47,7 +47,7 @@ export function HoleCard({ rows, mixed }: { rows: HoleRow[]; mixed: boolean }) {
               <Cell n={r.pars} of={r.played} />
               <Cell n={r.bogey} of={r.played} />
               <Cell n={r.double} of={r.played} />
-              <td className={r.sg === null ? 'num' : r.sg >= 0 ? 'num pos' : 'num neg'}>
+              <td className={r.sg === null ? 'num' : r.sg >= 0.005 ? 'num pos' : r.sg <= -0.005 ? 'num neg' : 'num'}>
                 {r.sg === null ? '--' : signed(r.sg)}
               </td>
               <td className="num">{r.longestMake === null ? '--' : r.longestMake}</td>
