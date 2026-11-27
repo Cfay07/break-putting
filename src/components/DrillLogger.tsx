@@ -123,6 +123,11 @@ export function DrillLogger({
   const [before, setBefore] = useState(() => historyOf(state.practice, family(drill.id), family));
   const [saved, setSaved] = useState<{ set: PracticeSet; balls?: boolean[] } | null>(null);
   const [round, setRound] = useState(0);
+  const [openedAt, setOpenedAt] = useState(() => new Date().toISOString());
+  const nextRound = () => {
+    setOpenedAt(new Date().toISOString());
+    setRound((n) => n + 1);
+  };
   const Logger = LOGGERS[drill.scoring];
   // The metronome can run under any drill. A tempo drill starts with it on.
   const [beat, setBeat] = useState(() => !!drill.beat);
@@ -147,6 +152,8 @@ export function DrillLogger({
       ...(session ? { session } : {}),
       ...(beat ? { tempo: stroke } : {}),
       ...r,
+      startedAt: openedAt,
+      endedAt: new Date().toISOString(),
     };
     dispatch({ t: 'addPracticeSet', set });
     if (tuning && beat) {
@@ -184,7 +191,7 @@ export function DrillLogger({
     setMoved(null);
     setAsk(false);
     setStroke(pick(saved ? [...state.practice.filter((s) => s.id !== saved.set.id), saved.set] : state.practice));
-    setRound((n) => n + 1);
+    nextRound();
   };
 
   return (
@@ -283,7 +290,7 @@ export function DrillLogger({
               onClick={() => {
                 dispatch({ t: 'deletePracticeSet', id: saved.set.id });
                 setSaved(null);
-                setRound((n) => n + 1);
+                nextRound();
               }}
             >
               Throw this set out

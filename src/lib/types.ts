@@ -462,6 +462,12 @@ export interface PracticeSet {
   /** Finished the drill, or finished inside the clock. */
   finished?: boolean;
   seconds?: number;
+  /**
+   * When the drill screen opened and when the set was saved. Time practiced is built from these, so
+   * sets from before they existed, or typed in after the fact, count their putts but no minutes.
+   */
+  startedAt?: string;
+  endedAt?: string;
   game?: { opponent: string; result: 'win' | 'loss' | 'tie'; mine?: number; theirs?: number };
   /** The session this was rolled inside, if any. */
   session?: string;
