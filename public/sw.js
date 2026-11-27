@@ -15,6 +15,11 @@ self.addEventListener('install', (event) => {
         const files = [...html.matchAll(/(?:src|href)="\.?\/?((?:assets\/)[^"]+|[^"]+\.(?:png|webmanifest))"/g)].map(
           (m) => `./${m[1]}`,
         );
+        // Fonts are named inside the stylesheet, not the page, so read it for them too.
+        for (const css of files.filter((f) => f.endsWith('.css'))) {
+          const text = await fetch(css).then((r) => (r.ok ? r.text() : ''));
+          for (const m of text.matchAll(/url\(\.?\/?([^)]+\.woff2)\)/g)) files.push(`./assets/${m[1].split('/').pop()}`);
+        }
         await cache.addAll([...new Set(files)]);
       })
       .catch(() => undefined)
