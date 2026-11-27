@@ -521,7 +521,6 @@ export function RoundDetail({ id, openHole }: { id: string; openHole?: number })
 
       {tab === 'holes' && (
         <>
-          {beats.n >= 6 && <BeatBar spread={beats} compact />}
           {suspect.length > 0 && (
             <p className="small neg" style={{ margin: '0 0 8px' }}>
               Worth a look: {suspect.map((x) => `hole ${x.hole} (${x.from} ft then ${x.to} ft)`).join(', ')}. Running a
@@ -529,11 +528,12 @@ export function RoundDetail({ id, openHole }: { id: string; openHole?: number })
               the hole if it needs fixing.
             </p>
           )}
-          <div className="sc-wrap">
+          {/* Eighteen rows tighten so the whole card fits one phone screenshot, the thing people send. */}
+          <div className={playedHoles.length > 9 ? 'sc-wrap full' : 'sc-wrap'}>
             <div className="sc-row sc-head" aria-hidden="true">
-              <span className="h">Hole</span>
+              <span className="h">#</span>
               <span className="par-cell">Par</span>
-              <span className="seq">Putts in feet</span>
+              <span className="seq">Putts, ft</span>
               <span className="drop-cell" />
               <span className="sc">Score</span>
               <span className="n">Putts</span>
@@ -627,6 +627,8 @@ export function RoundDetail({ id, openHole }: { id: string; openHole?: number })
           <p className="sc-note">
             Gained is strokes against what tour takes from your first putt. Red holes lost half a stroke or more.
           </p>
+
+          {beats.n >= 6 && <BeatBar spread={beats} compact />}
 
           {bleeds.length > 0 && (
             <div className="sc-bleeds">
