@@ -297,6 +297,35 @@ export function RoundDetail({ id, openHole }: { id: string; openHole?: number })
   const lastPlayed = round.holes.length - 1 - [...round.holes].reverse().findIndex(played);
   const playedHoles = firstPlayed < 0 ? round.holes : round.holes.slice(firstPlayed, lastPlayed + 1);
 
+  const numbersBlock = (
+    <>
+      <div className="round-numbers">
+        {numberTiles.map((t) => (
+          <div key={t.k}>
+            <span>{t.k}</span>
+            <strong className="num">{t.v}</strong>
+            {/* Every tile keeps the line, filled or not, so the rows stay the same height. */}
+            <small>{t.sub ?? ''}</small>
+          </div>
+        ))}
+      </div>
+      {s.threePuttHoles.length > 0 && (
+        <p className="small muted" style={{ margin: '8px 0 0' }}>
+          Three-putts on {s.threePuttHoles.length === 1 ? 'hole' : 'holes'} {s.threePuttHoles.join(', ')}.
+        </p>
+      )}
+      {!practice && (
+        <p className="small muted tiles-note">
+          {noUsualYet
+            ? 'Usual shows once you have eight rounds of this length to compare with.'
+            : 'Usual is the middle of your other rounds of this length.'}
+          {roundXp !== null &&
+            ' Expected is what a tour player would take from your first putts, with the break on each one priced from your own putting. It has no usual, because it depends on the putts you faced.'}
+        </p>
+      )}
+    </>
+  );
+
   return (
     <>
       <div className="rd-nav">
@@ -448,30 +477,7 @@ export function RoundDetail({ id, openHole }: { id: string; openHole?: number })
 
       {!practice && <RoundStory round={round} rounds={state.rounds} stats={s} baseline={state.baseline} numbers={false} />}
 
-      <div className="round-numbers">
-        {numberTiles.map((t) => (
-          <div key={t.k}>
-            <span>{t.k}</span>
-            <strong className={t.cls ? `num ${t.cls}` : 'num'}>{t.v}</strong>
-            {/* Every tile keeps the line, filled or not, so the rows stay the same height. */}
-            <small>{t.sub ?? ''}</small>
-          </div>
-        ))}
-      </div>
-      {s.threePuttHoles.length > 0 && (
-        <p className="small muted" style={{ margin: '8px 0 0' }}>
-          Three-putts on {s.threePuttHoles.length === 1 ? 'hole' : 'holes'} {s.threePuttHoles.join(', ')}.
-        </p>
-      )}
-      {!practice && (
-        <p className="small muted tiles-note">
-          {noUsualYet
-            ? 'Usual shows once you have eight rounds of this length to compare with.'
-            : 'Usual is the middle of your other rounds of this length.'}
-          {roundXp !== null &&
-            ' Expected is what a tour player would take from your first putts, with the break on each one priced from your own putting. It has no usual, because it depends on the putts you faced.'}
-        </p>
-      )}
+      {practice && numbersBlock}
       {mismatch && (
         <p className="small neg" style={{ margin: '6px 0 0' }}>
           The card says {round.recordedPutts} putts; {s.totalPutts} are logged here.
@@ -619,6 +625,15 @@ export function RoundDetail({ id, openHole }: { id: string; openHole?: number })
             Gained is putting strokes gained on that hole, against what tour takes from your first putt's distance. The
             bold reds are where the round went. Total is your score against par as the round went.
           </p>
+
+          {!practice && (
+            <details className="more-numbers">
+              <summary>
+                <span>More numbers from this round</span>
+              </summary>
+              {numbersBlock}
+            </details>
+          )}
 
           {bleeds.length > 0 && (
             <p className="small muted" style={{ marginTop: 8 }}>
