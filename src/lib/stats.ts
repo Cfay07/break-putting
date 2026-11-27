@@ -518,6 +518,28 @@ export function missAnatomy(rounds: Round[]): MissAnatomy {
   return out;
 }
 
+export type MissCell = `${'low' | 'online' | 'high'}-${'long' | 'good' | 'short'}`;
+
+/**
+ * Where tagged misses finished, side by pace, on the same misses missAnatomy judges, so the grid
+ * and the two headline numbers above it always add up to the same total. On line at the right
+ * pace is a lip-out.
+ */
+export function missGrid(rounds: Round[]): { judged: number; cells: Record<MissCell, number> } {
+  const cells = {} as Record<MissCell, number>;
+  for (const side of ['low', 'online', 'high'] as const)
+    for (const pace of ['long', 'good', 'short'] as const) cells[`${side}-${pace}`] = 0;
+  let judged = 0;
+  for (const r of rounds)
+    for (const h of r.holes)
+      for (const p of h.putts) {
+        if (p.made || p.d < SCORING_MIN || !p.missSide || !p.speed) continue;
+        cells[`${p.missSide}-${p.speed}`]++;
+        judged++;
+      }
+  return { judged, cells };
+}
+
 export interface LagSave {
   /** Every first putt from the lag line out, holed ones included. */
   lags: number;

@@ -23,6 +23,7 @@ import { StrikePanel } from '../components/StrikePanel';
 import { SampleTag } from '../components/SampleTag';
 import { ShootSplitCard } from '../components/ShootSplitCard';
 import { FilterChips } from '../components/FilterChips';
+import { FinishGrid } from '../components/FinishGrid';
 import { TopicHero, Tiles } from '../components/TopicHero';
 import { PutterTag } from '../components/PutterTag';
 import { TopicRows, type TopicRow } from '../components/TopicRows';
@@ -76,6 +77,7 @@ import {
   byGreenSpeed,
   lagSaves,
   missAnatomy,
+  missGrid,
   missShapes,
   volatility,
   overall,
@@ -265,6 +267,7 @@ function RoundStats({ topic }: { topic?: Topic }) {
   }, [rounds, state.baseline]);
 
   const miss = useMemo(() => missAnatomy(rounds), [rounds]);
+  const grid = useMemo(() => missGrid(rounds), [rounds]);
   const shapes = useMemo(() => missShapes(rounds), [rounds]);
   const vol = useMemo(() => volatility(rounds, state.baseline), [rounds, state.baseline]);
   const bleed = useMemo(() => bleedSummary(rounds), [rounds]);
@@ -980,7 +983,8 @@ function RoundStats({ topic }: { topic?: Topic }) {
               <MissShapesPanel shapes={shapes} />
 
               <h2>Where they finish</h2>
-              <PatternPanel stats={o.pooled} taggedRounds={taggedRounds} />
+              <FinishGrid judged={grid.judged} cells={grid.cells} />
+              <PatternPanel stats={o.pooled} taggedRounds={taggedRounds} dial={grid.judged === 0} />
             </>
           )}
 

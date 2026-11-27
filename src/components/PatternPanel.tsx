@@ -35,10 +35,13 @@ export function PatternPanel({
   stats,
   taggedRounds = 1,
   stroke = true,
+  dial = true,
 }: {
   stats: Stats;
   taggedRounds?: number;
   stroke?: boolean;
+  /** Off where a fuller picture of where the misses finished already sits above. */
+  dial?: boolean;
 }) {
   const p = stats.pattern;
   const bias = readBias(p, taggedRounds);
@@ -58,8 +61,8 @@ export function PatternPanel({
           missed. Imported rounds carry no tags, so this is a smaller sample than the rest of the page.
         </p>
       )}
-      <TendencyDial high={p.high} low={p.low} short={p.short} long={p.long} />
-      {stroke && paceTotal >= 1 && (
+      {dial && <TendencyDial high={p.high} low={p.low} short={p.short} long={p.long} />}
+      {dial && stroke && paceTotal >= 1 && (
         <p className="small" style={{ marginTop: 0 }}>
           {p.short >= p.long ? p.short : p.long} of {paceTotal} pace misses were {p.short >= p.long ? 'short' : 'long'}.
         </p>

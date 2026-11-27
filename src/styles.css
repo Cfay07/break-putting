@@ -3681,3 +3681,16 @@ button.tile:active { filter: brightness(0.97); }
 .topic-page .hole-card tbody td { font-size: 15px; }
 .topic-page .hole-card tbody td:first-child { font-family: var(--display); font-size: 17px; font-weight: 800; }
 .topic-page .hole-card .hc-par { display: block; font-family: var(--body); font-size: 10px; font-weight: 500; color: var(--ink-3); }
+.fg-grid { display: grid; grid-template-columns: 64px repeat(3, minmax(0, 1fr)); gap: 6px; margin-top: 14px; }
+.fg-row { display: contents; }
+.fg-col { padding-bottom: 2px; text-align: center; font-family: var(--label); font-size: 11px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: var(--ink-2); }
+.fg-k { align-self: center; font-family: var(--label); font-size: 15px; font-weight: 600; line-height: 1.15; color: var(--ink); }
+.fg-cell { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 72px; border: 1.5px solid transparent; border-radius: 12px; background: var(--sunk); }
+.fg-cell b { font-family: var(--display); font-size: 30px; font-weight: 800; line-height: 1; color: var(--ink); }
+.fg-cell small { margin-top: 3px; font-size: 12px; font-weight: 600; color: var(--ink-2); }
+.fg-cell.top { border-color: var(--ink); background: var(--card); }
+.fg-cup { border-color: var(--line); background: var(--card); }
+.fg-cup i { width: 16px; height: 16px; border-radius: 50%; background: var(--ink); }
+.fg-cup small { margin-top: 6px; }
+.fg-you { display: flex; flex-direction: column; align-items: center; gap: 2px; font-family: var(--label); font-size: 11px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: var(--ink-2); }
+.fg { margin-bottom: 16px; }
