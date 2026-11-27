@@ -22,6 +22,7 @@ import { readError } from '../lib/readError';
 import { StrikePanel } from '../components/StrikePanel';
 import { SampleTag } from '../components/SampleTag';
 import { ShootSplitCard } from '../components/ShootSplitCard';
+import { FilterChips } from '../components/FilterChips';
 import { TopicRows, type TopicRow } from '../components/TopicRows';
 import { TallyTable, tonePair } from '../components/TallyTable';
 import { Dial } from '../components/Dial';
@@ -84,13 +85,16 @@ import { useApp } from '../lib/store';
 /** Rounds or practice. Two views of the same tab that never share a number. */
 function StatsSwitch({ practice }: { practice: boolean }) {
   return (
-    <div className="seg seg-quiet" role="group" aria-label="Which stats" style={{ marginBottom: 12 }}>
-      <a className="seg-link" aria-current={!practice} href="#/stats">
-        Rounds
-      </a>
-      <a className="seg-link" aria-current={practice} href="#/stats/practice">
-        Practice
-      </a>
+    <div className="stats-head">
+      <h1>Stats</h1>
+      <div className="stats-switch" role="group" aria-label="Which stats">
+        <a aria-current={!practice} href="#/stats">
+          Rounds
+        </a>
+        <a aria-current={practice} href="#/stats/practice">
+          Practice
+        </a>
+      </div>
     </div>
   );
 }
@@ -453,11 +457,12 @@ function RoundStats({ topic }: { topic?: Topic }) {
           : null,
       fmt: fmtIndex,
       better: 'down',
+      spark: handicap.length >= 3 ? handicap.map((h) => h.index) : undefined,
     }),
   ];
   const home = (
     <>
-      {scoreSplit && <ShootSplitCard split={scoreSplit} within={within} practice={null} />}
+      {scoreSplit && <ShootSplitCard split={scoreSplit} within={within} />}
       <TargetLine />
       {where.length > 0 && <p className="topic-group">Where the strokes go</p>}
       {where.length > 0 && <TopicRows rows={where} />}
@@ -487,13 +492,13 @@ function RoundStats({ topic }: { topic?: Topic }) {
       ) : (
         <StatsSwitch practice={false} />
       )}
-      <button className={isFiltered(filter) ? 'filter-bar on' : 'filter-bar'} onClick={() => setFilterOpen(true)}>
-        <span className="filter-bar-k">Showing</span>
-        <span className="filter-bar-v">{filterLabel(filter, state.putters)}</span>
-        <span className="filter-bar-n">
-          {rounds.length} {rounds.length === 1 ? 'round' : 'rounds'}
-        </span>
-      </button>
+      <FilterChips
+        filter={filter}
+        putters={state.putters}
+        rounds={rounds.length}
+        onOpen={() => setFilterOpen(true)}
+        onChange={setFilter}
+      />
 
       {filterOpen && (
         <StatsFilter

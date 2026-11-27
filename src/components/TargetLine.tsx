@@ -14,7 +14,7 @@ export function TargetLine() {
       <span className="tl-what">
         Your target · <b>{target.title}</b>
       </span>
-      <span className="tl-go">Practice ›</span>
+      <span className="tl-go">Practice it →</span>
     </button>
   );
 }

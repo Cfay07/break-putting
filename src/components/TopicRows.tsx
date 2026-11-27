@@ -9,8 +9,10 @@ export interface TopicRow {
   fmt?: (v: number) => string;
   /** Which way is good, so the arrow is green when it moved the right way. */
   better?: 'up' | 'down';
-  /** Bar length, nought to one. Red when more is worse. */
+  /** Bar length, nought to one. */
   bar?: number;
+  /** A small line of the number over time, oldest first, drawn in place of the bar. */
+  spark?: number[];
   /** Shown in place of a trend, when there is a number but no comparison worth one. */
   note?: string;
   /** Not enough yet: the row greys out and this says how far there is to go. */
@@ -40,25 +42,23 @@ export function TopicRows({ rows, base = '/stats/t/' }: { rows: TopicRow[]; base
       {rows.map((row) => (
         <button
           key={row.key}
-          className={['topic-row', row.bar === undefined && 'nobar', row.locked !== undefined && 'locked']
+          className={['topic-row', row.bar === undefined && !(row.spark && row.spark.length > 2) && 'nobar', row.locked !== undefined && 'locked']
             .filter(Boolean)
             .join(' ')}
           onClick={() => go(`${base}${row.key}`)}
         >
           <span className="tr-name">
-            <b>{row.title}</b>
+            <b>
+              {row.key === 'bleed' && <Drop />}
+              {row.title}
+            </b>
             <small>{row.sub}</small>
           </span>
-          {/* No track at all when there is no number to draw: an empty bar reads as a missing one, and the
-              row's text takes the room. */}
-          {row.bar !== undefined ? (
+          {row.spark && row.spark.length > 2 ? (
+            <Spark values={row.spark} />
+          ) : row.bar !== undefined ? (
             <span className="tr-bar">
-              <i
-                style={{
-                  width: `${Math.max(0, Math.min(1, row.bar)) * 100}%`,
-                  background: row.better === 'down' ? '#a52a1f' : '#2e8a5c',
-                }}
-              />
+              <i style={{ width: `${Math.max(0, Math.min(1, row.bar)) * 100}%` }} />
             </span>
           ) : null}
           <span className="tr-val num">
@@ -72,5 +72,28 @@ export function TopicRows({ rows, base = '/stats/t/' }: { rows: TopicRow[]; base
         </button>
       ))}
     </div>
+  );
+}
+
+function Drop() {
+  return (
+    <svg className="tr-drop" width="10" height="13" viewBox="0 0 10 13" aria-hidden="true">
+      <path d="M5 0.5C5 0.5 0.8 5.6 0.8 8.4a4.2 4.2 0 0 0 8.4 0C9.2 5.6 5 0.5 5 0.5z" fill="currentColor" />
+    </svg>
+  );
+}
+
+function Spark({ values }: { values: number[] }) {
+  const w = 84;
+  const h = 24;
+  const lo = Math.min(...values);
+  const span = Math.max(...values) - lo || 1;
+  const pts = values.map((v, i) => [(i / (values.length - 1)) * (w - 6) + 1, h - 3 - ((v - lo) / span) * (h - 6)]);
+  const last = pts[pts.length - 1]!;
+  return (
+    <svg className="tr-spark" width={w} height={h} viewBox={`0 0 ${w} ${h}`} aria-hidden="true">
+      <polyline points={pts.map((p) => p.join(',')).join(' ')} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" />
+      <circle cx={last[0]} cy={last[1]} r="3.2" fill="#b5603a" />
+    </svg>
   );
 }

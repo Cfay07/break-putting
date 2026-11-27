@@ -356,11 +356,9 @@ export default function App() {
       ? live
         ? 'Logging'
         : 'Track'
-      : route === '/stats'
-        ? 'All rounds'
-        : route === '/stats/practice'
-          ? 'Practice'
-          : route.startsWith('/stats/p/')
+      : route === '/stats' || route === '/stats/practice'
+        ? ''
+        : route.startsWith('/stats/p/')
             ? 'Practice'
             : route.startsWith('/stats/t/')
               ? 'Stats'
