@@ -3,7 +3,7 @@ import { bleedMarks, bleedsIn, bleedStory } from '../lib/bleed';
 import { holeSG } from '../lib/sg';
 import { modelForPutter, putterRounds } from '../lib/makeability';
 import { fitExecModel, xpotStatus, beatSpread, xpOf } from '../lib/xp';
-import { drawRoundSheet, pngFile } from '../lib/shareCard';
+import { drawRoundSheet, pngFile, warmCardFonts } from '../lib/shareCard';
 import { publishRound, shareUrl } from '../lib/shareLink';
 import { currentSession } from '../lib/cloud';
 import { ConfirmButton } from '../components/ConfirmButton';
@@ -111,6 +111,7 @@ export function RoundDetail({ id, openHole }: { id: string; openHole?: number })
   const [whyXp, setWhyXp] = useState(false);
   const [scoreOpen, setScoreOpen] = useState(false);
   const [reveal, setReveal] = useState(() => sessionStorage.getItem(REVEAL_KEY) === id);
+  useEffect(warmCardFonts, []);
   useEffect(() => {
     if (reveal) sessionStorage.removeItem(REVEAL_KEY);
   }, [reveal]);

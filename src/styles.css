@@ -3794,3 +3794,32 @@ button.tile:active { filter: brightness(0.97); }
 .sc-wrap.full .sc-total { min-height: 30px; }
 .sc-wrap .sc-row.sc-head > span, .sc-wrap.full .sc-row.sc-head > span { font-family: var(--label); font-size: 9.5px; font-weight: 700; letter-spacing: 0.03em; overflow: visible; }
 .sc-wrap .sc-head .par-cell { text-align: left; }
+
+/* Round page, This round: a ruled section in ink, the same as every other section on the page. */
+.story { margin-top: 26px; padding: 0; border: 0; border-left: 0; border-radius: 0; background: none; color: var(--ink); }
+.story-h { margin: 0; padding-bottom: 10px; border-bottom: 1.5px solid var(--ink); font-family: var(--label); font-size: 13px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink); }
+.story-line { display: flex; align-items: baseline; gap: 10px; min-height: 52px; padding: 12px 0 8px; border-bottom: 1px solid var(--line); }
+.story-line span { flex: 1; font-family: var(--label); font-size: 16px; font-weight: 600; color: var(--ink); }
+.story-line b { font-family: var(--display); font-size: 28px; font-weight: 800; color: var(--ink); }
+.story-line small { font-size: 13px; font-weight: 700; }
+.story .story-rank { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; margin: 0; padding: 8px 0; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: none; text-align: left; font: inherit; color: var(--ink); cursor: pointer; }
+.story .story-rank em { display: flex; align-items: center; justify-content: center; flex: none; width: 40px; height: 40px; border: 1.5px solid var(--ink); border-radius: 10px; background: none; font-family: var(--display); font-size: 18px; font-weight: 800; font-style: normal; color: var(--ink); }
+.story .story-rank em.gold { border-color: #b5603a; background: rgba(181, 96, 58, 0.1); color: var(--ink); }
+.story .story-rank span { flex: 1; display: grid; gap: 2px; min-width: 0; }
+.story .story-rank b { font-family: var(--label); font-size: 16px; font-weight: 700; color: var(--ink); }
+.story .story-rank small { font-size: 13px; color: var(--ink-2); }
+.story-chev { font-style: normal; font-size: 20px; color: var(--ink-2); }
+.story-run { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.story-run > b { flex: none; width: 40px; text-align: center; font-family: var(--display); font-size: 28px; font-weight: 800; color: var(--ink); }
+.story-run span { flex: 1; font-family: var(--label); font-size: 16px; font-weight: 600; color: var(--ink); }
+.story-run small { display: block; margin-top: 2px; font-family: var(--body); font-size: 13px; font-weight: 500; color: var(--ink-2); }
+.story .story-swing { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+.story .story-swing div { display: flex; flex-direction: column; gap: 2px; padding: 14px 12px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); }
+.story .story-swing span { font-family: var(--label); font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-2); }
+.story .story-swing b { margin-top: 4px; font-family: var(--label); font-size: 16px; font-weight: 700; color: var(--ink); }
+.story .story-swing em { margin-top: 6px; font-family: var(--display); font-size: 28px; font-weight: 800; font-style: normal; line-height: 1; color: var(--ink); }
+.story .story-swing small { font-size: 12.5px; color: var(--ink-2); }
+.story .up { color: var(--good); }
+.story .down { color: var(--red); }
+.story .story-swing em.up { color: var(--good); }
+.story .story-swing em.down { color: var(--red); }

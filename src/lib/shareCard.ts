@@ -1,59 +1,56 @@
-import { bleedsIn, bleedStory } from './bleed';
-import { fmtDateLong, puttSequence } from './format';
-import { insights } from './insights';
+import { fmtWeekdayLong, signed } from './format';
+import { swingHoles } from './roundRanks';
 import { holeSG } from './sg';
-import { BUCKETS, courseLabel, LAG_FROM, lagSaves, pct, readBias, type Stats } from './stats';
-import { BREAK_BUCKETS, BREAK_BUCKET_LABELS, GREEN_SPEED_STIMP, holeVsPar, holedOut, type Round } from './types';
+import { courseLabel, holesPlayed, type Stats } from './stats';
+import { bleedsIn } from './bleed';
+import { holeVsPar, holedOut, type Round } from './types';
 
 /**
- * A whole round as one tall image, the way a fantasy app sends a week. One send instead of five
- * screenshots, so every section on the round page is here: the numbers, every distance band, lag
- * control, the miss patterns and what they mean, how the putt broke, what to work on, the card
- * hole by hole, and which holes bled.
+ * The round as one picture to send: who, where, the three numbers, and the whole card hole by
+ * hole, so nobody gets "holes 1 to 15". It looks like the round page in the app. The link that
+ * goes with it opens everything else.
  */
 const W = 1080;
-const PAD = 72;
-const INNER = W - PAD * 2;
+const PAD = 64;
+const RIGHT = W - PAD;
 
 const INK = '#14392b';
 const INK2 = '#4d6558';
 const INK3 = '#8c9a92';
 const PAPER = '#f2efe6';
-const CARD = '#fbf9f3';
-const LINE = 'rgba(20, 57, 43, 0.18)';
+const LINE = 'rgba(20, 57, 43, 0.14)';
 const RED = '#a52a1f';
 const GOOD = '#1f7a4d';
+const COPPER = '#b5603a';
 
-const ROW = 54;
-const HOLE_ROW = 48;
-const HEAD = 100;
-const LEAD = 38;
+const DISPLAY = '"Barlow Condensed", "Arial Narrow", sans-serif';
+const LABEL = '"Barlow Semi Condensed", "Arial Narrow", sans-serif';
+const BODY = 'Barlow, system-ui, sans-serif';
 
-const FONT = (w: number, s: number) => `${w} ${s}px system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif`;
+const HOLE_ROW = 52;
+const BAND_ROW = 56;
+
+/** The faces the card draws with. Loaded on the round page, so they are ready before Share is tapped. */
+export function warmCardFonts() {
+  if (!document.fonts?.load) return;
+  for (const f of [`900 64px ${DISPLAY}`, `800 30px ${DISPLAY}`, `700 30px ${DISPLAY}`, `700 22px ${LABEL}`, `500 26px ${BODY}`, `600 26px ${BODY}`])
+    void document.fonts.load(f);
+}
 
 interface Pen {
   c: CanvasRenderingContext2D;
   y: number;
 }
 
-function text(
-  p: Pen,
-  s: string,
-  x: number,
-  size: number,
-  weight: number,
-  color: string,
-  align: CanvasTextAlign = 'left',
-  track = 0,
-) {
+function text(p: Pen, s: string, x: number, font: string, color: string, align: CanvasTextAlign = 'left', track = 0) {
   const { c } = p;
   c.fillStyle = color;
-  c.font = FONT(weight, size);
+  c.font = font;
   c.textBaseline = 'alphabetic';
   if (!track) {
     c.textAlign = align;
     c.fillText(s, x, p.y);
-    return;
+    return c.measureText(s).width;
   }
   // Canvas letter-spacing is not everywhere yet, so tracked labels go a glyph at a time.
   c.textAlign = 'left';
@@ -64,82 +61,44 @@ function text(
     c.fillText(ch, cx, p.y);
     cx += c.measureText(ch).width + track;
   }
+  return width;
 }
 
-function wrapLines(c: CanvasRenderingContext2D, s: string, maxW: number, size: number, weight: number): string[] {
-  c.font = FONT(weight, size);
-  const out: string[] = [];
-  let line = '';
-  for (const word of s.split(' ')) {
-    const next = line ? `${line} ${word}` : word;
-    if (c.measureText(next).width > maxW && line) {
-      out.push(line);
-      line = word;
-    } else {
-      line = next;
-    }
-  }
-  if (line) out.push(line);
-  return out;
-}
-
-function paragraph(p: Pen, lines: string[], size: number, weight: number, color: string) {
-  for (const line of lines) {
-    p.y += LEAD;
-    text(p, line, PAD, size, weight, color);
-  }
-}
-
-function rule(p: Pen, color = LINE, weight = 2) {
+function rule(p: Pen, color: string, weight: number) {
   p.c.strokeStyle = color;
   p.c.lineWidth = weight;
   p.c.beginPath();
   p.c.moveTo(PAD, p.y);
-  p.c.lineTo(W - PAD, p.y);
+  p.c.lineTo(RIGHT, p.y);
   p.c.stroke();
 }
 
-function heading(p: Pen, label: string) {
-  p.y += 80;
-  text(p, label.toUpperCase(), PAD, 24, 700, INK3, 'left', 4);
-  p.y += 20;
-  rule(p, INK, 3);
-}
+const label = (p: Pen, s: string, x: number, align: CanvasTextAlign = 'left', color = INK2) =>
+  text(p, s.toUpperCase(), x, `700 20px ${LABEL}`, color, align, 2);
 
-function statRow(p: Pen, k: string, v: string, color = INK) {
-  p.y += ROW;
-  text(p, k, PAD, 28, 500, INK2);
-  text(p, v, W - PAD, 30, 800, color, 'right');
-  p.y += 13;
-  rule(p);
-  p.y -= 13;
-}
+const toPar = (n: number) => (n === 0 ? 'E' : n > 0 ? `+${n}` : String(n));
 
-type Cell = { t: string; color?: string; weight?: number };
-type Col = { label: string; x: number; align: CanvasTextAlign };
+/** Red only once a hole lost half a stroke, the same line the round page draws. */
+const holeTone = (v: number) => (v >= 0.005 ? GOOD : v <= -0.5 ? RED : INK);
+const sumTone = (v: number) => (v >= 0.005 ? GOOD : v <= -0.005 ? RED : INK);
 
-function tableHead(p: Pen, cols: Col[]) {
-  p.y += 42;
-  for (const col of cols) text(p, col.label, col.x, 20, 700, INK3, col.align, 2);
-}
-
-function tableRow(p: Pen, cols: Col[], cells: Cell[], shade = false) {
-  p.y += ROW;
-  if (shade) {
-    p.c.fillStyle = 'rgba(165, 42, 31, 0.07)';
-    p.c.fillRect(PAD - 18, p.y - 34, INNER + 36, ROW - 8);
+/** Circles under par, boxes over, one ring per stroke up to three, around the score. */
+function scoreMark(p: Pen, strokes: number, vs: number | undefined, cx: number) {
+  const { c } = p;
+  text(p, String(strokes), cx, `800 30px ${DISPLAY}`, INK, 'center');
+  if (vs === undefined || vs === 0) return;
+  const rings = Math.min(Math.abs(vs), 3);
+  const cy = p.y - 11;
+  c.strokeStyle = INK;
+  c.lineWidth = 2.5;
+  for (let i = 0; i < rings; i++) {
+    const r = 19 + i * 6;
+    c.beginPath();
+    if (vs < 0) c.arc(cx, cy, r, 0, Math.PI * 2);
+    else c.rect(cx - r, cy - r, r * 2, r * 2);
+    c.stroke();
   }
-  cells.forEach((cell, i) => {
-    const col = cols[i];
-    text(p, cell.t, col.x, 27, cell.weight ?? 500, cell.color ?? INK, col.align);
-  });
-  p.y += 13;
-  rule(p);
-  p.y -= 13;
 }
-
-const signed2 = (n: number) => `${n >= 0 ? '+' : ''}${n.toFixed(1)}`;
-const share = (n: number, total: number) => (total ? `${Math.round((n / total) * 100)}%` : '--');
 
 export interface CardInput {
   round: Round;
@@ -148,103 +107,21 @@ export interface CardInput {
   putter?: string;
 }
 
-/** A throwaway context, so wrapped text can be measured before the real canvas is sized. */
-function measurer(): CanvasRenderingContext2D {
-  const c = document.createElement('canvas').getContext('2d')!;
-  return c;
-}
-
-export function drawRoundSheet({ round, stats, baseline, putter }: CardInput): HTMLCanvasElement {
-  const m = measurer();
-  const s = stats;
-  const p0 = s.pattern;
-  const bleeds = bleedsIn(round);
-  const bled = bleeds.reduce((n, b) => n + b.shots, 0);
-  const lag = lagSaves([round]);
-  const bias = readBias(p0, 1);
-  const cards = insights(s, { rounds: 1, taggedRounds: 1 });
-  const holes = round.holes.filter((h) => h.putts.length || h.strokes !== undefined);
-
-  const scoring = pct(s.scoring);
-  const numbers: [string, string, string][] = [
-    ['Score', round.score != null ? String(round.score) : '--', INK],
-    ['Putts', String(s.totalPutts), INK],
-    ['Putts per hole', s.puttsPerHole.toFixed(1), INK],
-    ['1 / 2 / 3+ putts', `${s.onePutts} / ${s.twoPutts} / ${s.threePlus}`, INK],
-  ];
-  if (s.threePuttHoles.length) {
-    numbers.push(['Three-putt holes', s.threePuttHoles.map((h) => `#${h}`).join(' '), RED]);
-  }
-  numbers.push(['Make % from 3 to 10 ft', scoring === null ? '--' : `${scoring.toFixed(0)}%`, INK]);
-  numbers.push(['Feet of putts holed', String(Math.round(s.makesTotalFeet)), INK]);
-  if (s.scoredHoles) {
-    numbers.push(['Greens in regulation', `${s.gir} of ${s.scoredHoles} scored`, INK]);
-  }
-  if (bled > 0) numbers.push(['Bled, putting mistakes', `${bled}`, RED]);
-
-  const distance = BUCKETS.map((b) => ({ b, t: s.buckets[b.key] })).filter(({ t }) => t.attempts > 0);
-
-  const lagRows: [string, string][] = [];
-  if (lag.lags > 0) {
-    lagRows.push([`First putts from ${LAG_FROM}+ ft`, String(lag.lags)]);
-    if (s.avgLeave !== null) lagRows.push(['Average leave', `${s.avgLeave.toFixed(1)} ft`]);
-    lagRows.push(['Inside 10% of the putt', `${lag.good} of ${lag.lags}`]);
-    if (lag.avgComeback !== null) lagRows.push(['The rest left a comeback', `${lag.avgComeback.toFixed(1)} ft`]);
-    if (lag.comebacks > 0) lagRows.push(['Comebacks holed', `${lag.comebacksHoled} of ${lag.comebacks}`]);
-  }
-
-  const sidedAll = p0.high + p0.low + p0.online;
-  const pacedAll = p0.short + p0.good + p0.long;
-  const missRows: [string, string][] = [];
-  if (sidedAll) {
-    missRows.push([
-      'High / low / on line',
-      `${p0.high} / ${p0.low} / ${p0.online}  ·  ${share(p0.high, sidedAll)} / ${share(
-        p0.low,
-        sidedAll,
-      )} / ${share(p0.online, sidedAll)}`,
-    ]);
-  }
-  if (pacedAll) {
-    missRows.push([
-      'Short / good / long',
-      `${p0.short} / ${p0.good} / ${p0.long}  ·  ${share(p0.short, pacedAll)} / ${share(
-        p0.good,
-        pacedAll,
-      )} / ${share(p0.long, pacedAll)}`,
-    ]);
-  }
-  if (p0.push || p0.pull) missRows.push(['Pushed / pulled', `${p0.push} / ${p0.pull}`]);
-  if (p0.decel || p0.accel) missRows.push(['Decel / accel', `${p0.decel} / ${p0.accel}`]);
-  missRows.push(['Lip-outs', String(s.lipOuts)]);
-
-  const biasText = biasSentence(bias);
-  const biasLines = biasText ? wrapLines(m, biasText, INNER, 27, 500) : [];
-
-  const breakRows = [
-    ...BREAK_BUCKETS.map((b) => ({ label: BREAK_BUCKET_LABELS[b], t: p0.byBreak[b] })),
-    { label: 'Uphill', t: p0.uphill },
-    { label: 'Downhill', t: p0.downhill },
-  ].filter(({ t }) => t.attempts > 0);
-
-  const sideRows = BUCKETS.map((b) => ({ b, t: p0.byBucket[b.key] })).filter(({ t }) => t.high + t.low + t.online > 0);
-
-  const insightBlocks = cards.map((card) => ({
-    title: card.title,
-    detail: wrapLines(m, card.detail, INNER, 26, 500),
-    drill: wrapLines(m, `Drill. ${card.drill}`, INNER, 24, 500),
-  }));
-
-  const bleedLines = bleeds.length
-    ? wrapLines(
-        m,
-        `• is a putting mistake, · an over-par hole after it. ${bleeds.map(bleedStory).join(' ')}`,
-        INNER,
-        24,
-        500,
-      )
-    : [];
-
+export function drawRoundSheet({ round, stats: s, baseline, putter }: CardInput): HTMLCanvasElement {
+  const holes = round.holes.filter((h) => h.putts.length || h.strokes !== undefined || holedOut(h));
+  const sgOf = (h: Round['holes'][number]) =>
+    h.putts.length
+      ? holeSG(
+          baseline,
+          h.putts.map((x) => x.d),
+          h.putts.length,
+        )
+      : null;
+  const scored = holes.filter((h) => holeVsPar(h) !== undefined);
+  const roundToPar = scored.reduce((n, h) => n + holeVsPar(h)!, 0);
+  const bled = bleedsIn(round).reduce((n, b) => n + b.shots, 0);
+  const swing = swingHoles(round, baseline);
+  const star = swing && swing.best.sg > 0 ? swing.best : null;
   const bands =
     round.holeCount > 9
       ? [
@@ -255,214 +132,90 @@ export function drawRoundSheet({ round, stats, baseline, putter }: CardInput): H
       : [{ label: 'Total', from: 1, to: round.holeCount }];
 
   // A canvas cannot be resized once anything is on it, so the height is added up first.
-  let h = 300;
-  h += HEAD + 110 + numbers.length * ROW;
-  h += HEAD + 42 + (distance.length + 1) * ROW;
-  if (lagRows.length) h += HEAD + lagRows.length * ROW;
-  h += HEAD + missRows.length * ROW + biasLines.length * LEAD + (biasLines.length ? 16 : 0);
-  if (breakRows.length) h += HEAD + 42 + breakRows.length * ROW;
-  if (sideRows.length) h += HEAD + 42 + sideRows.length * ROW;
-  for (const b of insightBlocks) h += 60 + b.detail.length * LEAD + b.drill.length * LEAD + 16;
-  if (insightBlocks.length) h += HEAD;
-  h += HEAD + 42 + (holes.length + bands.length) * HOLE_ROW;
-  if (bleedLines.length) h += 24 + bleedLines.length * LEAD;
-  h += 120;
+  const h = 600 + 70 + holes.length * HOLE_ROW + bands.length * BAND_ROW + (star ? 120 : 0) + 110;
 
   const canvas = document.createElement('canvas');
   canvas.width = W;
   canvas.height = h;
   const c = canvas.getContext('2d')!;
   const p: Pen = { c, y: 0 };
-
   c.fillStyle = PAPER;
   c.fillRect(0, 0, W, h);
 
-  p.y = 128;
-  text(p, 'BREAK!', PAD, 58, 900, INK);
-  text(p, 'PUTTING', W - PAD, 24, 600, INK3, 'right', 4);
-  p.y += 26;
+  p.y = 112;
+  const word = text(p, 'BREAK', PAD, `900 64px ${DISPLAY}`, INK);
+  text(p, '!', PAD + word + 2, `900 64px ${DISPLAY}`, COPPER);
+  label(p, 'Putting scorecard', RIGHT, 'right');
+  p.y += 30;
   rule(p, INK, 4);
 
-  p.y += 66;
-  text(p, fmtDateLong(round.date), PAD, 46, 800, INK);
-  p.y += 42;
+  p.y += 88;
+  const course = (round.course || (round.practice ? 'Practice round' : courseLabel(round)) || 'Your round').toUpperCase();
+  c.font = `900 66px ${DISPLAY}`;
+  let title = course;
+  while (c.measureText(title).width > RIGHT - PAD && title.length > 4) title = `${title.slice(0, -2).trimEnd()}…`;
+  text(p, title, PAD, `900 66px ${DISPLAY}`, INK);
+  p.y += 46;
   text(
     p,
-    [
-      courseLabel(round),
-      putter,
-      round.greenSpeed ? `${round.greenSpeed} greens, stimp ${GREEN_SPEED_STIMP[round.greenSpeed]}` : null,
-      round.competitive ? 'competitive' : null,
-    ]
+    [fmtWeekdayLong(round.date), putter, `${holesPlayed(round)} holes`, round.competitive ? 'Tournament' : null]
       .filter(Boolean)
       .join('  ·  '),
     PAD,
-    26,
-    500,
+    `500 26px ${BODY}`,
     INK2,
   );
 
-  heading(p, 'The numbers');
-  p.y += 20;
-  c.fillStyle = CARD;
-  c.fillRect(PAD, p.y, INNER, 110);
-  c.strokeStyle = LINE;
-  c.lineWidth = 2;
-  c.strokeRect(PAD, p.y, INNER, 110);
-  p.y += 44;
-  text(p, 'STROKES GAINED PUTTING', PAD + 26, 23, 600, INK3, 'left', 3);
-  p.y += 46;
-  text(p, signed2(s.sg), PAD + 26, 56, 800, s.sg >= 0 ? GOOD : RED);
-  p.y += 20;
-  for (const [k, v, color] of numbers) statRow(p, k, v, color);
+  // The three numbers, the same three the round page leads with.
+  p.y += 150;
+  const cols = [PAD, PAD + 330, PAD + 600];
+  const scoreW = text(p, round.score != null ? String(round.score) : '--', cols[0], `900 124px ${DISPLAY}`, INK);
+  if (scored.length) text(p, toPar(roundToPar), cols[0] + scoreW + 12, `800 40px ${DISPLAY}`, INK2);
+  text(p, String(s.totalPutts), cols[1], `900 124px ${DISPLAY}`, INK);
+  text(p, signed(s.sg), cols[2], `900 124px ${DISPLAY}`, sumTone(s.sg));
+  p.y += 40;
+  label(p, 'Score', cols[0]);
+  label(p, 'Putts', cols[1]);
+  label(p, 'Gained vs tour', cols[2]);
 
-  heading(p, 'By distance');
-  const dCols: Col[] = [
-    { label: 'DISTANCE', x: PAD, align: 'left' },
-    { label: 'MADE', x: W - PAD - 400, align: 'right' },
-    { label: '%', x: W - PAD - 210, align: 'right' },
-    { label: 'SG', x: W - PAD, align: 'right' },
-  ];
-  tableHead(p, dCols);
-  for (const { b, t } of distance) {
-    const made = pct(t);
-    tableRow(p, dCols, [
-      { t: b.label },
-      { t: `${t.makes}/${t.attempts}`, color: INK2, weight: 600 },
-      { t: made === null ? '--' : `${made.toFixed(0)}%`, weight: 700 },
-      {
-        t: t.sgPutts === 0 ? '--' : signed2(t.sg),
-        color: t.sgPutts === 0 ? INK3 : t.sg >= 0 ? GOOD : RED,
-        weight: 800,
-      },
-    ]);
-  }
-  tableRow(p, dCols, [
-    { t: 'Total', weight: 800 },
-    { t: `${s.totalPutts - s.missedPutts}/${s.totalPutts}`, color: INK2, weight: 700 },
-    { t: '', weight: 700 },
-    { t: signed2(s.sg), color: s.sg >= 0 ? GOOD : RED, weight: 800 },
-  ]);
+  p.y += 58;
+  text(
+    p,
+    [`One-putts ${s.onePutts}`, `Three-putts ${s.threePlus}`, bled ? `Bled ${bled}` : null].filter(Boolean).join('   ·   '),
+    PAD,
+    `600 26px ${BODY}`,
+    INK,
+  );
 
-  if (lagRows.length) {
-    heading(p, 'Lag control');
-    for (const [k, v] of lagRows) statRow(p, k, v);
-  }
+  // The card.
+  const X = { hole: PAD, par: PAD + 62, seq: PAD + 116, score: RIGHT - 330, n: RIGHT - 225, sg: RIGHT - 92, tot: RIGHT };
+  p.y += 74;
+  label(p, '#', X.hole);
+  label(p, 'Par', X.par);
+  label(p, 'Putts, ft', X.seq);
+  label(p, 'Score', X.score, 'center');
+  label(p, 'Putts', X.n, 'right');
+  label(p, 'Gained', X.sg, 'right');
+  label(p, 'Total', X.tot, 'right');
+  p.y += 18;
+  rule(p, INK, 3);
 
-  heading(p, 'Miss patterns');
-  for (const [k, v] of missRows) statRow(p, k, v);
-  if (biasLines.length) {
-    p.y += 16;
-    paragraph(p, biasLines, 27, 500, INK2);
-  }
-
-  if (breakRows.length) {
-    heading(p, 'How the putt broke');
-    const bCols: Col[] = [
-      { label: 'BREAK', x: PAD, align: 'left' },
-      { label: 'PUTTS', x: W - PAD - 480, align: 'right' },
-      { label: 'AVG FT', x: W - PAD - 340, align: 'right' },
-      { label: 'MADE', x: W - PAD - 190, align: 'right' },
-      { label: 'HIGH', x: W - PAD - 90, align: 'right' },
-      { label: 'LOW', x: W - PAD, align: 'right' },
-    ];
-    tableHead(p, bCols);
-    for (const { label, t } of breakRows) {
-      tableRow(p, bCols, [
-        { t: label },
-        { t: String(t.attempts), color: INK2, weight: 600 },
-        { t: t.attempts ? (t.feet / t.attempts).toFixed(0) : '--', color: INK2, weight: 600 },
-        { t: `${t.makes}/${t.attempts}`, weight: 700 },
-        { t: t.high ? String(t.high) : '--', color: t.high ? INK : INK3, weight: 600 },
-        { t: t.low ? String(t.low) : '--', color: t.low ? INK : INK3, weight: 600 },
-      ]);
-    }
-  }
-
-  if (sideRows.length) {
-    heading(p, 'Miss side by distance');
-    const sCols: Col[] = [
-      { label: 'DISTANCE', x: PAD, align: 'left' },
-      { label: 'HIGH', x: W - PAD - 320, align: 'right' },
-      { label: 'LOW', x: W - PAD - 160, align: 'right' },
-      { label: 'ON LINE', x: W - PAD, align: 'right' },
-    ];
-    tableHead(p, sCols);
-    for (const { b, t } of sideRows) {
-      tableRow(p, sCols, [
-        { t: b.label },
-        { t: t.high ? String(t.high) : '--', color: t.high ? INK : INK3, weight: 700 },
-        { t: t.low ? String(t.low) : '--', color: t.low ? INK : INK3, weight: 700 },
-        { t: t.online ? String(t.online) : '--', color: t.online ? INK : INK3, weight: 700 },
-      ]);
-    }
-  }
-
-  if (insightBlocks.length) {
-    heading(p, 'What to work on');
-    for (const b of insightBlocks) {
-      p.y += 60;
-      text(p, b.title, PAD, 30, 800, INK);
-      paragraph(p, b.detail, 26, 500, INK2);
-      paragraph(p, b.drill, 24, 500, INK3);
-      p.y += 16;
-    }
-  }
-
-  heading(p, 'Hole by hole');
-  const hCols: Col[] = [
-    { label: 'HOLE', x: PAD, align: 'left' },
-    { label: 'PAR', x: PAD + 74, align: 'left' },
-    { label: 'PUTTS', x: PAD + 128, align: 'left' },
-    { label: 'SCORE', x: W - PAD - 250, align: 'right' },
-    { label: '+/-', x: W - PAD - 165, align: 'right' },
-    { label: '#', x: W - PAD - 95, align: 'right' },
-    { label: 'SG', x: W - PAD, align: 'right' },
-  ];
-  tableHead(p, hCols);
-
-  const triggers = new Set(bleeds.map((b) => b.triggerHole));
-  const bledInto = new Set(bleeds.flatMap((b) => b.holes));
   let carried = 0;
   for (const hole of holes) {
     const vs = holeVsPar(hole);
     if (vs !== undefined) carried += vs;
-    const gained = hole.putts.length
-      ? holeSG(
-          baseline,
-          hole.putts.map((x) => x.d),
-          hole.putts.length,
-        )
-      : null;
-    const mark = triggers.has(hole.hole) ? '• ' : bledInto.has(hole.hole) ? '· ' : '';
-    const seq = hole.putts.length ? puttSequence(hole.putts) : holedOut(hole) ? 'chipped in' : '--';
-
-    tableRow(
-      p,
-      hCols,
-      [
-        { t: String(hole.hole), weight: 800, color: INK2 },
-        { t: hole.par != null ? String(hole.par) : '', color: INK3 },
-        { t: `${mark}${seq}` },
-        {
-          t: hole.strokes != null ? String(hole.strokes) : '',
-          weight: 800,
-          color: vs != null && vs < 0 ? GOOD : INK,
-        },
-        {
-          t: vs === undefined ? '' : carried === 0 ? 'E' : carried > 0 ? `+${carried}` : String(carried),
-          color: carried < 0 ? GOOD : INK3,
-          weight: 600,
-        },
-        { t: hole.putts.length ? String(hole.putts.length) : '', weight: 800 },
-        {
-          t: gained === null ? '' : signed2(gained),
-          weight: gained !== null && gained <= -0.5 ? 800 : 600,
-          color: gained === null ? INK3 : gained < 0 ? RED : gained > 0 ? GOOD : INK3,
-        },
-      ],
-      hole.putts.length >= 3,
-    );
+    const g = sgOf(hole);
+    const seq = hole.putts.length ? hole.putts.map((x) => x.d).join(' · ') : holedOut(hole) ? 'chipped in' : '--';
+    p.y += HOLE_ROW - 14;
+    text(p, String(hole.hole), X.hole, `800 32px ${DISPLAY}`, INK);
+    text(p, hole.par != null ? String(hole.par) : '', X.par, `600 24px ${BODY}`, INK2);
+    text(p, seq, X.seq, `700 30px ${DISPLAY}`, INK);
+    if (hole.strokes != null) scoreMark(p, hole.strokes, vs, X.score);
+    text(p, hole.putts.length ? String(hole.putts.length) : '', X.n, `800 30px ${DISPLAY}`, INK, 'right');
+    text(p, g === null ? '' : signed(g), X.sg, `700 28px ${DISPLAY}`, g === null ? INK3 : holeTone(g), 'right');
+    text(p, vs === undefined ? '' : toPar(carried), X.tot, `600 24px ${DISPLAY}`, INK2, 'right');
+    p.y += 14;
+    rule(p, LINE, 1.5);
   }
 
   for (const band of bands) {
@@ -471,59 +224,36 @@ export function drawRoundSheet({ round, stats, baseline, putter }: CardInput): H
     const strokes = inBand.reduce((n, x) => n + (x.strokes ?? 0), 0);
     const putts = inBand.reduce((n, x) => n + x.putts.length, 0);
     const rel = inBand.reduce((n, x) => n + (holeVsPar(x) ?? 0), 0);
-    const bandSg = inBand.reduce(
-      (n, x) =>
-        n +
-        (x.putts.length
-          ? holeSG(
-              baseline,
-              x.putts.map((q) => q.d),
-              x.putts.length,
-            )
-          : 0),
-      0,
-    );
-    p.y += HOLE_ROW;
-    c.fillStyle = band.label === 'Total' ? '#e9e5d9' : '#efece2';
-    c.fillRect(PAD - 18, p.y - 32, INNER + 36, HOLE_ROW - 6);
-    text(p, String(par || ''), PAD + 74, 24, 700, INK3);
-    text(p, band.label, PAD + 128, 26, 800, INK2);
-    text(p, String(strokes || ''), W - PAD - 250, 27, 800, INK, 'right');
-    text(
-      p,
-      rel === 0 ? 'E' : rel > 0 ? `+${rel}` : String(rel),
-      W - PAD - 165,
-      24,
-      700,
-      rel < 0 ? GOOD : INK3,
-      'right',
-    );
-    text(p, String(putts || ''), W - PAD - 95, 27, 800, INK, 'right');
-    text(p, signed2(bandSg), W - PAD, 24, 800, bandSg >= 0 ? GOOD : RED, 'right');
+    const bandSg = inBand.reduce((n, x) => n + (sgOf(x) ?? 0), 0);
+    const total = band.label === 'Total';
+    if (total) {
+      rule(p, INK, 3);
+    }
+    p.y += BAND_ROW - 16;
+    text(p, par ? String(par) : '', X.par, `600 24px ${BODY}`, INK2);
+    label(p, band.label, X.seq, 'left', INK);
+    text(p, strokes ? String(strokes) : '', X.score, `800 32px ${DISPLAY}`, INK, 'center');
+    text(p, String(putts || ''), X.n, `800 32px ${DISPLAY}`, INK, 'right');
+    text(p, signed(bandSg), X.sg, `800 30px ${DISPLAY}`, sumTone(bandSg), 'right');
+    text(p, rel || strokes ? toPar(rel) : '', X.tot, `700 26px ${DISPLAY}`, INK2, 'right');
+    p.y += 16;
+    rule(p, total ? INK : LINE, total ? 3 : 1.5);
   }
 
-  if (bleedLines.length) {
-    p.y += 24;
-    paragraph(p, bleedLines, 24, 500, INK3);
+  if (star) {
+    p.y += 70;
+    label(p, 'Putt of the round', PAD, 'left', COPPER);
+    p.y += 42;
+    text(p, `${star.first} feet on ${star.hole}${star.putts === 1 ? ', holed' : ''}`, PAD, `800 36px ${DISPLAY}`, INK);
+    text(p, signed(star.sg), RIGHT, `800 36px ${DISPLAY}`, GOOD, 'right');
   }
 
-  p.y += 56;
-  text(p, 'break.conorfayard.com', PAD, 25, 600, INK3);
+  p.y += 74;
+  text(p, 'Gained is strokes against what tour takes from your first putt.', PAD, `500 22px ${BODY}`, INK2);
+  p.y += 40;
+  text(p, 'break.conorfayard.com', PAD, `600 22px ${BODY}`, INK3);
 
   return canvas;
-}
-
-function biasSentence(b: ReturnType<typeof readBias>): string {
-  const sided = b.high + b.low;
-  if (!sided) return '';
-  if (b.verdict === 'stroke' || b.verdict === 'thin') {
-    return b.onlineShare !== null && b.online > 0
-      ? `Misses split ${b.high} high and ${b.low} low, close to even, and ${b.online} were dead on line. The read was right and the speed was wrong.`
-      : `Misses split ${b.high} high and ${b.low} low, close to even.`;
-  }
-  const side = b.side === 'high' ? 'high' : 'low';
-  const hedge = b.verdict === 'leaning' ? 'leaning' : 'reading';
-  return `${Math.round(b.lean * 100)}% of sided misses finished ${side}, so the read is ${hedge} ${side} off ${sided} misses.`;
 }
 
 /**

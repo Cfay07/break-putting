@@ -51,46 +51,46 @@ export function RoundStory({
     return c === null ? null : `${c < 0.01 ? 'under 1' : Math.round(c * 100)}% chance`;
   };
 
+  const empty = !numbers && index === null && !heads.length && !swing && !runs.length;
+  if (empty) return null;
+
   return (
     <section className="story">
-      <div className="story-nums">
-        {numbers && round.score !== undefined && (
-          <div>
-            <span>Score</span>
-            <strong className="num">
-              {round.score}
-              {scored.length > 0 && <small> ({parText(toPar)})</small>}
-            </strong>
-          </div>
-        )}
-        {numbers && (
-          <>
+      {numbers && (
+        <div className="story-nums">
+          {round.score !== undefined && (
             <div>
-              <span>Putts</span>
-              <strong className="num">{stats.totalPutts}</strong>
+              <span>Score</span>
+              <strong className="num">
+                {round.score}
+                {scored.length > 0 && <small> ({parText(toPar)})</small>}
+              </strong>
             </div>
-            <div>
-              <span>Gained</span>
-              <strong className={stats.sg >= 0 ? 'num up' : 'num down'}>{signed(stats.sg)}</strong>
-            </div>
-          </>
-        )}
-        {index !== null && (
+          )}
           <div>
-            <span>Handicap</span>
-            <strong className="num">
-              {fmtIndex(index)}
-              {move !== null && move !== 0 && (
-                <small className={move < 0 ? 'up' : 'down'}>
-                  {' '}
-                  {move < 0 ? '▼' : '▲'}
-                  {Math.abs(move).toFixed(1)}
-                </small>
-              )}
-            </strong>
+            <span>Putts</span>
+            <strong className="num">{stats.totalPutts}</strong>
           </div>
-        )}
-      </div>
+          <div>
+            <span>Gained</span>
+            <strong className={stats.sg >= 0 ? 'num up' : 'num down'}>{signed(stats.sg)}</strong>
+          </div>
+        </div>
+      )}
+
+      <h2 className="story-h">This round</h2>
+
+      {index !== null && (
+        <div className="story-line">
+          <span>Handicap</span>
+          <b className="num">{fmtIndex(index)}</b>
+          {move !== null && move !== 0 && (
+            <small className={move < 0 ? 'up' : 'down'}>
+              {move < 0 ? '▼' : '▲'} {Math.abs(move).toFixed(1)}
+            </small>
+          )}
+        </div>
+      )}
 
       {heads.map((l, i) => (
         <button key={l.key} className="story-rank" onClick={() => setOpen(l.key)}>
@@ -99,7 +99,20 @@ export function RoundStory({
             <b>{`${l.label}, ${l.value}`}</b>
             <small>{rankText(l)}</small>
           </span>
+          <i className="story-chev" aria-hidden="true">
+            ›
+          </i>
         </button>
+      ))}
+
+      {runs.map((r) => (
+        <div key={r.key} className="story-run">
+          <b className="num">{r.n}</b>
+          <span>
+            rounds running, {r.short}
+            <small>{r.n >= r.best ? 'your record' : `your best is ${r.best}`}</small>
+          </span>
+        </div>
       ))}
 
       {swing && (
@@ -109,10 +122,8 @@ export function RoundStory({
             <b>
               {swing.best.hole} · {swing.best.first} ft{swing.best.putts === 1 ? ', holed' : ''}
             </b>
-            <em className="up">
-              {signed(swing.best.sg)}
-              {chanceOn(swing.best.hole) && <small>{chanceOn(swing.best.hole)}</small>}
-            </em>
+            <em className="up num">{signed(swing.best.sg)}</em>
+            {chanceOn(swing.best.hole) && <small>{chanceOn(swing.best.hole)}</small>}
           </div>
           <div>
             <span>Cost the most</span>
@@ -120,21 +131,9 @@ export function RoundStory({
               {swing.worst.hole} ·{' '}
               {swing.worst.putts >= 3 ? `3-putt from ${swing.worst.first} ft` : `missed ${swing.worst.first} ft`}
             </b>
-            <em className="down">
-              {signed(swing.worst.sg)}
-              {chanceOn(swing.worst.hole) && <small>{chanceOn(swing.worst.hole)}</small>}
-            </em>
+            <em className={swing.worst.sg <= -0.005 ? 'down num' : 'num'}>{signed(swing.worst.sg)}</em>
+            {chanceOn(swing.worst.hole) && <small>{chanceOn(swing.worst.hole)}</small>}
           </div>
-        </div>
-      )}
-
-      {runs.length > 0 && (
-        <div className="story-streaks">
-          {runs.map((s) => (
-            <span key={s.key}>
-              <b>{s.n}x</b> {s.short}
-            </span>
-          ))}
         </div>
       )}
 
