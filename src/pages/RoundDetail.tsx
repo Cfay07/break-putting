@@ -621,25 +621,37 @@ export function RoundDetail({ id, openHole }: { id: string; openHole?: number })
             })}
           </div>
 
-          <p className="small muted" style={{ margin: '8px 0 0' }}>
-            Gained is putting strokes gained on that hole, against what tour takes from your first putt's distance. The
-            bold reds are where the round went. Total is your score against par as the round went.
+          <p className="sc-note">
+            Gained is strokes against what tour takes from your first putt. Red holes lost half a stroke or more.
           </p>
 
-          {!practice && (
-            <details className="more-numbers">
-              <summary>
-                <span>More numbers from this round</span>
-              </summary>
-              {numbersBlock}
-            </details>
+          {bleeds.length > 0 && (
+            <div className="sc-bleeds">
+              <p>{bleeds.map(bleedStory).join(' ')}</p>
+              <div className="sc-legend">
+                <span>
+                  <svg width="9" height="11" viewBox="0 0 16 18" aria-hidden="true">
+                    <path d="M8 1c3.2 3.9 5.5 6.7 5.5 9.7a5.5 5.5 0 0 1-11 0C2.5 7.7 4.8 4.9 8 1z" fill="var(--red)" />
+                  </svg>
+                  a putting mistake
+                </span>
+                <span>
+                  <i className="bled-dot" aria-hidden="true" />
+                  over par after it
+                </span>
+                <span>
+                  <b className="end-mark" aria-hidden="true">✓</b>
+                  the par that ended it
+                </span>
+              </div>
+            </div>
           )}
 
-          {bleeds.length > 0 && (
-            <p className="small muted" style={{ marginTop: 8 }}>
-              The drop is a putting mistake, a dot an over-par hole that came after it, and ✓ the par that ended it.{' '}
-              {bleeds.map(bleedStory).join(' ')}
-            </p>
+          {!practice && (
+            <details className="sc-more">
+              <summary>More numbers from this round</summary>
+              {numbersBlock}
+            </details>
           )}
 
           {news && (
