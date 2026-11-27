@@ -1,6 +1,6 @@
 import type { MakeModel } from '../lib/makeability';
 import { puttSG } from '../lib/sg';
-import { breakDirsOf, type Putt } from '../lib/types';
+import { breakDirsOf, type BreakDir, type Putt } from '../lib/types';
 import { difficultyOf, makeChanceOf, puttSGAdjusted, xpOf, xpotStatus, type ExecModel } from '../lib/xp';
 import { signed } from '../lib/format';
 
@@ -16,8 +16,7 @@ const FAULTS: [keyof Putt, string][] = [
 ];
 
 /** Plain words for the shape: "Right to left, downhill". */
-function shapeWords(p: Putt): string {
-  const dirs = breakDirsOf(p);
+export function dirsWords(dirs: BreakDir[]): string {
   const side =
     dirs.includes('L→R') && dirs.includes('R→L')
       ? 'Double break'
@@ -29,7 +28,11 @@ function shapeWords(p: Putt): string {
             ? 'Straight'
             : '';
   const slope = dirs.includes('uphill') ? 'uphill' : dirs.includes('downhill') ? 'downhill' : '';
-  return [side, slope].filter(Boolean).join(', ') || 'Shape not tagged';
+  return [side, slope].filter(Boolean).join(', ');
+}
+
+function shapeWords(p: Putt): string {
+  return dirsWords(breakDirsOf(p)) || 'Shape not tagged';
 }
 
 function finishWords(p: Putt, leave: number | null): string {

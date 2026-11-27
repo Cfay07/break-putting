@@ -375,7 +375,7 @@ export default function App() {
                       : 'Putting';
 
   return (
-    <div className="app">
+    <div className={route === '/track' ? 'app logging' : 'app'}>
       <div className="topbar">
         <Wordmark />
         <div className="topbar-right">
@@ -386,6 +386,7 @@ export default function App() {
       <main className="main" key={tabTap}>
         {page}
       </main>
+      {route !== '/track' && (
       <nav className="nav">
         {tabsFor(!!live, onTeam).map((t) => {
           const here = route.startsWith('/practice')
@@ -427,6 +428,7 @@ export default function App() {
           );
         })}
       </nav>
+      )}
     </div>
   );
 }

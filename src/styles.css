@@ -3268,3 +3268,250 @@ button.nr-row { width: 100%; background: none; border-left: 0; border-right: 0; 
 .mn-note { margin: 10px 0 0; font-size: 13px; line-height: 19px; color: var(--ink-2); }
 .sc-more > summary::after { content: ''; width: 9px; height: 9px; margin-right: 4px; border-right: 2px solid var(--ink-2); border-bottom: 2px solid var(--ink-2); transform: rotate(-45deg); }
 .sc-more[open] > summary::after { transform: rotate(45deg); }
+
+/* Logging a putt, redesign Nov 2026 */
+.trk-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.trk-course {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-family: var(--label);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.trk-course i { width: 7px; height: 7px; flex: 0 0 auto; border-radius: 50%; background: var(--accent); }
+.trk-hole { display: flex; align-items: center; justify-content: space-between; margin-top: 14px; }
+.trk-arrow {
+  width: 56px;
+  height: 56px;
+  display: grid;
+  place-items: center;
+  border-radius: 14px;
+  border: 1.5px solid var(--line);
+  background: var(--card);
+  color: var(--ink);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.trk-arrow:disabled { opacity: 0.35; cursor: default; }
+.trk-hole-name { display: flex; align-items: baseline; gap: 8px; }
+.trk-hole-name small { font-family: var(--label); font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-2); }
+.trk-hole-name b { font-family: var(--display); font-size: 64px; font-weight: 900; line-height: 0.85; }
+.trk-hole-name em { font-style: normal; font-family: var(--display); font-size: 26px; font-weight: 800; text-transform: uppercase; }
+.trk-strip { display: flex; gap: 3px; margin-top: 12px; }
+.trk-strip i { flex: 1; height: 5px; border-radius: 3px; background: rgba(20, 57, 43, 0.14); }
+.trk-strip i.done { background: var(--ink); }
+.trk-strip i.now { background: var(--accent); }
+.trk-stats { display: flex; justify-content: space-between; margin-top: 8px; padding-bottom: 12px; border-bottom: 1px solid var(--line); font-family: var(--label); font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-2); }
+.trk-stats span { display: inline-flex; align-items: baseline; gap: 5px; }
+.trk-stats b { font-family: var(--display); font-size: 18px; font-weight: 800; letter-spacing: 0; color: var(--ink); }
+.trk-stats .bled { color: var(--red); }
+.trk-stats .bled b { color: var(--red); }
+.trk-ask { display: flex; align-items: center; gap: 10px; margin-top: 16px; font-size: 15px; color: var(--ink-2); }
+.trk-putt-tag {
+  padding: 3px 9px;
+  border-radius: 6px;
+  border: 1.5px solid var(--accent);
+  font-family: var(--label);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink);
+}
+.trk-chip {
+  margin-left: auto;
+  min-height: 40px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1.5px solid var(--line);
+  background: var(--card);
+  font-family: var(--label);
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink);
+  cursor: pointer;
+}
+.putt-log { margin-top: 10px; }
+.putt-pill { font-family: var(--label); font-weight: 700; }
+.readout { display: flex; align-items: baseline; justify-content: center; gap: 6px; margin: 8px 0 4px; }
+.readout .d { font-family: var(--display); font-size: 96px; font-weight: 900; line-height: 1; color: var(--ink); }
+.readout .d.dim { color: rgba(20, 57, 43, 0.25); }
+.readout .unit { font-family: var(--display); font-size: 28px; font-weight: 800; letter-spacing: 0; text-transform: uppercase; color: var(--ink-2); }
+.trk-quick { display: flex; gap: 6px; }
+.trk-quick button {
+  flex: 1;
+  min-height: 44px;
+  border-radius: 10px;
+  border: 1.5px solid var(--line);
+  background: var(--card);
+  font-family: var(--display);
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--ink);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.trk-quick button.on { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+.keypad { gap: 8px; margin: 10px 0 12px; }
+.keypad button {
+  min-height: 58px;
+  border-radius: 12px;
+  border: 0;
+  background: var(--sunk);
+  font-family: var(--display);
+  font-size: 28px;
+  font-weight: 800;
+  color: var(--ink);
+  touch-action: manipulation;
+}
+.keypad button:active { background: var(--ink); color: var(--paper); }
+.keypad .tapin-key {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: rgba(31, 122, 77, 0.12);
+  font-size: 18px;
+  text-transform: uppercase;
+}
+.keypad .tapin-key span { display: flex; flex-direction: column; align-items: flex-start; line-height: 1; }
+.keypad .tapin-key small { font-family: var(--body); font-size: 11px; font-weight: 500; text-transform: none; color: var(--ink-2); margin-top: 2px; }
+.trk-made-missed { display: flex; gap: 10px; }
+.trk-made-missed .btn { flex: 1; min-height: 64px; font-family: var(--display); font-size: 26px; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; border-width: 2px; gap: 10px; }
+.trk-missed { background: var(--card); }
+.trk-tag-head { display: flex; align-items: center; gap: 10px; margin-top: 16px; }
+.trk-tag-head b { font-family: var(--display); font-size: 40px; font-weight: 900; line-height: 1; text-transform: uppercase; }
+.trk-result { margin-left: auto; padding: 4px 10px; border-radius: 8px; border: 1.5px solid var(--red); font-family: var(--label); font-size: 13px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--red); }
+.trk-result.made { border-color: var(--ink); color: var(--ink); }
+.miss-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.mg-cell {
+  min-height: 62px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  border-radius: 12px;
+  border: 1.5px solid transparent;
+  background: var(--sunk);
+  color: var(--ink);
+  font-family: var(--label);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.mg-cell.on { background: rgba(181, 96, 58, 0.12); border-color: var(--accent); color: var(--ink); }
+.mg-cell.on::after { display: none; }
+.mg-read { color: var(--ink-2); }
+.trk-more {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 52px;
+  margin-top: 14px;
+  padding: 0 16px;
+  border-radius: 14px;
+  border: 1.5px solid var(--line);
+  background: var(--card);
+  font: inherit;
+  font-family: var(--label);
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+}
+.trk-more small { font-family: var(--body); font-size: 13px; font-weight: 500; color: var(--ink-2); }
+.trk-break { display: flex; gap: 8px; }
+.trk-break.slope { margin-top: 8px; }
+.trk-break button {
+  flex: 1;
+  min-height: 56px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  border-radius: 12px;
+  border: 1.5px solid var(--line);
+  background: var(--card);
+  font-family: var(--label);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.trk-break.slope button { flex-direction: row; gap: 8px; min-height: 48px; }
+.trk-break button.on { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+.trk-save { display: flex; flex-direction: column; gap: 10px; }
+.trk-save-label { display: flex; justify-content: space-between; align-items: baseline; font-family: var(--label); font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink); }
+.trk-save-label small { font-family: var(--body); font-size: 12px; font-weight: 500; letter-spacing: 0; text-transform: none; color: var(--ink-2); }
+.trk-save .btn { min-height: 60px; font-family: var(--display); font-size: 22px; font-weight: 800; letter-spacing: 0.02em; text-transform: uppercase; border-width: 2px; }
+.trk-tapin span { display: flex; flex-direction: column; align-items: flex-start; line-height: 1; }
+.trk-tapin small { font-family: var(--body); font-size: 12px; font-weight: 600; text-transform: none; color: var(--ink-2); margin-top: 2px; }
+.trk-close { margin-top: 18px; display: flex; flex-direction: column; gap: 16px; }
+.trk-close-head { display: flex; align-items: flex-end; justify-content: space-between; }
+.trk-close-head > span:first-child { display: flex; align-items: baseline; gap: 8px; font-family: var(--display); font-size: 28px; font-weight: 800; text-transform: uppercase; }
+.trk-close-head b { font-family: var(--display); font-size: 88px; font-weight: 900; line-height: 0.85; }
+.trk-close-sg { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+.trk-close-sg b { font-size: 40px; }
+.trk-close-sg b.neg { color: var(--red); }
+.trk-close-sg b.pos { color: var(--good); }
+.trk-close-sg small { font-family: var(--label); font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-2); }
+.trk-close-putts { display: flex; gap: 8px; }
+.trk-close-putts span {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  border: 1.5px solid var(--line);
+  background: var(--card);
+}
+.trk-close-putts span.made { background: rgba(31, 122, 77, 0.1); }
+.trk-close-putts b { font-family: var(--display); font-size: 22px; font-weight: 800; }
+.trk-close-putts small { font-size: 13px; color: var(--ink-2); }
+.trk-close-putts button { position: absolute; top: 4px; right: 6px; border: 0; background: none; font-size: 18px; color: var(--ink-2); cursor: pointer; }
+.trk-close-note { margin: 0; font-size: 14px; color: var(--ink-2); }
+.trk-next { min-height: 64px; justify-content: space-between; padding: 0 20px; font-family: var(--display); font-size: 26px; font-weight: 800; letter-spacing: 0.02em; text-transform: uppercase; }
+.trk-next small { margin-right: 6px; font-family: var(--label); font-size: 13px; letter-spacing: 0.08em; color: var(--accent); }
+.trk-short { margin: 20px 0 -14px; }
+.trk-end { margin-top: 26px; }
+.all-holes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.all-holes button {
+  min-height: 60px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 14px;
+  border-radius: 14px;
+  border: 1.5px solid var(--line);
+  background: var(--card);
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+}
+.all-holes b { font-family: var(--display); font-size: 26px; font-weight: 800; }
+.all-holes small { font-size: 13px; color: var(--ink-2); }
+.all-holes .now { border-color: var(--accent); background: rgba(181, 96, 58, 0.1); }
+.all-holes .todo { background: transparent; border-style: dashed; color: var(--ink-2); }
+.trk-save { bottom: calc(64px + env(safe-area-inset-bottom)); }
+.app.logging { padding-bottom: calc(24px + env(safe-area-inset-bottom)); }
+.app.logging .trk-save { bottom: calc(8px + env(safe-area-inset-bottom)); }
+button.trk-hole-name { border: 0; background: none; color: var(--ink); cursor: pointer; padding: 0; }
