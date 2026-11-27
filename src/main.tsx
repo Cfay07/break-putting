@@ -3,8 +3,11 @@ import { createRoot } from 'react-dom/client';
 import { Boundary } from './components/Boundary';
 import App from './App';
 import { AppProvider } from './lib/store';
+import { listenForInstall } from './lib/install';
 import './fonts';
 import './styles.css';
+
+listenForInstall();
 
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {
   window.addEventListener('load', () => {

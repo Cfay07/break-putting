@@ -1,4 +1,5 @@
 import { BUILT_IN_COURSES } from '../lib/builtInCourses';
+import { canPromptInstall, isIOS, onHomeScreen, promptInstall, refreshApp } from '../lib/install';
 import { dedupeCourses } from '../lib/courses';
 import { useRef, useState, type ReactNode } from 'react';
 import { go } from '../lib/router';
@@ -295,6 +296,7 @@ export function Settings() {
 
   return (
     <>
+      {!onHomeScreen() && <InstallCard />}
       <h2>You</h2>
       <div className="list">
         {session ? (
@@ -368,6 +370,15 @@ export function Settings() {
               onClick={() => dispatch({ t: 'setQuietTrack', on: !state.quietTrack })}
             />
           }
+        />
+      </div>
+
+      <h2>This app</h2>
+      <div className="list">
+        <Row
+          title="Refresh BREAK!"
+          sub="Loads the newest version. Your rounds stay where they are."
+          onClick={() => void refreshApp()}
         />
       </div>
 
@@ -516,5 +527,25 @@ export function Settings() {
         Course list includes data © OpenStreetMap contributors, via OpenGolfAPI, under the ODbL.
       </p>
     </>
+  );
+}
+
+function InstallCard() {
+  const [added, setAdded] = useState(false);
+  if (added) return null;
+  return (
+    <div className="card install-card">
+      <strong>Put BREAK! on your home screen</strong>
+      <p className="small">It opens full screen like an app, and keeps working with no signal on the course.</p>
+      {isIOS() ? (
+        <p className="small install-how">In Safari, tap the Share button, then Add to Home Screen.</p>
+      ) : canPromptInstall() ? (
+        <button className="btn btn-primary btn-wide" onClick={() => void promptInstall().then(setAdded)}>
+          Add to home screen
+        </button>
+      ) : (
+        <p className="small install-how">Open your browser menu and tap Install app or Add to Home screen.</p>
+      )}
+    </div>
   );
 }

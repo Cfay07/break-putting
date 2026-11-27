@@ -1637,7 +1637,8 @@ button.list-row:active { background: rgba(20, 57, 43, 0.05); }
 .list-add { color: var(--ink); }
 .list-pill {
   flex: none; font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase;
-  background: var(--accent); color: #fff; padding: 4px 8px; border-radius: 99px;
+  background: transparent; color: var(--ink); border: 1.5px solid var(--ink); padding: 3px 8px; border-radius: 8px;
+  font-family: var(--label);
 }
 .list-pill.off { background: transparent; color: var(--ink-3); border: 1px solid var(--line); }
 .switch {
@@ -2957,3 +2958,7 @@ button.nr-row { width: 100%; background: none; border-left: 0; border-right: 0; 
 .round-card-form { font-family: var(--label); font-size: 12px; font-weight: 600; color: var(--ink-2); }
 .round-card .bleed-tag { font-family: var(--display); font-size: 15px; }
 .round-card-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.install-card { margin-bottom: 8px; border: 1.5px solid var(--accent); }
+.install-card p { margin: 4px 0 0; color: var(--ink-2); }
+.install-card .install-how { color: var(--ink); font-weight: 600; }
+.install-card .btn { margin-top: 12px; }
