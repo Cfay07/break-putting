@@ -22,6 +22,8 @@ import { Team } from './pages/Team';
 import { Privacy, Terms } from './pages/Legal';
 import { TeamLivePage, TeamPracticePage, TeamRoundPage } from './pages/TeamPost';
 import { Track } from './pages/Track';
+import { Avatar, TabIcon, Wordmark } from './components/Brand';
+import { fmtDay, today } from './lib/format';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { runLapsed } from './lib/practice';
 import { remember } from './lib/lastLoaded';
@@ -55,7 +57,6 @@ const TABS = [
   { path: '/stats', label: 'Stats' },
   { path: '/practice', label: 'Practice' },
   { path: '/team', label: 'Team' },
-  { path: '/settings', label: 'Settings' },
 ];
 
 /**
@@ -262,9 +263,7 @@ export default function App() {
     return (
       <div className="app">
         <div className="topbar">
-          <h1 className="wordmark">
-            BREAK<span className="wordmark-mark">!</span>
-          </h1>
+          <Wordmark />
           <span className="sub">Shared round</span>
         </div>
         <main className="main">
@@ -378,10 +377,11 @@ export default function App() {
   return (
     <div className="app">
       <div className="topbar">
-        <h1 className="wordmark">
-            BREAK<span className="wordmark-mark">!</span>
-          </h1>
-        <span className="sub">{sub}</span>
+        <Wordmark />
+        <div className="topbar-right">
+          <span className="sub">{route === '/' ? fmtDay(today()) : sub}</span>
+          <Avatar name={accountName()} />
+        </div>
       </div>
       <main className="main" key={tabTap}>
         {page}
@@ -418,8 +418,11 @@ export default function App() {
                 go(t.path);
               }}
             >
+              <span className="nav-icon">
+                <TabIcon path={t.path} />
+                {t.path === '/track' && live && <span className="dot" aria-label="round in progress" />}
+              </span>
               {t.label}
-              {t.path === '/track' && live && <span className="dot" aria-label="round in progress" />}
             </a>
           );
         })}

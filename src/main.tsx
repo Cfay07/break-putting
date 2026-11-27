@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { Boundary } from './components/Boundary';
 import App from './App';
 import { AppProvider } from './lib/store';
+import './fonts';
 import './styles.css';
 
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {

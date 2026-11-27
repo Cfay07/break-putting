@@ -3,13 +3,19 @@
   --card: #fbf9f3;
   --ink: #14392b;
   --ink-2: #4d6558;
-  --ink-3: #8c9a92;
+  /* Was sage #8c9a92 at 2.6:1, which washes out in sun. Sage stays for rules and empty cells only. */
+  --ink-3: #5e6e65;
+  --sage: #8c9a92;
+  --sunk: #e8e4d8;
   --line: rgba(20, 57, 43, 0.14);
   --accent: #b5603a;
   --red: #a52a1f;
   --good: #1f7a4d;
-  --radius: 10px;
-  --tap: 52px;
+  --radius: 14px;
+  --tap: 56px;
+  --display: 'Barlow Condensed', system-ui, sans-serif;
+  --label: 'Barlow Semi Condensed', system-ui, sans-serif;
+  --body: 'Barlow', system-ui, -apple-system, sans-serif;
   color-scheme: light;
 }
 
@@ -19,7 +25,8 @@ html, body {
   margin: 0;
   background: var(--paper);
   color: var(--ink);
-  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  font-family: var(--body);
+  font-weight: 500;
   -webkit-text-size-adjust: 100%;
   -webkit-tap-highlight-color: transparent;
 }
@@ -37,21 +44,40 @@ body { overscroll-behavior-y: none; }
 /* header */
 .topbar {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
-  border-bottom: 2px solid var(--ink);
-  padding-bottom: 8px;
-  margin-bottom: 16px;
+  min-height: 44px;
+  margin-bottom: 12px;
 }
 .wordmark {
-  font-size: 30px;
-  font-weight: 900;
-  letter-spacing: -0.035em;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  font-family: var(--display);
+  font-size: 38px;
+  font-weight: 500;
+  letter-spacing: 0.01em;
   line-height: 1;
   margin: 0;
   color: var(--ink);
 }
-.wordmark-mark { color: var(--accent); }
+.wordmark-mark { width: 12px; height: 27px; margin-top: 3px; color: var(--accent); }
+.topbar-right { display: flex; align-items: center; gap: 10px; }
+.avatar {
+  width: 40px;
+  height: 40px;
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  border-radius: 999px;
+  background: var(--sunk);
+  border: 1.5px solid var(--line);
+  color: var(--ink);
+  font-family: var(--label);
+  font-size: 15px;
+  font-weight: 700;
+  text-decoration: none;
+}
 .wordmark button, .linkish {
   background: none;
   border: 0;
@@ -61,10 +87,8 @@ body { overscroll-behavior-y: none; }
   cursor: pointer;
 }
 .topbar .sub {
-  font-size: 12px;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: var(--ink-3);
+  font-size: 14px;
+  color: var(--ink-2);
 }
 
 /* One heading level that reads as a heading. The small spaced caps are left to group labels
@@ -92,16 +116,19 @@ p { line-height: 1.45; }
   border-radius: var(--radius);
   background: var(--card);
   color: var(--ink);
-  font-size: 16px;
-  font-weight: 600;
+  font-family: var(--label);
+  font-size: 17px;
+  font-weight: 700;
   padding: 0 16px;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
+  touch-action: manipulation;
 }
-.btn-primary { background: var(--ink); color: #f7f5ee; }
+.btn:active { filter: brightness(0.92); }
+.btn-primary { background: var(--ink); color: var(--paper); }
 .btn-danger { border-color: var(--red); color: var(--red); }
 .btn.armed { background: var(--red); border-color: var(--red); color: #fff; }
 .btn-ghost { border-color: var(--line); color: var(--ink-2); min-height: 40px; font-size: 14px; }
@@ -461,31 +488,44 @@ thead th { font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; c
   position: fixed;
   left: 0; right: 0; bottom: 0;
   display: flex;
-  background: var(--card);
+  background: var(--paper);
   border-top: 1px solid var(--line);
-  padding-bottom: env(safe-area-inset-bottom);
+  padding: 0 8px env(safe-area-inset-bottom);
   z-index: 10;
   justify-content: center;
 }
 .nav a {
   flex: 1 1 0;
   max-width: 120px;
-  text-align: center;
-  padding: 10px 0 12px;
-  font-size: 11px;
-  text-transform: uppercase;
-  letter-spacing: 0.07em;
-  color: var(--ink-3);
+  min-height: 58px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  font-family: var(--label);
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  color: var(--ink-2);
   text-decoration: none;
-  font-weight: 700;
-  position: relative;
+  font-weight: 600;
+  touch-action: manipulation;
 }
-.nav a.on { color: var(--ink); box-shadow: inset 0 2px 0 var(--ink); }
+.nav-icon {
+  position: relative;
+  width: 56px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  border-radius: 999px;
+}
+.nav a.on { color: var(--ink); font-weight: 700; }
+.nav a.on .nav-icon { background: rgba(181, 96, 58, 0.18); }
 .nav .dot {
   position: absolute;
-  top: 7px;
-  margin-left: 3px;
-  width: 6px; height: 6px;
+  top: 2px;
+  right: 12px;
+  width: 7px; height: 7px;
   border-radius: 50%;
   background: var(--accent);
 }
@@ -2819,3 +2859,101 @@ button.nr-row { width: 100%; background: none; border-left: 0; border-right: 0; 
 .list-head h2 { white-space: nowrap; }
 .list-count { white-space: nowrap; margin-left: 6px; font-size: 12px; font-weight: 600; color: var(--ink-3); letter-spacing: 0; }
 .rounds-history { display: block; margin: 12px 0 4px; text-align: right; font-size: 14px; font-weight: 700; color: var(--ink); text-decoration: none; }
+
+/* Rounds home, redesign Nov 2026: score badges, gained and Form, copper only for the best in view. */
+.btn-start {
+  margin-top: 4px;
+  font-family: var(--display);
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  gap: 10px;
+}
+.list-head { align-items: center; padding: 18px 0 10px; }
+.list-head h2 {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin: 0;
+  font-family: var(--display);
+  font-size: 30px;
+  font-weight: 800;
+  line-height: 1;
+  text-transform: uppercase;
+}
+.list-count { margin-left: 0; font-family: var(--label); font-size: 13px; color: var(--ink-2); text-transform: none; }
+.sort-pick { gap: 0; padding: 2px; border-radius: 999px; background: var(--sunk); }
+.sort-pick > button {
+  min-height: 30px;
+  padding: 0 12px;
+  border-radius: 999px;
+  font-family: var(--label);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+.sort-pick > button[aria-pressed='true'] { background: var(--ink); color: var(--paper); }
+.round-list { display: flex; flex-direction: column; gap: 10px; }
+.round-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--card);
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.round-card:active { background: var(--sunk); }
+.round-card.best { border: 1.5px solid var(--accent); }
+.score-badge {
+  width: 64px;
+  height: 64px;
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  background: var(--ink);
+  color: var(--paper);
+}
+.round-card.best .score-badge { background: var(--card); border: 1.5px solid var(--accent); color: var(--accent); }
+.score-badge-n { font-family: var(--display); font-size: 32px; font-weight: 800; line-height: 30px; }
+.score-badge-holes {
+  font-family: var(--label);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  line-height: 12px;
+  text-transform: uppercase;
+  color: #a9bcb1;
+}
+.round-card.best .score-badge-holes { color: var(--ink-2); }
+.round-card-body { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.round-card-course {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  font-family: var(--label);
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 20px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.round-card-meta { display: flex; align-items: center; gap: 8px; font-size: 13px; line-height: 16px; color: var(--ink-2); }
+.round-card.best .round-card-meta { color: var(--ink); }
+.round-card-right { flex: 0 0 auto; min-width: 64px; display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
+.round-card-sg { font-family: var(--display); font-size: 22px; font-weight: 700; line-height: 22px; }
+.round-card-form { font-family: var(--label); font-size: 12px; font-weight: 600; color: var(--ink-2); }
+.round-card .bleed-tag { font-family: var(--display); font-size: 15px; }
+.round-card-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }

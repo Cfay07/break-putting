@@ -3,17 +3,18 @@ import { CompareRounds } from '../components/CompareRounds';
 import { ConfirmButton } from '../components/ConfirmButton';
 import { NewRoundSheet } from '../components/NewRoundSheet';
 import { PutterTag } from '../components/PutterTag';
-import { fmtDate, signed } from '../lib/format';
+import { fmtDate, fmtDay, signed } from '../lib/format';
 import { go } from '../lib/router';
 import { currentSession } from '../lib/cloud';
 import { bleedsIn } from '../lib/bleed';
-import { formOf, formBand } from '../lib/form';
-import { courseLabel, roundScale, roundStats } from '../lib/stats';
+import { formOf } from '../lib/form';
+import { holesPlayed, roundScale, roundStats } from '../lib/stats';
 import { liveRound, useApp } from '../lib/store';
 
 const SORTS = ['recent', 'best', 'worst'] as const;
 type Sort = (typeof SORTS)[number];
 const SORT_LABELS: Record<Sort, string> = { recent: 'Recent', best: 'Best', worst: 'Worst' };
+const BEST_WINDOW = 12;
 
 export function Rounds() {
   const { state, dispatch } = useApp();
@@ -41,6 +42,14 @@ export function Rounds() {
     }
     return rows;
   }, [state.rounds, state.baseline, sort]);
+  // Copper claims only what it can back up: the best putting in the rounds on screen, not a season best.
+  const bestId = useMemo(() => {
+    if (sort !== 'recent') return null;
+    const recent = finished.slice(0, BEST_WINDOW);
+    if (recent.length < 3) return null;
+    const sg = (x: (typeof finished)[number]) => x.stats.sg * roundScale(x.round);
+    return recent.reduce((a, b) => (sg(b) > sg(a) ? b : a)).round.id;
+  }, [finished, sort]);
   const [open, setOpen] = useState(false);
   const currentPutter = state.putters.find((p) => p.active && !p.retired)?.id;
   const [showAll, setShowAll] = useState(false);
@@ -71,8 +80,11 @@ export function Rounds() {
       )}
 
       {!live && (
-        <button className="btn btn-primary btn-wide" onClick={() => setOpen(true)}>
-          New round
+        <button className="btn btn-primary btn-wide btn-start" onClick={() => setOpen(true)}>
+          Start a round
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M4 12h15M13 6l6 6-6 6" />
+          </svg>
         </button>
       )}
 
@@ -103,80 +115,49 @@ export function Rounds() {
       {finished.length === 0 && (
         <div className="empty">
           <p style={{ margin: 0 }}>
-            Nothing here yet. Tap New round, pick your course, then log the distance of every putt as you go. One round
-            turns on your make rates and strokes gained; a handful turns on the rest.
+            Nothing here yet. Tap Start a round, pick your course, then log the distance of every putt as you go. One
+            round turns on your make rates and strokes gained; a handful turns on the rest.
           </p>
         </div>
       )}
 
-      {finished.length > 0 && (
-        <div className="round-cols" aria-hidden="true">
-          <span>Score</span>
-          <span>Putts</span>
-          <span>3-putts</span>
-          <span>Gained</span>
-          <span>Form</span>
-        </div>
-      )}
       <div className="round-list">
-        {(showAll ? finished : finished.slice(0, 20)).map(({ round: r, stats: s, mistakes, bled, form }) => (
-          <button
-            key={r.id}
-            className={r.competitive ? 'round-row comp' : 'round-row'}
-            onClick={() => go(`/round/${r.id}`)}
-          >
-            {/* Form owns the leading edge: a colour you can read down the whole list. Width, never
-              opacity, marks an untagged round, so the colour ramp is never overridden. */}
-            {form && (
-              <span
-                className="form-rail"
-                style={{ background: formBand(form.score).ink, width: form.process === null ? 2 : 5 }}
-                aria-hidden="true"
-              />
-            )}
-            <div className="round-head">
-              <span className="round-date">{fmtDay(r.date)}</span>
-              {r.course && <span className="round-course">{courseLabel(r)}</span>}
-              {r.competitive && <span className="round-chip">Tourn.</span>}
-              {/* The putter shows when it is not the one in the bag now, which is where a switch
-                  shows up down the list. */}
-              {r.putterId !== currentPutter && <PutterTag putterId={r.putterId} />}
-              {/* A drop whenever a putting mistake happened; the number is what it went on to cost. */}
-              {mistakes > 0 && (
-                <span
-                  className={bled > 0 ? 'bleed-tag' : 'bleed-tag clean'}
-                  aria-label={bled > 0 ? `putting mistakes put ${bled} on the card` : 'a putting mistake'}
-                >
-                  <DropMark />
-                  {bled > 0 ? bled : ''}
-                </span>
-              )}
-            </div>
-            <div className="round-nums num">
-              <span className="round-score">{r.score ?? '--'}</span>
-              <span>{s.totalPutts}</span>
-              <span className={s.threePlus ? 'neg' : undefined}>{s.threePlus}</span>
-              <span className={s.sg >= 0 ? 'pos' : 'neg'}>{signed(s.sg, 1)}</span>
-              <span className="round-form">
-                {form ? (
-                  <>
-                    {form.score.toFixed(1)}
-                    <i
-                      style={
-                        form.process === null
-                          ? { borderColor: formBand(form.score).ink }
-                          : { background: formBand(form.score).ink, borderColor: formBand(form.score).ink }
-                      }
-                      aria-label={form.process === null ? 'scored on the finish only' : 'tagged round'}
-                    />
-                  </>
-                ) : (
-                  '--'
-                )}
+        {(showAll ? finished : finished.slice(0, 20)).map(({ round: r, stats: s, mistakes, bled, form }) => {
+          const best = r.id === bestId;
+          return (
+            <button key={r.id} className={best ? 'round-card best' : 'round-card'} onClick={() => go(`/round/${r.id}`)}>
+              <span className="score-badge">
+                <span className="score-badge-n num">{r.score ?? '--'}</span>
+                <span className="score-badge-holes">{holesPlayed(r) || r.holes.length} holes</span>
               </span>
-            </div>
-          </button>
-        ))}
+              <span className="round-card-body">
+                <span className="round-card-course">
+                  <span className="round-card-name">{r.course?.trim() || 'Course not named'}</span>
+                  {r.competitive && <span className="round-chip">Tourn.</span>}
+                  {r.putterId !== currentPutter && <PutterTag putterId={r.putterId} />}
+                </span>
+                <span className="round-card-meta">
+                  {fmtDay(r.date)}
+                  {best ? ` · best of last ${BEST_WINDOW}` : ` · ${s.totalPutts} putts`}
+                  {/* A drop whenever a putting mistake happened; the number is what it went on to cost. */}
+                  {mistakes > 0 && !best && (
+                    <span
+                      className={bled > 0 ? 'bleed-tag' : 'bleed-tag clean'}
+                      aria-label={bled > 0 ? `putting mistakes put ${bled} on the card` : 'a putting mistake'}
+                    >
+                      <DropMark />
+                      {bled > 0 ? bled : ''}
+                    </span>
+                  )}
+                </span>
+              </span>
+              <span className="round-card-right">
+                <span className={`round-card-sg num ${s.sg >= 0 ? 'pos' : 'neg'}`}>{signed(s.sg, 2)}</span>
+                {form && <span className="round-card-form num">Form {form.score.toFixed(1)}</span>}
+              </span>
+            </button>
+          );
+        })}
       </div>
 
       {finished.length >= 3 && (
@@ -198,14 +179,6 @@ export function Rounds() {
       {open && <NewRoundSheet onClose={() => setOpen(false)} />}
     </>
   );
-}
-
-/** "Mon, Sep 14": the weekday helps you find a round faster than the date does. */
-function fmtDay(iso: string): string {
-  const [y, m, d] = iso.split('-').map(Number);
-  if (!y || !m || !d) return iso;
-  const day = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][new Date(y, m - 1, d).getDay()];
-  return `${day}, ${fmtDate(iso)}`;
 }
 
 /** A putting mistake. Drawn, so it reads the same on every phone, unlike the emoji it replaces. */

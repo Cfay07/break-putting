@@ -5,6 +5,14 @@ export function fmtDate(iso: string): string {
   return `${months[m - 1]} ${d}`;
 }
 
+/** "Mon, Sep 14": the weekday helps you find a round faster than the date does. */
+export function fmtDay(iso: string): string {
+  const [y, m, d] = iso.split('-').map(Number);
+  if (!y || !m || !d) return iso;
+  const day = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][new Date(y, m - 1, d).getDay()];
+  return `${day}, ${fmtDate(iso)}`;
+}
+
 export function fmtDateLong(iso: string): string {
   const [y] = iso.split('-');
   return `${fmtDate(iso)}, ${y}`;
