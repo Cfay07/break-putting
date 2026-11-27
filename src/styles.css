@@ -3515,3 +3515,59 @@ button.nr-row { width: 100%; background: none; border-left: 0; border-right: 0; 
 .app.logging { padding-bottom: calc(24px + env(safe-area-inset-bottom)); }
 .app.logging .trk-save { bottom: calc(8px + env(safe-area-inset-bottom)); }
 button.trk-hole-name { border: 0; background: none; color: var(--ink); cursor: pointer; padding: 0; }
+
+/* The round reveal: under a second, any tap jumps to the end, nothing moves with Reduce Motion. */
+.reveal {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: calc(22px + env(safe-area-inset-top)) 20px calc(20px + env(safe-area-inset-bottom));
+  background: var(--ink);
+  color: var(--paper);
+  overflow-y: auto;
+}
+.rv-top span, .rv-label { font-family: var(--label); font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: rgba(242, 239, 230, 0.7); }
+.rv-course { margin: 0; font-family: var(--display); font-size: 34px; font-weight: 800; line-height: 1; text-transform: uppercase; }
+.rv-sub { margin: -10px 0 0; font-family: var(--label); font-size: 13px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: rgba(242, 239, 230, 0.7); }
+.rv-nums { display: flex; align-items: flex-end; gap: 22px; }
+.rv-score { font-family: var(--display); font-size: 104px; font-weight: 900; line-height: 0.82; }
+.rv-nums span { display: flex; flex-direction: column; gap: 4px; }
+.rv-nums b { font-family: var(--display); font-size: 34px; font-weight: 800; line-height: 1; }
+.rv-nums b.neg { color: #e0896a; }
+.rv-nums small { font-family: var(--label); font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: rgba(242, 239, 230, 0.7); }
+.rv-holes { display: flex; padding: 0 2px; }
+.rv-hole { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; animation: rv-in 160ms ease-out both; }
+.rv-hole > small { font-family: var(--label); font-size: 11px; color: rgba(242, 239, 230, 0.7); }
+.rv-mark { height: 26px; display: grid; place-items: center; font-family: var(--display); font-size: 15px; font-weight: 700; }
+.rv-mark .mk { border-color: var(--paper); }
+.rv-mark .mk-n { font-size: 14px; }
+.rv-bar { width: 100%; display: flex; flex-direction: column; align-items: center; }
+.rv-up, .rv-down { height: 48px; width: 100%; display: flex; justify-content: center; }
+.rv-up { align-items: flex-end; }
+.rv-down { align-items: flex-start; }
+.rv-up i, .rv-down i { display: block; width: 14px; animation: rv-grow 220ms ease-out both; animation-delay: inherit; }
+.rv-up i { background: var(--paper); border-radius: 3px 3px 0 0; transform-origin: bottom; }
+.rv-down i { background: #d27a52; border-radius: 0 0 3px 3px; transform-origin: top; }
+.rv-zero { width: 100%; height: 1px; background: rgba(242, 239, 230, 0.18); }
+.rv-did { display: flex; flex-direction: column; gap: 10px; animation: rv-fade 200ms ease-out 500ms both; }
+.rv-did p { margin: 0; display: flex; flex-direction: column; gap: 2px; padding-bottom: 10px; border-bottom: 1px solid rgba(242, 239, 230, 0.14); }
+.rv-did b { font-size: 16px; font-weight: 600; }
+.rv-did small { font-size: 13px; color: rgba(242, 239, 230, 0.75); }
+.rv-end { margin-top: auto; display: flex; flex-direction: column; gap: 14px; animation: rv-fade 200ms ease-out 800ms both; }
+.rv-star { padding: 14px; border-radius: 14px; border: 1.5px solid #d27a52; }
+.rv-star p { margin: 6px 0 0; display: flex; justify-content: space-between; align-items: baseline; }
+.rv-star b { font-family: var(--display); font-size: 24px; font-weight: 800; }
+.rv-star em { font-style: normal; font-family: var(--display); font-size: 24px; font-weight: 800; }
+.rv-btns { display: flex; gap: 10px; }
+.rv-btns button { min-height: 56px; border-radius: 14px; font-family: var(--label); font-size: 17px; font-weight: 700; cursor: pointer; }
+.rv-open { flex: 1; border: 0; background: var(--paper); color: var(--ink); }
+.rv-share { padding: 0 22px; border: 1.5px solid rgba(242, 239, 230, 0.4); background: transparent; color: var(--paper); }
+.reveal.done *, .reveal.done { animation: none !important; }
+@keyframes rv-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes rv-grow { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+@keyframes rv-fade { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .reveal *, .reveal { animation: none !important; } }
+.reveal .rv-course { color: var(--paper); }

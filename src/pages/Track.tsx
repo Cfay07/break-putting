@@ -28,6 +28,8 @@ import { holeSG } from '../lib/sg';
 import { dirsWords } from '../components/PuttCard';
 import { signed } from '../lib/format';
 
+export const REVEAL_KEY = 'break.reveal';
+
 const QUICK = [10, 15, 20, 25, 30, 40, 50];
 
 const SIDE_CHIPS: { dir: BreakDir; label: string; path: string }[] = [
@@ -138,6 +140,8 @@ export function Track() {
       patch: { score: score ? Number(score) : totalStrokes || undefined },
     });
     dispatch({ t: 'finishRound' });
+    // The round page plays the reveal once, straight after this.
+    sessionStorage.setItem(REVEAL_KEY, round.id);
     setFinishing(false);
     setScore('');
     go(`/round/${round.id}`);

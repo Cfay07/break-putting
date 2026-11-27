@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { bleedMarks, bleedsIn, bleedStory } from '../lib/bleed';
 import { holeSG } from '../lib/sg';
 import { modelForPutter, putterRounds } from '../lib/makeability';
@@ -15,6 +15,8 @@ import { RoundStroke } from '../components/RoundStroke';
 import { PutterTag } from '../components/PutterTag';
 import { PuttCard } from '../components/PuttCard';
 import { MoreNumbers } from '../components/MoreNumbers';
+import { Reveal } from '../components/Reveal';
+import { REVEAL_KEY } from './Track';
 import { Mark } from '../components/ScoreMark';
 import { courseOf, teeOf } from '../lib/courses';
 import { NINES_SEP } from '../lib/builtInCourses';
@@ -108,6 +110,10 @@ export function RoundDetail({ id, openHole }: { id: string; openHole?: number })
   const [courseOpen, setCourseOpen] = useState(false);
   const [whyXp, setWhyXp] = useState(false);
   const [scoreOpen, setScoreOpen] = useState(false);
+  const [reveal, setReveal] = useState(() => sessionStorage.getItem(REVEAL_KEY) === id);
+  useEffect(() => {
+    if (reveal) sessionStorage.removeItem(REVEAL_KEY);
+  }, [reveal]);
   // One breakdown at a time under the numbers. Holes first: it is the round itself.
   const [tab, setTab] = useState<RoundTab>('holes');
   // Only the latest round can say what it changed on Stats. An old one would announce stale news.
@@ -669,6 +675,19 @@ export function RoundDetail({ id, openHole }: { id: string; openHole?: number })
             </button>
           )}
         </>
+      )}
+
+      {reveal && !practice && (
+        <Reveal
+          round={round}
+          rounds={state.rounds}
+          baseline={state.baseline}
+          onOpen={() => setReveal(false)}
+          onShare={() => {
+            setReveal(false);
+            share();
+          }}
+        />
       )}
 
       {hole && (
