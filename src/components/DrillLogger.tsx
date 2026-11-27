@@ -197,22 +197,25 @@ export function DrillLogger({
   return (
     <div className="runner" role="dialog" aria-modal="true" aria-label={drill.name}>
       <div className="runner-top">
-        <div>
-          <h3 style={{ margin: 0 }}>{drill.name}</h3>
-          <span className="tiny">
-            {[distanceText(drill), ballsText(drill), scoringLabel(drill)].filter(Boolean).join(' · ')}
-          </span>
+        <button type="button" className="pill-btn icon" aria-label={saved ? 'Done' : 'Close'} onClick={onClose}>
+          <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
+            <path d="M2 2l10 10M12 2 2 12" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+          </svg>
+        </button>
+        <div className="runner-title">
+          <h3>{drill.name}</h3>
+          <span>{[distanceText(drill), ballsText(drill), scoringLabel(drill)].filter(Boolean).join(' · ')}</span>
         </div>
-        <span className="runner-top-end">
-          {!saved && drill.scoring !== 'game' && drill.scoring !== 'done' && (
-            <button className={beat ? 'beat-chip on' : 'beat-chip'} aria-pressed={beat} onClick={() => setBeat(!beat)}>
-              {beat ? (tuning ? 'Beat on' : `Beat ${tempo.stroke.toFixed(2)} s`) : 'Beat'}
-            </button>
-          )}
-          <button className="linkish tiny" onClick={onClose}>
-            {saved ? 'Done' : 'Close'}
+        {!saved && drill.scoring !== 'game' && drill.scoring !== 'done' ? (
+          <button className={beat ? 'beat-chip on' : 'beat-chip'} aria-pressed={beat} onClick={() => setBeat(!beat)}>
+            <svg width="14" height="16" viewBox="0 0 14 16" aria-hidden="true">
+              <path d="M5 1.5h4l3.5 13h-11L5 1.5zM7 11l4-7" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" strokeLinecap="round" />
+            </svg>
+            {beat ? (tuning ? 'On' : `${tempo.stroke.toFixed(2)} s`) : 'Beat'}
           </button>
-        </span>
+        ) : (
+          <span className="runner-top-gap" />
+        )}
       </div>
 
       {levelled && !saved && (

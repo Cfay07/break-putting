@@ -39,7 +39,7 @@ export function stationName(s: { d: number; label?: string; hand?: Hand; movedFr
  * Made out of N. Ball by ball for a single station, steppers for a sheet row of several, and
  * either one a tap away from the other.
  */
-export function CountLogger({ drill, onSave }: LoggerProps) {
+export function CountLogger({ drill, history, onSave }: LoggerProps) {
   const rows = useMemo(() => rowsOf(drill.stations), [drill]);
   // A mixed drill hands out its distances in a new order each set, the way a round does.
   const queue = useMemo(() => {
@@ -231,8 +231,6 @@ export function CountLogger({ drill, onSave }: LoggerProps) {
 
   const station = queue[Math.min(balls.length, queue.length - 1)];
   const mode = station.mode ?? 'make';
-  const atStation = queue.map((s, i) => ({ s, i })).filter((x) => x.s === station);
-  const here = atStation.filter((x) => x.i < balls.length).map((x) => balls[x.i]);
   const made = balls.filter(Boolean).length;
   // A drill that mixes holing out with lag, like the weekly test, counts both in one number.
   const mixed = new Set(queue.map((s) => s.mode ?? 'make')).size > 1;
@@ -257,50 +255,81 @@ export function CountLogger({ drill, onSave }: LoggerProps) {
     }
   };
   const lastMissed = balls.length > 0 && !balls[balls.length - 1];
+  const now = Math.min(balls.length, queue.length - 1);
+  const coming = queue.slice(now + 1, now + 5).map((s) => s.d);
+  const varied = new Set(queue.map((s) => s.d)).size > 1;
+  // Only a set of the same length is a fair number to put next to this one.
+  const fair = (x?: { made: number; attempts: number }) => (x && x.attempts === queue.length ? x : null);
+  const last = fair(history?.last);
+  const best = fair(history?.best);
+  const past = [last && `last ${last.made} of ${last.attempts}`, best && `best ${best.made}`].filter(Boolean).join(' · ');
 
   return (
-    <div className="runner-body">
-      <p className="small muted">{drill.how}</p>
-      {drill.stations.length > 1 && <p className="runner-station">{stationName(station)}</p>}
-      <div className="runner-dots" aria-label={`${here.filter(Boolean).length} of ${here.length} here`}>
-        {atStation.map((_, i) => (
-          <i key={i} className={i < here.length ? (here[i] ? 'in' : 'out') : undefined} />
+    <div className="runner-body cl">
+      <p className="cl-ball">
+        <span>
+          Ball {now + 1} of {queue.length}
+        </span>
+        {station.d > 0 && 'this one from'}
+      </p>
+      {station.d > 0 && (
+        <div className="cl-d num">
+          {station.d}
+          <small>ft</small>
+        </div>
+      )}
+      {(station.label || station.hand || station.d === 0) && <p className="cl-label">{stationName({ ...station, d: 0 })}</p>}
+      {varied && coming.length > 0 && <p className="cl-next">then {coming.map((d) => `${d} ft`).join(' · ')}</p>}
+      <div className="cl-dots" aria-hidden="true">
+        {queue.map((_, i) => (
+          <i key={i} className={i < balls.length ? (balls[i] ? 'in' : 'out') : i === balls.length ? 'now' : undefined} />
         ))}
       </div>
-      <div className="runner-score num">
-        {made}
-        <span className="runner-of">{mixed ? 'counted' : MODE_WORDS[mode].noun}</span>
+      <div className="cl-score">
+        <b className="num">{made}</b>
+        <span>{mixed ? 'counted' : MODE_WORDS[mode].noun}</span>
+        <small>of {balls.length} so far</small>
+        {past && <em>{past}</em>}
       </div>
-      <p className="tiny runner-ball">
-        Ball {Math.min(balls.length + 1, queue.length)} of {queue.length}
-      </p>
       {lastMissed && (
         <MissWhich
           value={dirs[balls.length - 1]}
           onPick={(d) => setDirs(dirs.map((x, i) => (i === balls.length - 1 ? d : x)))}
         />
       )}
-      <div className="runner-btns">
-        <button className="runner-no" onClick={() => tap(false)}>
-          {MODE_WORDS[mode].no}
-        </button>
-        <button className="runner-yes" onClick={() => tap(true)}>
-          {MODE_WORDS[mode].yes}
-        </button>
-      </div>
       <div className="runner-foot">
         <button
-          className="linkish small muted"
+          className="linkish"
           disabled={!balls.length}
           onClick={() => {
             setBalls(balls.slice(0, -1));
             setDirs(dirs.slice(0, -1));
           }}
         >
-          Undo
+          Undo last ball
         </button>
-        <button className="linkish small muted" onClick={() => setSteppers(true)}>
-          Type the score
+        <button className="linkish cl-type" onClick={() => setSteppers(true)}>
+          Type the score instead
+        </button>
+      </div>
+      <div className="runner-btns">
+        <button className="runner-no" onClick={() => tap(false)}>
+          {mode === 'make' && (
+            <svg width="26" height="14" viewBox="0 0 26 14" aria-hidden="true">
+              <circle cx="7" cy="7" r="5" fill="none" stroke="currentColor" strokeWidth="2" />
+              <circle cx="20" cy="7" r="3.5" fill="currentColor" />
+            </svg>
+          )}
+          {MODE_WORDS[mode].no}
+        </button>
+        <button className="runner-yes" onClick={() => tap(true)}>
+          {mode === 'make' && (
+            <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true">
+              <circle cx="10" cy="10" r="8" fill="none" stroke="currentColor" strokeWidth="2" />
+              <circle cx="10" cy="10" r="4" fill="#d27a52" />
+            </svg>
+          )}
+          {MODE_WORDS[mode].yes}
         </button>
       </div>
     </div>

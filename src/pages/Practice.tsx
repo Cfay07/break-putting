@@ -50,31 +50,18 @@ export function SessionRow({ id }: { id: string }) {
   );
 }
 
-function RoomSheet({ onClose }: { onClose: () => void }) {
-  const { dispatch, surface, room } = usePractice();
-  const set = (feet: number) => dispatch({ t: 'setRoom', surface, feet: Math.max(3, Math.min(90, feet)) });
+const TOOL_ICONS = {
+  metronome: 'M7 2h6l4 16H3L7 2z M10 14 15 5',
+  flag: 'M5 18V2l10 4-10 4 M2 18h8',
+  replay: 'M4 10a6 6 0 1 0 2-4.5 M3 2v4h4',
+  list: 'M7 5h10 M7 10h10 M7 15h10 M3 5h.01 M3 10h.01 M3 15h.01',
+};
+
+function ToolIcon({ name }: { name: keyof typeof TOOL_ICONS }) {
   return (
-    <Sheet title="Room to putt" onClose={onClose}>
-      <p className="small muted" style={{ marginTop: 0 }}>
-        The longest putt you have room for {surface === 'indoor' ? 'indoors' : 'on the green you use'}. Every drill fits
-        itself to it: a station past it moves in.
-      </p>
-      <div className="step-row">
-        <span className="step-k">
-          <strong>{SURFACE_LABELS[surface]}</strong>
-        </span>
-        <button className="step-btn" aria-label="Shorter" onClick={() => set(room - 1)}>
-          −
-        </button>
-        <span className="step-v num">
-          {room}
-          <span className="muted"> ft</span>
-        </span>
-        <button className="step-btn on" aria-label="Longer" onClick={() => set(room + 1)}>
-          +
-        </button>
-      </div>
-    </Sheet>
+    <svg className="tool-ic" width="20" height="20" viewBox="0 0 20 20" aria-hidden="true">
+      <path d={TOOL_ICONS[name]} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
   );
 }
 
@@ -149,7 +136,7 @@ export function Practice({ openTest = false }: { openTest?: boolean } = {}) {
   const [rolling, setRolling] = useState<{ drill: Fitted; once?: boolean } | null>(null);
   // A tap shows what the drill is; only Start opens the counter.
   const [preview, setPreview] = useState<{ drill: Fitted; once?: boolean } | null>(null);
-  const [roomOpen, setRoomOpen] = useState(false);
+  const setRoom = (feet: number) => dispatch({ t: 'setRoom', surface, feet: Math.max(3, Math.min(90, feet)) });
   const [roundOpen, setRoundOpen] = useState(false);
   const now = useNow(!!state.run, 1000);
 
@@ -240,19 +227,29 @@ export function Practice({ openTest = false }: { openTest?: boolean } = {}) {
 
   return (
     <div>
-      <div className="seg seg-quiet" role="group" aria-label="Where you are putting">
-        {SURFACES.map((s) => (
-          <button key={s} aria-pressed={surface === s} onClick={() => dispatch({ t: 'setSurface', surface: s })}>
-            {SURFACE_LABELS[s]}
-          </button>
-        ))}
+      <div className="stats-head">
+        <h1>Practice</h1>
+        <div className="stats-switch" role="group" aria-label="Where you are putting">
+          {SURFACES.map((s) => (
+            <button key={s} aria-pressed={surface === s} onClick={() => dispatch({ t: 'setSurface', surface: s })}>
+              {SURFACE_LABELS[s]}
+            </button>
+          ))}
+        </div>
       </div>
-      <button className="room-line" onClick={() => setRoomOpen(true)}>
-        <span>
-          Longest putt you have room for <strong>{room} ft</strong>
-        </span>
-        <span className="room-change">Change</span>
-      </button>
+      <div className="room-step">
+        <span>Room for putts up to</span>
+        <button type="button" aria-label="Shorter" onClick={() => setRoom(room - 1)}>
+          −
+        </button>
+        <b className="num">
+          {room}
+          <small>ft</small>
+        </b>
+        <button type="button" aria-label="Longer" onClick={() => setRoom(room + 1)}>
+          +
+        </button>
+      </div>
       {canChoose && (
         <div className="style-line">
           <span>How you practice</span>
@@ -280,9 +277,15 @@ export function Practice({ openTest = false }: { openTest?: boolean } = {}) {
       <TeamWeek />
 
       <section className="today-card">
-        <span className="target-eyebrow">
-          {testIsTarget ? 'Your target' : `Today · ${plan.length * BLOCK_MIN} min · from your rounds`}
-        </span>
+        <div className="today-top">
+          <span className="today-tag">{testIsTarget ? 'Target' : 'Today'}</span>
+          <span className="today-from">{testIsTarget ? '' : 'from your rounds'}</span>
+          {hasWhy && (
+            <a className="target-why" href="#/practice/why">
+              Why this
+            </a>
+          )}
+        </div>
         <h3>{title}</h3>
         {progress?.fixed ? (
           <>
@@ -298,19 +301,12 @@ export function Practice({ openTest = false }: { openTest?: boolean } = {}) {
         ) : (
           <>
             {lines[0] && <p>{lines[0]}</p>}
-            {progress && (
-              <p className="target-progress">
-                {progress.after.attempts < CHECK_AFTER
-                  ? `${progress.after.attempts} of ${CHECK_AFTER} course putts toward a check.`
-                  : `Since ${fmtDate(setOn!)}: ${progress.after.made} of ${progress.after.attempts} on the course, ${progress.before.made} of ${progress.before.attempts} before. Not past chance yet.`}
-              </p>
-            )}
             {plan.length > 0 && (
               <>
                 <ol className="today-plan">
                   {plan.map((d, i) => (
                     <li key={d.id}>
-                      <span className="plan-n">{i + 1}</span>
+                      <span className="plan-n num">{i + 1}</span>
                       <button className="plan-main" onClick={() => setPreview({ drill: d })}>
                         <strong>{d.name}</strong>
                         <span>
@@ -328,8 +324,30 @@ export function Practice({ openTest = false }: { openTest?: boolean } = {}) {
                   </p>
                 )}
                 <button className="today-start" onClick={startPlan}>
-                  {runSession?.id === TARGET_SESSION ? 'Back to it' : 'Start'}
+                  {runSession?.id === TARGET_SESSION ? 'Back to it' : `Start · ${plan.length * BLOCK_MIN} min`}
+                  <svg width="18" height="14" viewBox="0 0 18 14" aria-hidden="true">
+                    <path d="M1 7h15M11 1.5 16.5 7 11 12.5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
                 </button>
+                {progress && (
+                  <div className="today-check">
+                    {progress.after.attempts < CHECK_AFTER ? (
+                      <>
+                        <span className="today-bar" aria-hidden="true">
+                          <i style={{ width: `${(progress.after.attempts / CHECK_AFTER) * 100}%` }} />
+                        </span>
+                        <small>
+                          {progress.after.attempts} of {CHECK_AFTER} course putts to a check
+                        </small>
+                      </>
+                    ) : (
+                      <small>
+                        Since {fmtDate(setOn!)}: {progress.after.made} of {progress.after.attempts} on the course,{' '}
+                        {progress.before.made} of {progress.before.attempts} before. Not past chance yet.
+                      </small>
+                    )}
+                  </div>
+                )}
               </>
             )}
             {testIsTarget &&
@@ -345,14 +363,12 @@ export function Practice({ openTest = false }: { openTest?: boolean } = {}) {
               ))}
           </>
         )}
-        {hasWhy && (
-          <a className="target-why" href="#/practice/why">
-            Why this ›
-          </a>
-        )}
       </section>
 
-      <h2>Run it again</h2>
+      <div className="prac-h2">
+        <h2>Run it again</h2>
+        {mySessions.length > SESSIONS_SHOWN && <a href="#/practice/sessions">All {mySessions.length} sessions</a>}
+      </div>
       <div className="quick-list">
         {!testIsTarget && (
           <QuickRow
@@ -384,11 +400,6 @@ export function Practice({ openTest = false }: { openTest?: boolean } = {}) {
           <a className="linkish" href="#/practice/session-edit/new">
             Build your own
           </a>
-          {mySessions.length > SESSIONS_SHOWN && (
-            <a className="linkish" href="#/practice/sessions">
-              All {mySessions.length} sessions ›
-            </a>
-          )}
         </div>
       </div>
       {!mySessions.some((x) => !isStarter(x.id)) && (
@@ -397,39 +408,46 @@ export function Practice({ openTest = false }: { openTest?: boolean } = {}) {
         </p>
       )}
 
-      <h2>Tools</h2>
+      <div className="prac-h2">
+        <h2>Tools</h2>
+      </div>
       <div className="tool-grid">
         <a className="tool" href="#/practice/tempo">
+          <ToolIcon name="metronome" />
           <strong>Metronome</strong>
           <span>Your tempo</span>
         </a>
         {live && !live.practice ? (
           <span className="tool" aria-disabled="true">
+            <ToolIcon name="flag" />
             <strong>Play a round</strong>
             <span>Finish your round first</span>
           </span>
         ) : live ? (
           <a className="tool" href="#/track">
+            <ToolIcon name="flag" />
             <strong>Back to it</strong>
             <span>{live.holes.filter((h) => h.putts.length).length} holes logged</span>
           </a>
         ) : (
           <button className="tool" onClick={() => setRoundOpen(true)}>
+            <ToolIcon name="flag" />
             <strong>Play a round</strong>
             <span>9 to 18 holes</span>
           </button>
         )}
         <a className="tool" href="#/practice/replay">
+          <ToolIcon name="replay" />
           <strong>Replay your misses</strong>
           <span>Putts you missed, again</span>
         </a>
         <a className="tool" href="#/practice/drills">
+          <ToolIcon name="list" />
           <strong>Every drill</strong>
           <span>{drillCount} to pick from</span>
         </a>
       </div>
 
-      {roomOpen && <RoomSheet onClose={() => setRoomOpen(false)} />}
       {roundOpen && <RoundSheet onClose={() => setRoundOpen(false)} />}
       {preview && (
         <DrillPreview

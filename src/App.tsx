@@ -362,7 +362,9 @@ export default function App() {
             ? 'Practice'
             : route.startsWith('/stats/t/')
               ? ''
-              : route.startsWith('/practice')
+              : route === '/practice'
+                ? ''
+                : route.startsWith('/practice')
                 ? 'Practice'
                 : route.startsWith('/team') || joinMatch
                   ? 'Team'
