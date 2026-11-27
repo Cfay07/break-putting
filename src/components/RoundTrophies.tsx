@@ -24,11 +24,14 @@ export function RoundStory({
   rounds,
   stats,
   baseline,
+  numbers = true,
 }: {
   round: Round;
   rounds: Round[];
   stats: Stats;
   baseline: [number, number][];
+  /** Off where the page already leads with score, putts and gained. */
+  numbers?: boolean;
 }) {
   const swing = swingHoles(round, baseline);
   const scored = round.holes.filter((h) => holeVsPar(h) !== undefined);
@@ -51,7 +54,7 @@ export function RoundStory({
   return (
     <section className="story">
       <div className="story-nums">
-        {round.score !== undefined && (
+        {numbers && round.score !== undefined && (
           <div>
             <span>Score</span>
             <strong className="num">
@@ -60,14 +63,18 @@ export function RoundStory({
             </strong>
           </div>
         )}
-        <div>
-          <span>Putts</span>
-          <strong className="num">{stats.totalPutts}</strong>
-        </div>
-        <div>
-          <span>Gained</span>
-          <strong className={stats.sg >= 0 ? 'num up' : 'num down'}>{signed(stats.sg)}</strong>
-        </div>
+        {numbers && (
+          <>
+            <div>
+              <span>Putts</span>
+              <strong className="num">{stats.totalPutts}</strong>
+            </div>
+            <div>
+              <span>Gained</span>
+              <strong className={stats.sg >= 0 ? 'num up' : 'num down'}>{signed(stats.sg)}</strong>
+            </div>
+          </>
+        )}
         {index !== null && (
           <div>
             <span>Handicap</span>

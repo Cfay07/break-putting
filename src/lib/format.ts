@@ -13,6 +13,15 @@ export function fmtDay(iso: string): string {
   return `${day}, ${fmtDate(iso)}`;
 }
 
+/** "Saturday, November 21", with the year only when it is not this one. */
+export function fmtWeekdayLong(iso: string): string {
+  const [y, m, d] = iso.split('-').map(Number);
+  if (!y || !m || !d) return iso;
+  const date = new Date(y, m - 1, d);
+  const text = date.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
+  return y === new Date().getFullYear() ? text : `${text}, ${y}`;
+}
+
 export function fmtDateLong(iso: string): string {
   const [y] = iso.split('-');
   return `${fmtDate(iso)}, ${y}`;

@@ -12,6 +12,7 @@ import { ScoreMark } from '../components/ScoreMark';
 import { HoleScore, fmtVsPar } from '../components/HoleScore';
 import { RoundPractice } from '../components/RoundPractice';
 import { RoundStroke } from '../components/RoundStroke';
+import { PutterTag } from '../components/PutterTag';
 import { courseOf, teeOf } from '../lib/courses';
 import { NINES_SEP } from '../lib/builtInCourses';
 import { useCourseRatings } from '../lib/useCourseRatings';
@@ -22,7 +23,7 @@ import { LagPanel } from '../components/LagPanel';
 import { ReadPanel } from '../components/ReadPanel';
 import { PatternPanel } from '../components/PatternPanel';
 import { BeatBar } from '../components/BeatBar';
-import { formOf } from '../lib/form';
+import { formBand, formOf } from '../lib/form';
 import { readError } from '../lib/readError';
 import { swingHoles, usual } from '../lib/roundRanks';
 import { GreenSpeedPick } from '../components/GreenSpeedPick';
@@ -31,9 +32,9 @@ import { CoursePicker } from '../components/CoursePicker';
 import { PuttEditor } from '../components/PuttEditor';
 import { SpeedBars } from '../components/SpeedBars';
 import { Sheet } from '../components/Sheet';
-import { fmtDateLong, pctText, puttSequence, signed, today } from '../lib/format';
+import { fmtDateLong, fmtWeekdayLong, pctText, signed, today } from '../lib/format';
 import { backLabel, go, previousRouteBut, replaceRoute } from '../lib/router';
-import { lagSaves, ninesOf, pct, roundStats, suspectHoles } from '../lib/stats';
+import { holesPlayed, lagSaves, ninesOf, pct, roundStats, suspectHoles } from '../lib/stats';
 import { findRound, useApp } from '../lib/store';
 import { newsFrom } from '../lib/statsLocks';
 import { breakDirsOf, breakLabel, holeVsPar, holedOut } from '../lib/types';
@@ -56,7 +57,7 @@ const FAULT_WORDS: [string, string][] = [
 
 function SgCell({ value }: { value: number | null }) {
   if (value === null) return <span className="sg" />;
-  const cls = value <= -0.5 ? 'sg down big' : value < 0 ? 'sg down' : value > 0 ? 'sg up' : 'sg';
+  const cls = value <= -0.5 ? 'sg down big' : value > 0 ? 'sg up' : 'sg';
   return <span className={cls}>{value > 0 ? `+${value.toFixed(2)}` : value.toFixed(2)}</span>;
 }
 
@@ -216,6 +217,7 @@ export function RoundDetail({ id, openHole }: { id: string; openHole?: number })
       : null;
   const marks = bleedMarks(round);
   const bleeds = bleedsIn(round);
+  const bledShots = bleeds.reduce((n, b) => n + b.shots, 0);
   const suspect = suspectHoles(round);
   // The hole that made the round and the one that cost it, marked on the card.
   const swing = swingHoles(round, state.baseline);
@@ -226,14 +228,13 @@ export function RoundDetail({ id, openHole }: { id: string; openHole?: number })
   const form = round.practice ? null : formOf(round, state.baseline);
   const beats = beatSpread(state.baseline, [round as never]);
   const tabs: { key: RoundTab; label: string }[] = [
-    { key: 'holes', label: 'Holes' },
-    { key: 'practice', label: 'Takeaways' },
-    { key: 'distance', label: 'By distance' },
+    { key: 'holes', label: 'Scorecard' },
+    { key: 'distance', label: 'Distance' },
     { key: 'lag', label: 'Lag' },
-    { key: 'misses', label: 'Misses' },
+    { key: 'misses', label: 'Reads' },
     { key: 'stroke', label: 'Stroke' },
+    { key: 'practice', label: 'Practice' },
   ];
-  const putterName = state.putters.find((p) => p.id === round.putterId)?.name;
   const nines = ninesOf(round);
   const share = () => {
     if (!currentSession()) {
@@ -298,35 +299,43 @@ export function RoundDetail({ id, openHole }: { id: string; openHole?: number })
 
   return (
     <>
-      <div className="round-top">
-        <button className="linkish tiny" onClick={() => go(back)}>
-          ← {practice && back === '/stats/practice' ? 'Practice stats' : backLabel(back)}
+      <div className="rd-nav">
+        <button className="pill-btn" onClick={() => go(back)}>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M15 5l-7 7 7 7" />
+          </svg>
+          {practice && back === '/stats/practice' ? 'Practice stats' : backLabel(back)}
         </button>
-        <div className="round-actions">
+        <div className="rd-actions">
           {!practice && (
-            <button className="status-tag" disabled={sharing} onClick={share}>
+            <button className="pill-btn" disabled={sharing} onClick={share}>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M12 15V3M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6" />
+              </svg>
               {sharing ? 'Sharing…' : 'Share'}
             </button>
           )}
-          <button className="status-tag" onClick={() => setEditing(true)}>
-            Edit
+          <button className="pill-btn icon" aria-label="Edit round" onClick={() => setEditing(true)}>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M4 20h4L19 9l-4-4L4 16v4zM14 6l4 4" />
+            </svg>
           </button>
         </div>
       </div>
-      <h3 className="round-date-big">{fmtDateLong(round.date)}</h3>
+      <p className="rd-date">{fmtWeekdayLong(round.date)}</p>
+      <h2 className="rd-course">
+        {round.course || (practice ? 'Practice round' : 'Course not named')}
+        {nines ? ` · ${nines}` : ''}
+      </h2>
+      {place && <p className="rd-place">{place}</p>}
       {practice && (
         <p className="small muted" style={{ margin: '2px 0 0' }}>
           Practice round · {SURFACE_LABELS[round.practice!.surface]}. Never counted in your round stats.
         </p>
       )}
-      {round.course && (
-        <p className="round-course">
-          {round.course}
-          {nines ? ` · ${nines}` : ''}
-          {place && <span className="round-place">{place}</span>}
-        </p>
-      )}
       <div className="status-tags">
+        {round.putterId && <PutterTag putterId={round.putterId} />}
+        <span className="status-tag static">{holesPlayed(round) || round.holeCount} holes</span>
         {round.tee && !nines && (
           <span className="status-tag static">
             {round.tee} tees{tee?.rating && tee.slope ? ` · ${tee.rating.toFixed(1)}/${tee.slope}` : ''}
@@ -338,7 +347,6 @@ export function RoundDetail({ id, openHole }: { id: string; openHole?: number })
             {tee.rating.toFixed(1)}/{tee.slope}
           </span>
         )}
-        {putterName && <span className="status-tag static">{putterName}</span>}
         {!practice && (
           <>
             <button className="status-tag" onClick={() => setSpeedSheet(true)}>
@@ -354,6 +362,61 @@ export function RoundDetail({ id, openHole }: { id: string; openHole?: number })
           </>
         )}
       </div>
+
+      {!practice && (
+        <div className="rd-big">
+          <div className="rd-score">
+            <strong className="num">{round.score ?? '--'}</strong>
+            <span>Score{running.size ? ` · ${fmtVsPar(carried)}` : ''}</span>
+          </div>
+          <div>
+            <strong className="num">{s.totalPutts}</strong>
+            <span>Putts</span>
+          </div>
+          <div>
+            <strong className={`num ${s.sg >= 0 ? 'pos' : 'neg'}`}>{signed(s.sg)}</strong>
+            <span>Gained vs tour</span>
+          </div>
+          {form && (
+            <div className="rd-form">
+              <strong className="num">
+                <i style={{ background: formBand(form.score).ink }} aria-hidden="true" />
+                {form.score.toFixed(1)}
+              </strong>
+              <span>Form</span>
+            </div>
+          )}
+        </div>
+      )}
+      {!practice && (
+        <div className="rd-marks">
+          <span>
+            <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" strokeWidth="2" />
+              <circle cx="12" cy="12" r="4" fill="currentColor" />
+            </svg>
+            <strong className="num">{s.onePutts}</strong>
+            <small>One-putts</small>
+          </span>
+          <span>
+            <svg width="30" height="22" viewBox="0 0 30 22" aria-hidden="true">
+              <circle cx="4" cy="11" r="2.4" fill="currentColor" />
+              <circle cx="11" cy="11" r="2.4" fill="currentColor" />
+              <circle cx="18" cy="11" r="2.4" fill="currentColor" />
+              <circle cx="25" cy="11" r="3.6" fill="none" stroke="currentColor" strokeWidth="1.8" />
+            </svg>
+            <strong className="num">{s.threePlus}</strong>
+            <small>Three-putts</small>
+          </span>
+          <span className={bledShots ? 'bled' : undefined}>
+            <svg width="16" height="20" viewBox="0 0 16 18" aria-hidden="true">
+              <path d="M8 1c3.2 3.9 5.5 6.7 5.5 9.7a5.5 5.5 0 0 1-11 0C2.5 7.7 4.8 4.9 8 1z" fill="currentColor" />
+            </svg>
+            <strong className="num">{bledShots}</strong>
+            <small>Bled</small>
+          </span>
+        </div>
+      )}
 
       {speedSheet && (
         <Sheet title="Greens, by stimp" onClose={() => setSpeedSheet(false)}>
@@ -383,7 +446,7 @@ export function RoundDetail({ id, openHole }: { id: string; openHole?: number })
         </p>
       )}
 
-      {!practice && <RoundStory round={round} rounds={state.rounds} stats={s} baseline={state.baseline} />}
+      {!practice && <RoundStory round={round} rounds={state.rounds} stats={s} baseline={state.baseline} numbers={false} />}
 
       <div className="round-numbers">
         {numberTiles.map((t) => (
@@ -421,7 +484,7 @@ export function RoundDetail({ id, openHole }: { id: string; openHole?: number })
             key={t.key}
             role="tab"
             aria-selected={tab === t.key}
-            className={tab === t.key ? 'chip chip-sel' : 'chip'}
+            className={tab === t.key ? 'rd-tab on' : 'rd-tab'}
             onClick={() => setTab(t.key)}
           >
             {t.label}
@@ -458,7 +521,17 @@ export function RoundDetail({ id, openHole }: { id: string; openHole?: number })
               the hole if it needs fixing.
             </p>
           )}
-          <div className="sc-wrap compact">
+          <div className="sc-wrap">
+            <div className="sc-row sc-head" aria-hidden="true">
+              <span className="h">Hole</span>
+              <span className="par-cell">Par</span>
+              <span className="seq">Putts in feet</span>
+              <span className="drop-cell" />
+              <span className="sc">Score</span>
+              <span className="n">Putts</span>
+              <span className="sg">Gained</span>
+              <span className="rel">Total</span>
+            </div>
             {playedHoles.map((h) => (
               <button
                 key={h.hole}
@@ -478,7 +551,7 @@ export function RoundDetail({ id, openHole }: { id: string; openHole?: number })
                 <span className="par-cell">{h.par ?? ''}</span>
                 <span className="seq">
                   <span className="seq-t">
-                    {h.putts.length ? puttSequence(h.putts) : holedOut(h) ? 'chipped in' : '--'}
+                    {h.putts.length ? h.putts.map((p) => p.d).join(' · ') : holedOut(h) ? 'chipped in' : '--'}
                   </span>
                   {tags.get(h.hole) && (
                     <span className={tags.get(h.hole)!.fix ? 'sc-tag fix' : 'sc-tag'}>{tags.get(h.hole)!.text}</span>
@@ -486,7 +559,9 @@ export function RoundDetail({ id, openHole }: { id: string; openHole?: number })
                 </span>
                 <span className="drop-cell">
                   {marks.triggers.has(h.hole) ? (
-                    '🩸'
+                    <svg className="drop-mark" width="10" height="12" viewBox="0 0 16 18" aria-label="a putting mistake">
+                      <path d="M8 1c3.2 3.9 5.5 6.7 5.5 9.7a5.5 5.5 0 0 1-11 0C2.5 7.7 4.8 4.9 8 1z" fill="currentColor" />
+                    </svg>
                   ) : marks.ended.has(h.hole) ? (
                     <span className="end-mark" aria-label="the par that ended it">
                       ✓
@@ -498,11 +573,9 @@ export function RoundDetail({ id, openHole }: { id: string; openHole?: number })
                   )}
                 </span>
                 <ScoreMark strokes={h.strokes} vsPar={holeVsPar(h)} />
-                <span className={(running.get(h.hole) ?? 0) < 0 ? 'rel num pos' : 'rel num'}>
-                  {running.has(h.hole) ? fmtVsPar(running.get(h.hole)!) : ''}
-                </span>
                 <span className="n num">{h.putts.length || ''}</span>
                 <SgCell value={sgOf(h)} />
+                <span className="rel num">{running.has(h.hole) ? fmtVsPar(running.get(h.hole)!) : ''}</span>
               </button>
             ))}
 
@@ -532,24 +605,24 @@ export function RoundDetail({ id, openHole }: { id: string; openHole?: number })
                   <span className="seq band">{band.label}</span>
                   <span className="drop-cell" />
                   <span className="sc num">{scored ? strokes : ''}</span>
-                  <span className={rel < 0 ? 'rel num pos' : 'rel num'}>{scored ? fmtVsPar(rel) : ''}</span>
                   <span className="n num">{putts || ''}</span>
                   <SgCell
                     value={inBand.some((h) => h.putts.length) ? inBand.reduce((n, h) => n + (sgOf(h) ?? 0), 0) : null}
                   />
+                  <span className="rel num">{scored ? fmtVsPar(rel) : ''}</span>
                 </div>
               );
             })}
           </div>
 
           <p className="small muted" style={{ margin: '8px 0 0' }}>
-            The last column is putting strokes gained on that hole, against what the average putt from your first putt's
-            distance is worth. The bold reds are where the round went.
+            Gained is putting strokes gained on that hole, against what tour takes from your first putt's distance. The
+            bold reds are where the round went. Total is your score against par as the round went.
           </p>
 
           {bleeds.length > 0 && (
             <p className="small muted" style={{ marginTop: 8 }}>
-              🩸 is a putting mistake, a dot an over-par hole that came after it, and ✓ the par that ended it.{' '}
+              The drop is a putting mistake, a dot an over-par hole that came after it, and ✓ the par that ended it.{' '}
               {bleeds.map(bleedStory).join(' ')}
             </p>
           )}
