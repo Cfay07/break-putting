@@ -23,7 +23,18 @@ function unlockPage() {
   window.scrollTo(0, savedScroll);
 }
 
-export function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+export function Sheet({
+  title,
+  onClose,
+  children,
+  head,
+}: {
+  title: string;
+  onClose: () => void;
+  children: ReactNode;
+  /** A richer header in place of the plain title row. */
+  head?: ReactNode;
+}) {
   useEffect(() => {
     lockPage();
     return unlockPage;
@@ -32,12 +43,23 @@ export function Sheet({ title, onClose, children }: { title: string; onClose: ()
   return (
     <div className="sheet-backdrop" onClick={onClose} role="dialog" aria-modal="true" aria-label={title}>
       <div className="sheet" onClick={(e) => e.stopPropagation()}>
-        <div className="topbar" style={{ borderBottomWidth: 1, marginBottom: 12 }}>
-          <h3 style={{ margin: 0 }}>{title}</h3>
-          <button className="linkish tiny" onClick={onClose}>
-            Close
-          </button>
-        </div>
+        {head ? (
+          <div className="sheet-head">
+            {head}
+            <button type="button" className="pill-btn icon" aria-label="Close" onClick={onClose}>
+              <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
+                <path d="M2 2l10 10M12 2L2 12" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
+              </svg>
+            </button>
+          </div>
+        ) : (
+          <div className="topbar" style={{ borderBottomWidth: 1, marginBottom: 12 }}>
+            <h3 style={{ margin: 0 }}>{title}</h3>
+            <button className="linkish tiny" onClick={onClose}>
+              Close
+            </button>
+          </div>
+        )}
         {children}
       </div>
     </div>

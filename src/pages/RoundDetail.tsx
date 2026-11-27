@@ -1,8 +1,8 @@
 import { useMemo, useState } from 'react';
 import { bleedMarks, bleedsIn, bleedStory } from '../lib/bleed';
-import { holeSG, puttSG } from '../lib/sg';
+import { holeSG } from '../lib/sg';
 import { modelForPutter, putterRounds } from '../lib/makeability';
-import { fitExecModel, difficultyOf, xpotStatus, makeChanceOf, puttSGAdjusted, beatSpread, xpOf } from '../lib/xp';
+import { fitExecModel, xpotStatus, beatSpread, xpOf } from '../lib/xp';
 import { drawRoundSheet, pngFile } from '../lib/shareCard';
 import { publishRound, shareUrl } from '../lib/shareLink';
 import { currentSession } from '../lib/cloud';
@@ -13,6 +13,9 @@ import { HoleScore, fmtVsPar } from '../components/HoleScore';
 import { RoundPractice } from '../components/RoundPractice';
 import { RoundStroke } from '../components/RoundStroke';
 import { PutterTag } from '../components/PutterTag';
+import { PuttCard } from '../components/PuttCard';
+import { MoreNumbers } from '../components/MoreNumbers';
+import { Mark } from '../components/ScoreMark';
 import { courseOf, teeOf } from '../lib/courses';
 import { NINES_SEP } from '../lib/builtInCourses';
 import { useCourseRatings } from '../lib/useCourseRatings';
@@ -37,7 +40,7 @@ import { backLabel, go, previousRouteBut, replaceRoute } from '../lib/router';
 import { holesPlayed, lagSaves, ninesOf, pct, roundStats, suspectHoles } from '../lib/stats';
 import { findRound, useApp } from '../lib/store';
 import { newsFrom } from '../lib/statsLocks';
-import { breakDirsOf, breakLabel, holeVsPar, holedOut } from '../lib/types';
+import { holeVsPar, holedOut, type Hole } from '../lib/types';
 
 /**
  * Putting strokes gained on one hole. Half a shot is the line where a hole stops being a bad
@@ -46,14 +49,6 @@ import { breakDirsOf, breakLabel, holeVsPar, holedOut } from '../lib/types';
  */
 type RoundTab = 'holes' | 'practice' | 'distance' | 'lag' | 'misses' | 'stroke';
 
-const FAULT_WORDS: [string, string][] = [
-  ['push', 'push'],
-  ['pull', 'pull'],
-  ['decel', 'decel'],
-  ['accel', 'accel'],
-  ['uncommitted', 'not committed'],
-  ['wrongWay', 'read it the wrong way'],
-];
 
 function SgCell({ value }: { value: number | null }) {
   if (value === null) return <span className="sg" />;
@@ -112,6 +107,7 @@ export function RoundDetail({ id, openHole }: { id: string; openHole?: number })
   const [speedSheet, setSpeedSheet] = useState(false);
   const [courseOpen, setCourseOpen] = useState(false);
   const [whyXp, setWhyXp] = useState(false);
+  const [scoreOpen, setScoreOpen] = useState(false);
   // One breakdown at a time under the numbers. Holes first: it is the round itself.
   const [tab, setTab] = useState<RoundTab>('holes');
   // Only the latest round can say what it changed on Stats. An old one would announce stale news.
@@ -550,6 +546,7 @@ export function RoundDetail({ id, openHole }: { id: string; openHole?: number })
                   .join(' ')}
                 onClick={() => {
                   setEditPutt(null);
+                  setScoreOpen(false);
                   setEditHole(h.hole);
                 }}
               >
@@ -650,7 +647,15 @@ export function RoundDetail({ id, openHole }: { id: string; openHole?: number })
           {!practice && (
             <details className="sc-more">
               <summary>More numbers from this round</summary>
-              {numbersBlock}
+              <MoreNumbers
+                round={round}
+                rounds={state.rounds}
+                baseline={state.baseline}
+                stats={s}
+                xp={roundXp}
+                xpot={roundXpot}
+                nineHoles={holesPlayed(round) <= 9}
+              />
             </details>
           )}
 
@@ -670,169 +675,61 @@ export function RoundDetail({ id, openHole }: { id: string; openHole?: number })
         <Sheet
           title={editPutt === null ? `Hole ${hole.hole}` : `Hole ${hole.hole} · Putt ${editPutt + 1}`}
           onClose={() => (editPutt === null ? setEditHole(null) : setEditPutt(null))}
+          head={editPutt === null ? <HoleHead hole={hole} sg={sgOf(hole)} /> : undefined}
         >
           {/* Two levels. All the putts on a hole opened at once put three miss grids and three
               break pickers on one screen, and finding the putt you meant was a scroll. */}
           {editPutt === null || !hole.putts[editPutt] ? (
-            <>
-              <HoleScore
-                hole={hole}
-                onChange={(patch) => dispatch({ t: 'setHoleScore', roundId: round.id, hole: hole.hole, patch })}
-              />
+            <div className="hole-sheet">
+              {hole.putts.length === 0 && <p className="small muted">No putts logged on this hole.</p>}
+              {hole.putts.map((_, i) => (
+                <PuttCard
+                  key={i}
+                  putts={hole.putts}
+                  i={i}
+                  model={makeModel}
+                  exec={exec}
+                  baseline={state.baseline}
+                  whyXp={whyXp}
+                  onWhyXp={() => setWhyXp(!whyXp)}
+                  onEdit={() => setEditPutt(i)}
+                />
+              ))}
 
-              <div className="field-label">Putts</div>
-              {hole.putts.length === 0 ? (
-                <p className="small muted" style={{ margin: 0 }}>
-                  No putts logged on this hole.
-                </p>
-              ) : (
-                <div className="putt-cards">
-                  {whyXp && (
-                    <p className="why-note">
-                      Two different sources in one number, which is worth knowing. The <b>level</b> comes from PGA Tour
-                      averages, not from you: that is what makes strokes gained a comparison rather than a mirror. The{' '}
-                      <b>break and slope adjustment</b> is fitted to your own putts. So xP reads "what a tour player
-                      would expect from here, nudged by how this particular putt behaves for you".
-                    </p>
-                  )}
-                  {hole.putts.map((p, i) => {
-                    const xp = xpOf(makeModel, state.baseline, p);
-                    const chance = makeChanceOf(makeModel, p);
-                    const xpot = xpotStatus(makeModel, exec, state.baseline, p);
-                    // This putt's own adjustment, so the grid reads as xP minus the straight
-                    // baseline. The telescoped version belongs to the hole, not to one cell.
-                    const adj = difficultyOf(makeModel, state.baseline, p);
-                    const leave = i + 1 < hole.putts.length ? hole.putts[i + 1].d : null;
-                    const sgPlain = puttSG(state.baseline, p.d, p.made, leave);
-                    const sgAdj = puttSGAdjusted(makeModel, state.baseline, hole.putts, i);
-                    const faults = FAULT_WORDS.filter(([k]) => (p as never)[k]).map(([, w]) => w);
-                    if (p.strike === 'toe') faults.push('toe strike');
-                    if (p.strike === 'heel') faults.push('heel strike');
-                    const execution = faults.length
-                      ? faults.join(', ')
-                      : p.executionAssessed
-                        ? 'nothing wrong'
-                        : 'not assessed';
-                    return (
-                      <button className="putt-card" key={i} onClick={() => setEditPutt(i)}>
-                        <span className="pc-head">
-                          <span className="pc-n">{i + 1}</span>
-                          <span className="pc-d">{p.d} ft</span>
-                          <span className="pc-shape">{breakLabel(breakDirsOf(p)) || 'untagged'}</span>
-                        </span>
-
-                        {xp !== null && (
-                          <span className="pc-grid">
-                            <span className="pc-cell">
-                              <span className="pc-k">
-                                Expected putts (xP)
-                                <button
-                                  type="button"
-                                  className="why"
-                                  aria-expanded={whyXp}
-                                  onClick={(ev) => {
-                                    ev.stopPropagation();
-                                    setWhyXp(!whyXp);
-                                  }}
-                                >
-                                  ?
-                                </button>
-                              </span>
-                              <span className="pc-v">{xp.toFixed(2)}</span>
-                            </span>
-                            <span className="pc-cell">
-                              <span className="pc-k">Chance it drops</span>
-                              <span className="pc-v">
-                                {chance === null ? (
-                                  <span className="pc-beyond">past anything you have hit</span>
-                                ) : (
-                                  `${Math.round(chance * 100)}%`
-                                )}
-                              </span>
-                            </span>
-                          </span>
-                        )}
-
-                        {adj !== null && Math.abs(adj) >= 0.005 && (
-                          <span className="pc-line">
-                            <span className="pc-k">
-                              The break added
-                              <span className="pc-sub"> vs the same length straight</span>
-                            </span>
-                            <span className="pc-t pc-adj">
-                              {adj > 0 ? '+' : ''}
-                              {adj.toFixed(2)}
-                            </span>
-                          </span>
-                        )}
-                        <span className="pc-line">
-                          <span className="pc-k">Result</span>
-                          <span className="pc-t">
-                            {p.made ? 'holed' : leave !== null ? `missed · left ${leave} ft` : 'missed'}
-                          </span>
-                        </span>
-                        <span className="pc-line">
-                          <span className="pc-k">The stroke</span>
-                          <span className={p.executionAssessed ? 'pc-t' : 'pc-t quiet'}>{execution}</span>
-                        </span>
-                        {xpot.ok && (
-                          <span className="pc-line">
-                            <span className="pc-k">After the stroke</span>
-                            <span className="pc-t">
-                              {xpot.xpot.toFixed(2)}
-                              <span className="pc-adj">
-                                {' '}
-                                {xpot.cost >= 0 ? '+' : ''}
-                                {xpot.cost.toFixed(2)} from the stroke
-                              </span>
-                            </span>
-                          </span>
-                        )}
-                        {sgPlain !== null && (
-                          <span className="pc-line">
-                            <span className="pc-k">Strokes gained</span>
-                            <span className="pc-t">{signed(sgPlain)}</span>
-                          </span>
-                        )}
-                        {/* A separate row, never an arrow off the first one. Strokes gained itself
-                            is untouched and distance-only; this is a second reading beside it. */}
-                        {sgPlain !== null && sgAdj !== null && Math.abs(sgAdj - sgPlain) >= 0.005 && (
-                          <span className="pc-line">
-                            <span className="pc-k">Counting the break</span>
-                            <span className="pc-t pc-adj">{signed(sgAdj)}</span>
-                          </span>
-                        )}
-                      </button>
-                    );
-                  })}
+              {scoreOpen || hole.strokes === undefined ? (
+                <div className="hole-score-edit">
+                  <HoleScore
+                    hole={hole}
+                    onChange={(patch) => dispatch({ t: 'setHoleScore', roundId: round.id, hole: hole.hole, patch })}
+                  />
                 </div>
+              ) : (
+                <button type="button" className="hole-score-row" onClick={() => setScoreOpen(true)}>
+                  <span>
+                    <b>Score on the hole</b>
+                    <small>{holeScoreLine(hole)}</small>
+                  </span>
+                  <u>Change</u>
+                </button>
               )}
 
-              <button
-                className="btn btn-wide"
-                style={{ marginTop: 12 }}
-                onClick={() => {
-                  // The new putt lands on the end, so that is the one to open.
-                  const at = hole.putts.length;
-                  dispatch({
-                    t: 'insertPutt',
-                    roundId: round.id,
-                    hole: hole.hole,
-                    putt: { d: 2, made: true },
-                  });
-                  setEditPutt(at);
-                }}
-              >
-                Add a putt
-              </button>
-
-              <button className="btn btn-primary btn-wide" style={{ marginTop: 10 }} onClick={() => setEditHole(null)}>
-                Save
-              </button>
-              <p className="small muted" style={{ margin: '8px 0 0' }}>
-                Every edit is kept as you make it. Save just takes you back to the card.
-              </p>
-            </>
+              <div className="btn-row hole-sheet-btns">
+                <button
+                  className="btn"
+                  onClick={() => {
+                    // The new putt lands on the end, so that is the one to open.
+                    const at = hole.putts.length;
+                    dispatch({ t: 'insertPutt', roundId: round.id, hole: hole.hole, putt: { d: 2, made: true } });
+                    setEditPutt(at);
+                  }}
+                >
+                  Add a putt
+                </button>
+                <button className="btn btn-primary" onClick={() => setEditHole(null)}>
+                  Done
+                </button>
+              </div>
+            </div>
           ) : (
             <>
               <PuttEditor
@@ -996,4 +893,42 @@ export function RoundDetail({ id, openHole }: { id: string; openHole?: number })
       )}
     </>
   );
+}
+
+const VS_PAR_WORDS: Record<number, string> = { [-3]: 'albatross', [-2]: 'eagle', [-1]: 'birdie', 0: 'par', 1: 'bogey', 2: 'double bogey', 3: 'triple bogey' };
+
+function HoleHead({ hole, sg }: { hole: Hole; sg: number | null }) {
+  const vs = holeVsPar(hole);
+  const parts = [
+    hole.par !== undefined ? `Par ${hole.par}` : null,
+    vs !== undefined ? (VS_PAR_WORDS[vs] ?? fmtVsPar(vs)) : null,
+    `${hole.putts.length} ${hole.putts.length === 1 ? 'putt' : 'putts'}`,
+  ].filter(Boolean);
+  return (
+    <div className="hole-head">
+      {hole.strokes !== undefined && (
+        <span className="hole-head-mark num">
+          <Mark strokes={hole.strokes} vsPar={vs} />
+        </span>
+      )}
+      <span className="hole-head-text">
+        <h3>Hole {hole.hole}</h3>
+        <small>
+          {parts.join(' · ')}
+          {sg !== null && (
+            <>
+              {' · '}
+              <b className={sg <= -0.5 ? 'neg' : sg > 0 ? 'pos' : undefined}>{signed(sg)}</b>
+            </>
+          )}
+        </small>
+      </span>
+    </div>
+  );
+}
+
+function holeScoreLine(hole: Hole): string {
+  if (hole.strokes === undefined || hole.par === undefined) return 'Not scored yet';
+  const gir = hole.strokes - hole.putts.length <= hole.par - 2;
+  return `${hole.strokes} on a par ${hole.par}, ${gir ? 'green in regulation' : 'not a green in regulation'}`;
 }
