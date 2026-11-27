@@ -361,7 +361,7 @@ export default function App() {
         : route.startsWith('/stats/p/')
             ? 'Practice'
             : route.startsWith('/stats/t/')
-              ? 'Stats'
+              ? ''
               : route.startsWith('/practice')
                 ? 'Practice'
                 : route.startsWith('/team') || joinMatch

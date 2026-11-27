@@ -76,7 +76,7 @@ export function PatternPanel({
         parts={[
           { label: 'High', count: p.high, color: '#14392b' },
           { label: 'Low', count: p.low, color: '#4d6558' },
-          { label: 'On line', count: p.online, color: '#b5603a' },
+          { label: 'On line', count: p.online, color: '#8c9a92' },
         ]}
       />
 
@@ -85,13 +85,13 @@ export function PatternPanel({
           <div className="field-label">Pace bias</div>
           <Split
             parts={[
-              { label: 'Short', count: p.short, color: '#a52a1f' },
+              { label: 'Short', count: p.short, color: '#14392b' },
               { label: 'Good', count: p.good, color: '#1f7a4d' },
-              { label: 'Long', count: p.long, color: '#b5603a' },
+              { label: 'Long', count: p.long, color: '#8c9a92' },
             ]}
           />
 
-          <div className="field-label">Stroke</div>
+          <h2>Stroke</h2>
           <div className="card">
             <div className="stat-row">
               <span className="k">Pushed / pulled</span>
@@ -123,7 +123,7 @@ export function PatternPanel({
 
       {breakTagged >= 10 && (
         <>
-          <div className="field-label">How the putt broke</div>
+          <h2>How the putt broke</h2>
           <div className="table-wrap">
             <table>
               <thead>
@@ -171,7 +171,7 @@ export function PatternPanel({
         </>
       )}
 
-      <div className="field-label">Miss side by distance</div>
+      <h2>Miss side by distance</h2>
       <div className="table-wrap">
         <table>
           <thead>

@@ -23,6 +23,7 @@ import { StrikePanel } from '../components/StrikePanel';
 import { SampleTag } from '../components/SampleTag';
 import { ShootSplitCard } from '../components/ShootSplitCard';
 import { FilterChips } from '../components/FilterChips';
+import { TopicHero, Tiles } from '../components/TopicHero';
 import { TopicRows, type TopicRow } from '../components/TopicRows';
 import { TallyTable, tonePair } from '../components/TallyTable';
 import { Dial } from '../components/Dial';
@@ -481,13 +482,16 @@ function RoundStats({ topic }: { topic?: Topic }) {
   );
 
   return (
-    <div id="stats-root">
+    <div id="stats-root" className={topic ? 'topic-page' : undefined}>
       {topic ? (
         <>
-          <button className="linkish tiny" onClick={() => go('/stats')}>
-            ‹ Stats
+          <button type="button" className="pill-btn topic-back" onClick={() => go('/stats')}>
+            <svg width="9" height="14" viewBox="0 0 9 14" aria-hidden="true">
+              <path d="M7.5 1.5 2 7l5.5 5.5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+            Stats
           </button>
-          <h1 className="page-title topic-title">{TOPICS[topic]}</h1>
+          <h1 className="topic-h1">{TOPICS[topic]}</h1>
         </>
       ) : (
         <StatsSwitch practice={false} />
@@ -921,21 +925,37 @@ function RoundStats({ topic }: { topic?: Topic }) {
               <h2>By distance</h2>
               <DistanceTable stats={o.pooled} rounds={o.rounds} sgPerRound={o.bucketSgPerRound} />
               <p className="small muted" style={{ marginTop: 6 }}>
-                Made and % count every putt as it happened. Each row is rounded to two decimals, so adding them by eye
-                can land a hundredth off the total
-                {anyShort ? '. Short rounds are scaled up here the same way as in Averages' : ''}.
+                Made and % count every putt as it happened. xP is what tour takes from there. Rows are rounded, so
+                adding them by eye can land a hundredth off the total
+                {anyShort ? '. Nine-hole rounds are scaled up to eighteen' : ''}.
               </p>
 
               {/* The denominator for everything above it. A make rate reads as a problem until you
               know how far away the putts were. */}
               {o.pooled.girProximity !== null && o.pooled.gir >= 10 && (
-                <p className="small muted" style={{ marginTop: 10 }}>
-                  <strong>On greens you hit:</strong> your first putt averages {o.pooled.girProximity.toFixed(1)} ft
-                  {o.pooled.girProximityMedian !== null ? `, median ${o.pooled.girProximityMedian.toFixed(1)} ft` : ''},
-                  and {Math.round((o.pooled.girInside10 / o.pooled.gir) * 100)}% finish inside 10 feet, over{' '}
-                  {o.pooled.gir} greens. Hitting from further out and hitting it worse both move this the same way, so
-                  read it as why your putts are the length they are, not as a verdict on your irons.
-                </p>
+                <>
+                  <h2>Your first putts</h2>
+                  <div className="stat-row">
+                    <span className="k">
+                      Average first putt<small>On greens you hit, {o.pooled.gir} of them</small>
+                    </span>
+                    <span className="v num">{o.pooled.girProximity.toFixed(1)} ft</span>
+                  </div>
+                  {o.pooled.girProximityMedian !== null && (
+                    <div className="stat-row">
+                      <span className="k">Median first putt</span>
+                      <span className="v num">{o.pooled.girProximityMedian.toFixed(1)} ft</span>
+                    </div>
+                  )}
+                  <div className="stat-row">
+                    <span className="k">Inside 10 feet</span>
+                    <span className="v num">{Math.round((o.pooled.girInside10 / o.pooled.gir) * 100)}%</span>
+                  </div>
+                  <p className="small muted">
+                    Hitting from further out and hitting it worse both move these the same way, so read them as why your
+                    putts are the length they are, not as a verdict on your irons.
+                  </p>
+                </>
               )}
             </>
           )}
@@ -954,10 +974,10 @@ function RoundStats({ topic }: { topic?: Topic }) {
             <>
               <MissAnatomyPanel miss={miss} />
 
-              <div className="field-label">Your most common miss</div>
+              <h2>Your most common miss</h2>
               <MissShapesPanel shapes={shapes} />
 
-              <div className="field-label">Where they finish</div>
+              <h2>Where they finish</h2>
               <PatternPanel stats={o.pooled} taggedRounds={taggedRounds} />
             </>
           )}
@@ -968,7 +988,7 @@ function RoundStats({ topic }: { topic?: Topic }) {
 
               {bias.n >= 10 && (
                 <>
-                  <div className="field-label">Too much break or not enough</div>
+                  <h2>Too much break or not enough</h2>
                   <Why lead="From where your misses finished on putts that turn.">
                     A miss finishing high often means more break than it took, and low not enough, but pace can send a
                     putt either side too. The read tags above say which it was.
@@ -1013,7 +1033,7 @@ function RoundStats({ topic }: { topic?: Topic }) {
             <>
               {lagTrendStory(lagTrend(rounds)) && <p className="topic-answer">{lagTrendStory(lagTrend(rounds))}</p>}
               <LagPanel stats={o.pooled} lag={lag} />
-              <p className="small muted" style={{ margin: '8px 0 0' }}>
+              <p className="small muted">
                 Inside 10% means it went in or finished within a tenth of the putt's length. The comeback is the putt
                 the rest left you.
               </p>
@@ -1021,7 +1041,7 @@ function RoundStats({ topic }: { topic?: Topic }) {
 
               {lag.bySource.some((b) => b.threePutts > 0) && (
                 <>
-                  <div className="field-label">Where your three-putts start</div>
+                  <h2>Where your three-putts start</h2>
                   <div className="table-wrap">
                     <table>
                       <thead>
@@ -1054,79 +1074,80 @@ function RoundStats({ topic }: { topic?: Topic }) {
             </>
           )}
 
-          {!lock && topic === 'bleed' && (
+          {!lock && topic === 'bleed' && bleed.shotsPerRound !== null && bleed.shotsPerRound > 0 && (
             <>
-              {bleed.shotsPerRound !== null && bleed.shotsPerRound > 0 && (
-                <>
-                  <div className="card">
-                    <div className="shoot-for num neg">{bleed.shotsPerRound.toFixed(1)}</div>
-                    <p className="small" style={{ margin: '4px 0 0' }}>
-                      Strokes a round your putting mistakes put on the card. A mistake is a three-putt, or a putt missed
-                      from {MAKEABLE.max} feet or closer.
-                    </p>
-                    <div className="stat-row" style={{ marginTop: 8 }}>
-                      <span className="k">Three-putts</span>
-                      <span className="v num">{bleed.threePuttsPerRound!.toFixed(1)}</span>
-                    </div>
-                    <div className="stat-row">
-                      <span className="k">Missed inside {MAKEABLE.max} ft</span>
-                      <span className="v num">{bleed.shortMissesPerRound!.toFixed(1)}</span>
-                    </div>
-                    {bleed.avgScore !== null && bleed.withoutScore !== null && (
-                      <div className="stat-row">
-                        <span className="k">Your average, without them</span>
-                        <span className="v num">
-                          {bleed.avgScore.toFixed(1)} <span className="muted">→</span>{' '}
-                          <span className="pos">{bleed.withoutScore.toFixed(1)}</span>
-                        </span>
-                      </div>
-                    )}
+              <TopicHero
+                value={bleed.shotsPerRound.toFixed(1)}
+                tone="neg"
+                label="Strokes a round"
+                sub="Your putting mistakes put on the card."
+              />
+              <Tiles
+                tiles={[
+                  { key: 'three', value: bleed.threePuttsPerRound!.toFixed(1), label: 'Three-putts', tone: 'neg' },
+                  {
+                    key: 'short',
+                    value: bleed.shortMissesPerRound!.toFixed(1),
+                    label: `Missed inside ${MAKEABLE.max} ft`,
+                    tone: 'neg',
+                  },
+                ]}
+              />
+              {bleed.avgScore !== null && bleed.withoutScore !== null && (
+                <div className="card th-without">
+                  <small>Your average without them</small>
+                  <p>
+                    <b className="num">{bleed.avgScore.toFixed(1)}</b>
+                    <svg width="34" height="14" viewBox="0 0 34 14" aria-hidden="true">
+                      <path d="M1 7h31M26 1l6 6-6 6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                    </svg>
+                    <b className="num pos">{bleed.withoutScore.toFixed(1)}</b>
+                  </p>
+                </div>
+              )}
 
-                    {bleed.afterOver !== null && bleed.normalOver !== null && (
-                      <>
-                        <div className="field-label">Does it spiral</div>
-                        <div className="stat-row">
-                          <span className="k">Next hole over par</span>
-                          <span className="v num">
-                            {Math.round(bleed.afterOver * 100)}%
-                            <span className="small muted"> · {Math.round(bleed.normalOver * 100)}% otherwise</span>
-                          </span>
-                        </div>
+              {bleed.afterOver !== null && bleed.normalOver !== null && (
+                <>
+                  <h2>Does it spiral</h2>
+                  <div className="table-wrap">
+                    <table>
+                      <thead>
+                        <tr>
+                          <th>After a mistake</th>
+                          <th>You</th>
+                          <th>Otherwise</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        <SpiralRow label="Next hole over par" you={bleed.afterOver} usual={bleed.normalOver} />
                         {bleed.afterRun !== null && bleed.normalRun !== null && (
-                          <div className="stat-row">
-                            <span className="k">Two over par in a row</span>
-                            <span className="v num">
-                              {Math.round(bleed.afterRun * 100)}%
-                              <span className="small muted"> · {Math.round(bleed.normalRun * 100)}% otherwise</span>
-                            </span>
-                          </div>
+                          <SpiralRow label="Two over par in a row" you={bleed.afterRun} usual={bleed.normalRun} />
                         )}
                         {after.nextShort.tried > 0 && (
-                          <div className="stat-row">
-                            <span className="k">Next 3 to 10 ft holed</span>
-                            <span className="v num">
+                          <tr>
+                            <td>Next 3 to 10 ft holed</td>
+                            <td
+                              className={
+                                after.nextShort.usual - after.nextShort.made >= after.nextShort.tried * 0.05 ? 'num neg' : 'num'
+                              }
+                            >
                               {after.nextShort.made} of {after.nextShort.tried}
-                              <span className="small muted"> · usual {Math.round(after.nextShort.usual)}</span>
-                            </span>
-                          </div>
+                            </td>
+                            <td className="num">usual {Math.round(after.nextShort.usual)}</td>
+                          </tr>
                         )}
                         {after.chainAfter !== null && after.chainNormal !== null && (
-                          <div className="stat-row">
-                            <span className="k">Another mistake next</span>
-                            <span className="v num">
-                              {Math.round(after.chainAfter * 100)}%
-                              <span className="small muted"> · {Math.round(after.chainNormal * 100)}% otherwise</span>
-                            </span>
-                          </div>
+                          <SpiralRow label="Another mistake next" you={after.chainAfter} usual={after.chainNormal} />
                         )}
-                        <p className="small muted" style={{ margin: '6px 0 0' }}>
-                          {spiralLine(bleed, after)} Usual is what you hole from those lengths with that putter. From{' '}
-                          {bleed.sample} holes played right after a mistake
-                          {bleed.sample < 200 ? ', so read a small gap as a lead, not a verdict' : ''}.
-                        </p>
-                      </>
-                    )}
+                      </tbody>
+                    </table>
                   </div>
+                  <p className="topic-answer">{spiralLine(bleed, after)}</p>
+                  <p className="small muted">
+                    A mistake is a three-putt, or a putt missed from {MAKEABLE.max} feet or closer. Usual is what you hole
+                    from those lengths with that putter. From {bleed.sample} holes played right after one
+                    {bleed.sample < 200 ? ', so read a small gap as a lead, not a verdict' : ''}.
+                  </p>
                 </>
               )}
             </>
@@ -1139,9 +1160,9 @@ function RoundStats({ topic }: { topic?: Topic }) {
                   {greensStory(greensSplit.lines, greensPutter) && (
                     <p className="topic-answer">{greensStory(greensSplit.lines, greensPutter)}</p>
                   )}
-                  <div className="field-label">
+                  <h2>
                     By speed, {greensSplit.putter.name} only{greensSplit.current ? '' : ' · previous putter'}
-                  </div>
+                  </h2>
                   <TallyTable
                     heads={['Rounds', '3 to 10 ft', 'Lags']}
                     rows={greensSplit.lines.map((l) => {
@@ -1162,7 +1183,7 @@ function RoundStats({ topic }: { topic?: Topic }) {
               )}
               {speeds.length > 1 && (
                 <>
-                  <div className="field-label">By speed, all putters</div>
+                  <h2>By speed, all putters</h2>
                   <SpeedPanel splits={speeds} />
                   <p className="small muted" style={{ margin: '8px 0 0' }}>
                     Per eighteen holes. If the miss line swings between bands, the greens moved your miss and not your
@@ -1172,7 +1193,7 @@ function RoundStats({ topic }: { topic?: Topic }) {
               )}
               {trueness.length > 1 && (
                 <>
-                  <div className="field-label">How true they rolled</div>
+                  <h2>How true they rolled</h2>
                   <CompareTable lines={trueness} />
                   <p className="small muted" style={{ margin: '8px 0 0' }}>
                     From the rounds you marked smooth, average or bumpy.
@@ -1181,7 +1202,7 @@ function RoundStats({ topic }: { topic?: Topic }) {
               )}
               {trueness.length < 2 && rounds.some((r) => r.bumpy) && (
                 <>
-                  <div className="field-label">How true they rolled</div>
+                  <h2>How true they rolled</h2>
                   <p className="small muted" style={{ margin: 0 }}>
                     Shows once two kinds have 3 rounds each. You've marked{' '}
                     {rounds.filter((r) => r.bumpy && r.finished && !r.practice).length}.
@@ -1196,14 +1217,14 @@ function RoundStats({ topic }: { topic?: Topic }) {
               {samePutter && <PressureSplit p={samePutter} />}
               {pressure.length === 2 && (
                 <>
-                  <div className="field-label">All putters together</div>
+                  <h2>All putters together</h2>
                   <CompareTable lines={pressure} />
                   <p className="small muted" style={{ margin: '8px 0 0' }}>
                     Mixes putters, so a putter switch shows up here as pressure.
                   </p>
                   {pressureByPutter.length > 0 && (
                     <>
-                      <div className="field-label">Each putter, gained per 18</div>
+                      <h2>Each putter, gained per 18</h2>
                       <div className="card">
                         {pressureByPutter.map(({ p, lines }) => (
                           <div className="stat-row" key={p.id}>
@@ -1240,7 +1261,7 @@ function RoundStats({ topic }: { topic?: Topic }) {
                   </p>
                 </>
               )}
-              <div className="field-label">Hole by hole</div>
+              <h2>Hole by hole</h2>
               {holes && (
                 <>
                   {holes.mixed && (
@@ -1271,7 +1292,7 @@ function RoundStats({ topic }: { topic?: Topic }) {
                   </p>
                 )
               )}
-              <div className="field-label">Every putter</div>
+              <h2>Every putter</h2>
               {anyShort && (
                 <p className="small muted" style={{ margin: '0 0 6px' }}>
                   Per eighteen holes, so a nine-hole round counts double.
@@ -1324,7 +1345,7 @@ function RoundStats({ topic }: { topic?: Topic }) {
               <p className="topic-answer">{birdieStory(birdie)}</p>
               {birdie.bands.length > 0 && (
                 <>
-                  <div className="field-label">First putt on the green</div>
+                  <h2>First putt on the green</h2>
                   <TallyTable
                     heads={['For birdie', 'For par']}
                     rows={birdie.bands.map((b) => ({ label: b.label, cells: [b.birdie, b.par] }))}
@@ -1343,6 +1364,17 @@ function RoundStats({ topic }: { topic?: Topic }) {
   );
 }
 
+/** A rate after a mistake against every other hole. Red only when it is five points worse. */
+function SpiralRow({ label, you, usual }: { label: string; you: number; usual: number }) {
+  return (
+    <tr>
+      <td>{label}</td>
+      <td className={you - usual >= 0.05 ? 'num neg' : 'num'}>{Math.round(you * 100)}%</td>
+      <td className="num">{Math.round(usual * 100)}%</td>
+    </tr>
+  );
+}
+
 /** Tournament against casual with one putter, so nerves are measured and not the switch. */
 function PressureSplit({ p }: { p: NonNullable<ReturnType<typeof pressureFor>> }) {
   const { tournament: t, casual: c } = p;
@@ -1352,7 +1384,7 @@ function PressureSplit({ p }: { p: NonNullable<ReturnType<typeof pressureFor>> }
   return (
     <>
       <p className="topic-answer">{pressureStory(p)}</p>
-      <div className="field-label">Same putter only, {name}</div>
+      <h2>Same putter only, {name}</h2>
       <TallyTable
         heads={['Tournament', 'Casual']}
         rows={[
@@ -1368,7 +1400,7 @@ function PressureSplit({ p }: { p: NonNullable<ReturnType<typeof pressureFor>> }
           },
         ]}
       />
-      <div className="field-label">Next hole over par, after a mistake</div>
+      <h2>Next hole over par, after a mistake</h2>
       {t.mistakes >= MIN_MISTAKES && c.mistakes >= MIN_MISTAKES ? (
         <TallyTable
           heads={['Tournament', 'Casual']}
@@ -1383,7 +1415,7 @@ function PressureSplit({ p }: { p: NonNullable<ReturnType<typeof pressureFor>> }
           {c.mistakes} casual with the {name}.
         </p>
       )}
-      <div className="field-label">Committed</div>
+      <h2>Committed</h2>
       {t.committedRounds >= MIN_COMMITTED_ROUNDS && c.committedRounds >= MIN_COMMITTED_ROUNDS ? (
         <TallyTable
           heads={['Tournament', 'Casual']}
@@ -1410,7 +1442,7 @@ function PutterSplit({ pair }: { pair: NonNullable<ReturnType<typeof putterPair>
   return (
     <>
       <p className="topic-answer">{putterStory(pair)}</p>
-      <div className="field-label">Same distances, each putter</div>
+      <h2>Same distances, each putter</h2>
       <TallyTable
         heads={[a.putter.name, b.putter.name]}
         rows={[

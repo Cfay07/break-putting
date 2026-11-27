@@ -20,8 +20,8 @@ import type { BreakDir } from '../lib/types';
  * one contrast the record supports.
  */
 const SHAPES: { label: string; dirs: BreakDir[]; term: Term }[] = [
-  { label: 'L→R', dirs: ['L→R'], term: 'lr' },
-  { label: 'L←R', dirs: ['R→L'], term: 'rl' },
+  { label: 'Left to right', dirs: ['L→R'], term: 'lr' },
+  { label: 'Right to left', dirs: ['R→L'], term: 'rl' },
   { label: 'Double break', dirs: ['L→R', 'R→L'], term: 'double' },
 ];
 

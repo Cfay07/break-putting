@@ -145,7 +145,7 @@ export function LagStory({
   const worst = worstLags(lags);
   return (
     <>
-      <div className="field-label">Over time</div>
+      <h2>Over time</h2>
       {points.length >= 2 ? (
         <div className="card" style={{ padding: 12 }}>
           <TrendChart points={points} putters={putters} />
@@ -162,25 +162,25 @@ export function LagStory({
 
       {length.length > 0 && (
         <>
-          <div className="field-label">By length</div>
+          <h2>By length</h2>
           <Splits rows={length} />
         </>
       )}
       {slope.length > 0 && (
         <>
-          <div className="field-label">Uphill or downhill</div>
+          <h2>Uphill or downhill</h2>
           <Splits rows={slope} />
         </>
       )}
       {best.length > 0 && (
         <>
-          <div className="field-label">Your best</div>
+          <h2>Your best</h2>
           <LagList lags={best} />
         </>
       )}
       {worst.length > 0 && (
         <>
-          <div className="field-label">Your worst</div>
+          <h2>Your worst</h2>
           <LagList lags={worst} bad />
         </>
       )}

@@ -3,6 +3,7 @@ import { DIAL_MAX, dialAt, dialEnds, type DialPutt } from '../lib/dial';
 import { fmtDate } from '../lib/format';
 import { go } from '../lib/router';
 import type { Round } from '../lib/types';
+import { TopicHero, Tiles, type Tile } from './TopicHero';
 
 const KEY = 'break.dial';
 
@@ -13,19 +14,6 @@ function readFt(): number {
   } catch {
     return 5;
   }
-}
-
-function End({ label, p }: { label: string; p: DialPutt | null }) {
-  if (!p) return null;
-  return (
-    <button className="dial-end" onClick={() => go(`/round/${p.roundId}/hole/${p.hole}`)}>
-      <small>{label}</small>
-      <b>{p.d} ft</b>
-      <span>
-        {fmtDate(p.date)}, hole {p.hole}
-      </span>
-    </button>
-  );
 }
 
 /** Dial in a length and see what you make from there, in the filtered rounds. */
@@ -42,42 +30,48 @@ export function Dial({ rounds, half }: { rounds: Round[]; half: number | null })
     }
   };
   const span = read.lo === read.hi ? `${read.d} ft` : `${read.lo} to ${read.hi} ft`;
+  const at = (p: DialPutt | null, label: string): Tile | null =>
+    p && {
+      key: label,
+      value: `${p.d} ft`,
+      label,
+      sub: `${fmtDate(p.date)}, hole ${p.hole}`,
+      onClick: () => go(`/round/${p.roundId}/hole/${p.hole}`),
+    };
+  const tiles = [
+    {
+      key: 'dial',
+      value: read.tried ? `${Math.round((read.made / read.tried) * 100)}%` : '--',
+      label: `From ${ft} ft`,
+      sub: read.tried ? `${read.made} of ${read.tried}${read.lo === read.hi ? '' : `, ${span}`}` : 'none yet',
+    },
+    at(ends.shortestMiss, 'Shortest miss'),
+    at(ends.longestMake, 'Longest make'),
+  ].filter((t): t is Tile => !!t);
+
   return (
-    <div className="card dial">
-      <div className="dial-big">
-        <b className="num">{read.tried ? `${Math.round((read.made / read.tried) * 100)}%` : '--'}</b>
-        <span>from {ft} ft</span>
-      </div>
-      <p className="dial-at">
-        {read.tried ? `${read.made} of ${read.tried} putts from ${span}` : `No putts near ${ft} ft yet`}
-      </p>
-      <input
-        type="range"
-        min={1}
-        max={DIAL_MAX}
-        step={1}
-        value={ft}
-        onChange={(e) => pick(Number(e.target.value))}
-        aria-label="Distance in feet"
-        className="dial-range"
-      />
-      <div className="dial-ft">
-        <span>1 ft</span>
-        <span>10</span>
-        <span>20</span>
-        <span>{DIAL_MAX} ft</span>
-      </div>
-      <div className="dial-ends">
-        {half !== null && (
-          <span className="dial-end">
-            <small>50% from</small>
-            <b>{half.toFixed(1)} ft</b>
-            <span>where half go in</span>
-          </span>
-        )}
-        <End label="Shortest miss" p={ends.shortestMiss} />
-        <End label="Longest make" p={ends.longestMake} />
-      </div>
-    </div>
+    <>
+      {half !== null && <TopicHero value={`${half.toFixed(1)} ft`} label="50% from" sub="Where half your first putts go in." />}
+      <Tiles tiles={tiles} />
+      <label className="dial">
+        <span>Slide to pick the length</span>
+        <input
+          type="range"
+          min={1}
+          max={DIAL_MAX}
+          step={1}
+          value={ft}
+          onChange={(e) => pick(Number(e.target.value))}
+          aria-label="Distance in feet"
+          className="dial-range"
+        />
+        <span className="dial-ft">
+          <i>1 ft</i>
+          <i>10</i>
+          <i>20</i>
+          <i>{DIAL_MAX} ft</i>
+        </span>
+      </label>
+    </>
   );
 }

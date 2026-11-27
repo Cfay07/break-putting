@@ -1,4 +1,5 @@
 import type { MissAnatomy } from '../lib/stats';
+import { TopicHero } from './TopicHero';
 
 const MIN_JUDGED = 20;
 
@@ -23,29 +24,16 @@ export function MissAnatomyPanel({ miss }: { miss: MissAnatomy }) {
   const pace = pct(miss.paceWrong, miss.judged);
 
   return (
-    <div>
-      <div className="lp-grid">
-        <div className="lp-cell">
-          <span className="tiny">Finished off line</span>
-          <span className="lp-val">{line}%</span>
-          <span className="small muted">
-            {miss.lineWrong} of {miss.judged}
-          </span>
-        </div>
-        <div className="lp-cell">
-          <span className="tiny">Finished short or long</span>
-          <span className="lp-val">{pace}%</span>
-          <span className="small muted">
-            {miss.paceWrong} of {miss.judged}
-          </span>
-        </div>
+    <>
+      <div className="th-pair">
+        <TopicHero value={`${line}%`} label="Finished off line" sub={`${miss.lineWrong} of ${miss.judged}`} />
+        <TopicHero value={`${pace}%`} label="Short or long" sub={`${miss.paceWrong} of ${miss.judged}`} />
       </div>
-      <p className="small muted" style={{ margin: '8px 0 0' }}>
+      <p className="small muted">
         Both wrong {pct(miss.bothWrong, miss.judged)}% · line only {pct(miss.lineOnly, miss.judged)}% · pace only{' '}
-        {pct(miss.paceOnly, miss.judged)}% · lip out {pct(miss.lipOut, miss.judged)}%. A putt can be both, so the two
-        above overlap. Where a miss finished says what happened, not why: off line can be the read or the start line, so
-        the Reads section and your stroke tags say which.
+        {pct(miss.paceOnly, miss.judged)}% · lip-out {pct(miss.lipOut, miss.judged)}%. A putt can be both, so the two
+        above overlap. Off line can be the read or the start line. Reads and your stroke tags say which.
       </p>
-    </div>
+    </>
   );
 }

@@ -1,4 +1,5 @@
 import type { ReadSummary } from '../lib/readError';
+import { TopicHero } from './TopicHero';
 
 const AMOUNT: Record<number, string> = { 0: 'Straight', 1: 'Slight', 2: 'Some', 3: 'Lots', 4: 'Severe' };
 
@@ -8,59 +9,45 @@ const MIN_JUDGED = 8;
 export function ReadPanel({ read }: { read: ReadSummary }) {
   if (!read.judged) return null;
   const pct = (n: number) => `${Math.round((n / read.judged) * 100)}%`;
+  // Only a backwards read that happened gets a row. A zero row for the worst read available is noise.
+  const parts = [
+    { key: 'right', label: 'Read it right', n: read.hadIt, color: '#1f7a4d' },
+    { key: 'under', label: 'Played too little break', n: read.under, color: '#14392b' },
+    { key: 'over', label: 'Played too much', n: read.over, color: '#8c9a92' },
+    { key: 'wrong', label: 'Read the turn backwards', n: read.wrong, color: '#d3d8d2' },
+  ].filter((p) => p.key !== 'wrong' || p.n > 0);
 
   return (
     <>
-      <div className="card">
-        <div className="stat-row">
-          <span className="k">Reads tagged</span>
-          <span className="v num">{read.judged}</span>
-        </div>
-        <div className="stat-row">
-          <span className="k">Read it right</span>
-          <span className="v num pos">
-            {pct(read.hadIt)}
-            <span className="small muted"> · {read.hadIt}</span>
-          </span>
-        </div>
-        <div className="stat-row">
-          <span className="k">Played too little break</span>
-          <span className={read.under > read.over ? 'v num neg' : 'v num'}>
-            {pct(read.under)}
-            <span className="small muted"> · {read.under}</span>
-          </span>
-        </div>
-        <div className="stat-row">
-          <span className="k">Played too much</span>
-          <span className={read.over > read.under ? 'v num neg' : 'v num'}>
-            {pct(read.over)}
-            <span className="small muted"> · {read.over}</span>
-          </span>
-        </div>
-        {/* Only when it has happened. A zero row for the worst read available is noise. */}
-        {read.wrong > 0 && (
-          <div className="stat-row">
-            <span className="k">Read the turn backwards</span>
-            <span className="v num neg">
-              {pct(read.wrong)}
-              <span className="small muted"> · {read.wrong}</span>
-            </span>
+      <TopicHero value={pct(read.hadIt)} label="Read it right" sub={`${read.hadIt} of ${read.judged} reads tagged`} />
+      <h2>How your reads went</h2>
+      <div className="ss-bar">
+        {parts.map((p) => (
+          <i key={p.key} style={{ width: `${(p.n / read.judged) * 100}%`, background: p.color }} />
+        ))}
+      </div>
+      <div className="ss-legs">
+        {parts.map((p) => (
+          <div className="ss-leg" key={p.key}>
+            <i style={{ background: p.color }} />
+            <span>{p.label}</span>
+            <b className={p.key === 'wrong' ? 'num neg' : 'num'}>{pct(p.n)}</b>
+            <small className="num">{p.n}</small>
           </div>
-        )}
+        ))}
       </div>
 
       {read.bands.length > 1 && (
         <>
-          <div className="field-label">By how much it actually broke</div>
+          <h2>By how much it broke</h2>
           <div className="table-wrap">
             <table>
               <thead>
                 <tr>
                   <th>Break</th>
                   <th>Putts</th>
-                  <th>Read right</th>
+                  <th>Right</th>
                   <th>Too little</th>
-                  {read.wrong > 0 && <th>Backwards</th>}
                   <th>Miss by</th>
                 </tr>
               </thead>
@@ -71,11 +58,6 @@ export function ReadPanel({ read }: { read: ReadSummary }) {
                     <td className="num">{b.putts}</td>
                     <td className="num">{Math.round((b.hadIt / b.putts) * 100)}%</td>
                     <td className={b.under > b.hadIt ? 'num neg' : 'num'}>{Math.round((b.under / b.putts) * 100)}%</td>
-                    {read.wrong > 0 && (
-                      <td className={b.wrong ? 'num neg' : 'num'}>
-                        {b.wrong ? `${Math.round((b.wrong / b.putts) * 100)}%` : '--'}
-                      </td>
-                    )}
                     <td className="num">{b.avgLeave === null ? '--' : `${b.avgLeave.toFixed(1)} ft`}</td>
                   </tr>
                 ))}
@@ -91,14 +73,14 @@ export function ReadPanel({ read }: { read: ReadSummary }) {
 
       {read.sides.length === 2 && (
         <>
-          <div className="field-label">Which way it breaks</div>
+          <h2>Which way it breaks</h2>
           <div className="table-wrap">
             <table>
               <thead>
                 <tr>
                   <th>Break</th>
                   <th>Putts</th>
-                  <th>Read right</th>
+                  <th>Right</th>
                   <th>Too little</th>
                   <th>Too much</th>
                 </tr>
@@ -132,32 +114,23 @@ export function ReadPanel({ read }: { read: ReadSummary }) {
 
       {read.blamed >= MIN_JUDGED && (
         <>
-          <div className="field-label">What the misses were</div>
-          <div className="card">
-            {/* Shares, not counts. A miss with more than one fault is split between them, so the
-                raw numbers are fractions and "2.3 misses" means nothing to anybody. */}
-            <div className="stat-row">
-              <span className="k">
-                The read
-                <span className="small muted"> · where you aimed</span>
+          <h2>What the misses were</h2>
+          {/* Shares, not counts. A miss with more than one fault is split between them, so the raw
+              numbers are fractions and "2.3 misses" means nothing to anybody. */}
+          {[
+            { key: 'read', label: 'The read', sub: 'Where you aimed', v: read.blameRead },
+            { key: 'speed', label: 'The speed', sub: 'Short, long, decel, accel', v: read.blameSpeed },
+            { key: 'stroke', label: 'The stroke', sub: 'Push, pull, toe or heel', v: read.blameStroke },
+          ].map((r) => (
+            <div className="share-row" key={r.key}>
+              <span className="share-k">{r.label}</span>
+              <b className="num">{Math.round((r.v / read.blamed) * 100)}%</b>
+              <span className="share-bar">
+                <i style={{ width: `${(r.v / read.blamed) * 100}%` }} />
               </span>
-              <span className="v num">{Math.round((read.blameRead / read.blamed) * 100)}%</span>
+              <small>{r.sub}</small>
             </div>
-            <div className="stat-row">
-              <span className="k">
-                The stroke
-                <span className="small muted"> · push, pull, toe or heel</span>
-              </span>
-              <span className="v num">{Math.round((read.blameStroke / read.blamed) * 100)}%</span>
-            </div>
-            <div className="stat-row">
-              <span className="k">
-                The speed
-                <span className="small muted"> · short, long, decel, accel</span>
-              </span>
-              <span className="v num">{Math.round((read.blameSpeed / read.blamed) * 100)}%</span>
-            </div>
-          </div>
+          ))}
           <p className="small muted" style={{ margin: '6px 0 0' }}>
             Across {Math.round(read.blamed)} tagged miss
             {Math.round(read.blamed) === 1 ? '' : 'es'}. A putt carrying more than one fault is split between them
