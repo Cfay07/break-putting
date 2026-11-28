@@ -4040,3 +4040,49 @@ button.tile:active { filter: brightness(0.97); }
 .set-foot { display: flex; align-items: center; gap: 18px; margin-top: 26px; font-size: 13px; font-weight: 500; }
 .set-foot a { color: var(--ink-2); text-decoration: none; }
 .set-foot .text-btn { margin-left: 0; font-size: 13px; }
+
+/* Progress, to the Paper mock: goals, gained by month, then the longer views. */
+.goals { margin-top: 8px; }
+.goals-head { display: flex; justify-content: space-between; align-items: baseline; padding-bottom: 8px; border-bottom: 1.5px solid var(--ink); }
+.goals-head > span { font-family: var(--label); font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink); }
+.goals-head > button { padding: 0; border: 0; background: none; font-family: var(--label); font-size: 13px; font-weight: 700; color: var(--ink); cursor: pointer; }
+.goals-empty { padding: 12px 0 0; }
+.goals-empty p { margin: 0 0 10px; font-size: 13px; line-height: 18px; color: var(--ink-2); }
+.goals-suggest { display: block; width: 100%; min-height: 44px; margin-top: 8px; padding: 0 14px; border: 1.5px dashed rgba(20, 57, 43, 0.3); border-radius: 12px; background: none; font-family: var(--label); font-size: 15px; font-weight: 600; color: var(--ink); text-align: left; cursor: pointer; }
+.goal { display: flex; flex-direction: column; gap: 10px; width: 100%; margin-top: 10px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 16px; background: var(--card); color: var(--ink); text-align: left; cursor: pointer; }
+.goal.now { border: 1.5px solid var(--accent); }
+.goal-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.goal-top strong { font-family: var(--label); font-size: 17px; font-weight: 600; line-height: 21px; }
+.goal-v { display: flex; align-items: baseline; gap: 6px; flex: 0 0 auto; }
+.goal-v b { font-family: var(--display); font-size: 24px; font-weight: 800; line-height: 26px; }
+.goal-v b.pos { color: var(--good); }
+.goal-v small { font-size: 12px; font-weight: 500; color: var(--ink-2); }
+.goal-v i { align-self: center; padding: 2px 6px; border-radius: 4px; background: #dcebe1; font-style: normal; font-family: var(--label); font-size: 11px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--good); }
+.goal-bar { display: block; height: 8px; border-radius: 4px; background: #e9e5da; overflow: hidden; }
+.goal-bar em { display: block; height: 100%; border-radius: 4px; background: var(--accent); }
+.goal.met .goal-bar em { background: var(--good); }
+.goal:not(.now):not(.met) .goal-bar em { background: var(--ink); }
+.goal-sub { font-size: 13px; font-weight: 500; line-height: 17px; color: var(--ink-2); }
+.mg { margin-top: 28px; }
+.mg-head { margin: 0; text-align: left; padding-bottom: 8px; border-bottom: 1.5px solid var(--ink); font-family: var(--label); font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink); }
+.mg-chart { display: flex; gap: 10px; margin-top: 10px; }
+.mg-col { flex: 1; display: flex; flex-direction: column; align-items: stretch; min-width: 0; }
+.mg-tag { height: 18px; display: flex; justify-content: center; }
+.mg-tag i { padding: 1px 6px; border-radius: 4px; background: var(--ink); font-style: normal; font-family: var(--label); font-size: 11px; font-weight: 700; color: var(--paper); white-space: nowrap; }
+.mg-up { height: 56px; display: flex; align-items: flex-end; border-bottom: 1.5px solid var(--ink); }
+.mg-down { height: 56px; display: flex; align-items: flex-start; }
+.mg-col em { display: block; width: 100%; background: var(--ink); border-radius: 0 0 4px 4px; }
+.mg-col em.gain { background: var(--good); border-radius: 4px 4px 0 0; }
+.mg-col b { margin-top: 6px; font-family: var(--display); font-size: 18px; font-weight: 800; text-align: center; }
+.mg-col b.neg { color: var(--red); }
+.mg-col b.pos { color: var(--good); }
+.mg-col small { font-size: 12px; font-weight: 500; color: var(--ink-2); text-align: center; }
+.mg-note { margin: 10px 0 0; font-size: 12px; font-weight: 500; line-height: 17px; color: var(--ink-2); }
+.mot { margin-top: 28px; }
+.mot-row { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 58px; padding: 8px 0; border: 0; border-bottom: 1px solid rgba(20, 57, 43, 0.12); background: none; color: var(--ink); text-align: left; cursor: pointer; }
+.mot-row > span { flex: 1; display: flex; flex-direction: column; gap: 1px; }
+.mot-row strong { font-family: var(--label); font-size: 17px; font-weight: 600; }
+.mot-row small { font-size: 12px; font-weight: 500; color: var(--ink-2); }
+.mot-row b { font-family: var(--display); font-size: 24px; font-weight: 800; }
+.mot-row b::after { content: ' ›'; font-family: var(--label); font-size: 18px; }
+.topic-page .more-numbers { margin-top: 24px; }

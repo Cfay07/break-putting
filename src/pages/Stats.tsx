@@ -58,6 +58,9 @@ import { GREEN_SPEED_LABELS } from '../lib/types';
 import { findingsFor, locksFor, TOPIC_ABOUT, type Lock } from '../lib/statsLocks';
 import { insights } from '../lib/insights';
 import { go } from '../lib/router';
+import { GoalsPanel } from '../components/GoalsPanel';
+import { MonthGained } from '../components/MonthGained';
+import { holesWithoutThree } from '../lib/runs';
 import { recentSplit, rowNumber, shootSplit, withinRange, type RowNumber } from '../lib/statsHome';
 import { Why } from '../components/Why';
 import { BeatBar } from '../components/BeatBar';
@@ -248,6 +251,13 @@ function RoundStats({ topic }: { topic?: Topic }) {
   const strike = useMemo(() => byStrike(rounds), [rounds]);
   const strikeRounds = useMemo(() => strikeByRound(rounds), [rounds]);
   const trial = useMemo(() => formTrial(rounds, state.baseline), [rounds, state.baseline]);
+  const noThreeRun = useMemo(() => holesWithoutThree(state.rounds), [state.rounds]);
+  const openMore = () => {
+    const el = document.getElementById('more-numbers') as HTMLDetailsElement | null;
+    if (!el) return;
+    el.open = true;
+    el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
 
   /** Season Form. Rounds with no putts return null and simply do not count. */
   const form = useMemo(() => {
@@ -532,27 +542,42 @@ function RoundStats({ topic }: { topic?: Topic }) {
 
           {!lock && topic === 'progress' && (
             <>
-              <div className="round-numbers progress-tiles">
-                <div>
-                  <span>Handicap</span>
-                  <strong className="num">
-                    {handicap.length >= 2 ? fmtIndex(handicap[handicap.length - 1].index) : '--'}
-                  </strong>
-                  <small>{handicap.length >= 2 ? `from ${fmtIndex(handicap[0].index)}` : 'needs rated tees'}</small>
-                </div>
-                <div>
-                  <span>Form</span>
-                  <strong className="num">{nums.form ? nums.form.now.toFixed(1) : '--'}</strong>
-                  <small>{nums.form?.before != null ? `from ${nums.form.before.toFixed(1)}` : ''}</small>
-                </div>
-                <div>
-                  <span>Gained</span>
-                  <strong className={(nums.sg?.now ?? 0) >= 0 ? 'num pos' : 'num neg'}>
-                    {nums.sg ? signed(nums.sg.now) : '--'}
-                  </strong>
-                  <small>{split && nums.sg?.before != null ? `from ${signed(nums.sg.before)}` : 'a round'}</small>
-                </div>
-              </div>
+              <GoalsPanel rounds={rounds} />
+              <MonthGained rounds={rounds} />
+              <section className="mot">
+                <p className="mg-head">More over time</p>
+                <button className="mot-row" onClick={openMore}>
+                  <span>
+                    <strong>Form</strong>
+                    <small>Every round, colored by band</small>
+                  </span>
+                  <b className="num">{nums.form ? nums.form.now.toFixed(1) : '·'}</b>
+                </button>
+                <button className="mot-row" onClick={openMore}>
+                  <span>
+                    <strong>Handicap</strong>
+                    <small>Rated tees only, the standard way</small>
+                  </span>
+                  <b className="num">{handicap.length >= 2 ? fmtIndex(handicap[handicap.length - 1].index) : '·'}</b>
+                </button>
+                <button className="mot-row" onClick={() => go('/history')}>
+                  <span>
+                    <strong>History and records</strong>
+                    <small>
+                      {noThreeRun.current >= 9
+                        ? `${noThreeRun.current} holes without a three-putt, still going`
+                        : 'Every record, streak and month'}
+                    </small>
+                  </span>
+                  <b className="num" />
+                </button>
+              </section>
+
+              <details className="more-numbers" id="more-numbers">
+                <summary>
+                  <span>All the numbers</span>
+                  <span className="muted">Trends, Form, averages</span>
+                </summary>
               {avgScore !== null && avgIfNeutral !== null && avgScore - avgIfNeutral > 0.05 && (
                 <p className="topic-answer">
                   A tour pro's putter would save you {(avgScore - avgIfNeutral).toFixed(1)} a round
@@ -599,11 +624,6 @@ function RoundStats({ topic }: { topic?: Topic }) {
                 </div>
               )}
 
-              <details className="more-numbers">
-                <summary>
-                  <span>All the numbers</span>
-                  <span className="muted">Trends, Form, averages</span>
-                </summary>
                 {avgScore !== null && avgIfNeutral !== null && (
                   <>
                     <h2>Scores against tour putting</h2>

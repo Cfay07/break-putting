@@ -17,7 +17,7 @@ import type {
   Surface,
   TrackUI,
 } from './types';
-import { DEFAULT_ROOM, tracedBaseline } from './types';
+import { DEFAULT_ROOM, tracedBaseline, type Goal } from './types';
 import { planRestore } from './restore';
 
 const now = () => new Date().toISOString();
@@ -57,6 +57,7 @@ export type Action =
   | { t: 'deleteRound'; id: string }
   | { t: 'setBaseline'; baseline: [number, number][] }
   | { t: 'setQuietTrack'; on: boolean }
+  | { t: 'setGoals'; goals: Goal[] }
   | { t: 'setQuickTags'; on: boolean }
   | { t: 'addPracticeSet'; set: PracticeSet }
   | { t: 'deletePracticeSet'; id: string }
@@ -386,6 +387,9 @@ export function reducer(state: AppState, a: Action): AppState {
 
     case 'setQuietTrack':
       return { ...state, quietTrack: a.on };
+
+    case 'setGoals':
+      return { ...state, goals: a.goals };
 
     case 'addPracticeSet':
       return { ...state, practice: [...state.practice, { ...a.set, updated: now() }] };

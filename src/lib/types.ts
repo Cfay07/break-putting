@@ -299,6 +299,8 @@ export interface AppState {
    * this phone logs: on for a new player, off for one who already logs everything.
    */
   quickTags?: boolean;
+  /** What the player is working toward, shown on Progress. Read against whatever the Stats filter holds. */
+  goals?: Goal[];
   /** Drill sets. Kept apart from rounds so nothing that reads a round can ever read these. */
   practice: PracticeSet[];
   /** Drills you built or imported, and your edited copies of anyone else's. */
@@ -677,3 +679,8 @@ export function breakLabel(dirs: BreakDir[]): string {
   const slope = SLOPES.find((d) => dirs.includes(d)) ?? '';
   return [side, slope].filter(Boolean).join(' · ');
 }
+
+export type Goal =
+  | { id: string; kind: 'make'; from: number; to: number; target: number }
+  | { id: string; kind: 'threes'; max: number }
+  | { id: string; kind: 'gained' };
