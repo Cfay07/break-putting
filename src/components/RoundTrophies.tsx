@@ -6,11 +6,18 @@ import { courseLabel, type Stats } from '../lib/stats';
 import { roundStreaks } from '../lib/streaks';
 import { holeVsPar, type Round } from '../lib/types';
 import { Sheet } from './Sheet';
+import { RecordMark } from './RecordMark';
 import { fmtIndex, indexAt, indexMove } from '../lib/handicap';
 import { useCourseRatings } from '../lib/useCourseRatings';
 
 /** Four lines at most, the same cut as the Reveal, so the round page never turns into a list. */
 const ROWS = 4;
+
+/** "3 birdies" gives 3 for the birdie circle; anything else draws its own mark. */
+const leadingNumber = (v: string) => {
+  const m = v.match(/^(\d+)\b/);
+  return m ? Number(m[1]) : undefined;
+};
 
 const parText = (v: number) => (v === 0 ? 'E' : v > 0 ? `+${v}` : String(v));
 
@@ -85,20 +92,28 @@ export function RoundStory({
 
       {heads.slice(0, ROWS).map((l) => (
         <button key={l.key} className="story-row" onClick={() => setOpen(l.key)}>
-          <i aria-hidden="true" />
-          <span>
+          <span className="story-mark">
+            <RecordMark metric={l.key} n={leadingNumber(l.value)} />
+          </span>
+          <span className="story-what">
             <b>{`${l.label}, ${l.value}`}</b>
             <small>{rankText(l)}</small>
           </span>
+          <em className={l.rank === 1 && !l.since ? 'story-badge best' : 'story-badge'}>
+            {l.since ? '↑' : `${l.tied ? 'T' : '#'}${l.rank}`}
+          </em>
         </button>
       ))}
       {runs.slice(0, Math.max(0, ROWS - Math.min(heads.length, ROWS))).map((r) => (
         <div key={r.key} className="story-row">
-          <i aria-hidden="true" />
-          <span>
+          <span className="story-mark">
+            <RecordMark metric={r.key} />
+          </span>
+          <span className="story-what">
             <b>{`${r.n} rounds running, ${r.short}`}</b>
             <small>{r.n >= r.best ? 'Your record' : `Your best is ${r.best}`}</small>
           </span>
+          <em className={r.n >= r.best ? 'story-badge best' : 'story-badge'}>{r.n}×</em>
         </div>
       ))}
       {!heads.length && !runs.length && <p className="story-none">No records or streaks this round.</p>}
