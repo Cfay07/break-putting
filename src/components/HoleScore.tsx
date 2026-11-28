@@ -121,8 +121,7 @@ export function HoleScore({
       )}
       {vsPar !== undefined && (
         <p className="small muted" style={{ margin: '10px 0 0' }}>
-          {fmtVsPar(vsPar)} on the hole.{' '}
-          {hole.putts.length - vsPar >= 2 ? 'Green in regulation.' : 'Not a green in regulation.'}
+          {hole.putts.length - vsPar >= 2 ? 'Green in regulation.' : 'Missed the green in regulation.'}
         </p>
       )}
     </>

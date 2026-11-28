@@ -544,7 +544,7 @@ export function Track() {
         <p className="small muted trk-short">
           {holesPlayed === 0
             ? 'Log a hole before finishing. Nine is the minimum a round can be saved at.'
-            : `${holesPlayed} ${holesPlayed === 1 ? 'hole' : 'holes'} in. A round needs nine before it can be saved, because every stat is quoted per eighteen and a shorter round gets multiplied up. ${shortBy} to go, or discard it.`}
+            : `Finish opens after nine holes. ${shortBy} to go.`}
         </p>
       )}
 
