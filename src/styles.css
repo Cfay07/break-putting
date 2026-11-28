@@ -4188,3 +4188,33 @@ button.tile:active { filter: brightness(0.97); }
 .hs-tiles > button[aria-pressed='true'] small { color: var(--paper); }
 .hs-tiles .mk-n { font-family: var(--display); font-size: 22px; font-weight: 800; }
 .hs-more { margin-top: 8px; }
+
+/* App chrome: a dark green bar carries the wordmark, so the page title starts below a real app
+   bar instead of floating on the same cream as everything else. It runs under the phone's status
+   bar, which theme-color already paints the same green. Roomy on purpose: a tight bar makes the
+   whole app feel cramped. */
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 9;
+  min-height: 64px;
+  margin: -14px -16px 22px;
+  padding: calc(12px + env(safe-area-inset-top)) 20px 12px;
+  background: var(--ink);
+}
+.topbar .wordmark { color: var(--paper); }
+.topbar .sub { color: #cfdcd4; }
+.topbar .avatar { background: rgba(242, 239, 230, 0.12); border-color: rgba(242, 239, 230, 0.28); color: var(--paper); }
+.topbar .pill-btn, .topbar .icon-btn { background: rgba(242, 239, 230, 0.12); color: var(--paper); }
+.nav { background: var(--card); }
+
+/* A putter pill among the round's other pills: same height, same case, text centred. */
+.status-tags .tag {
+  display: inline-flex;
+  align-items: center;
+  height: 30px;
+  max-width: none;
+  padding: 0 12px;
+  text-transform: none;
+  letter-spacing: 0;
+}
