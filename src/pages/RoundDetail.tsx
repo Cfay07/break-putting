@@ -18,10 +18,10 @@ import { MoreNumbers } from '../components/MoreNumbers';
 import { Reveal } from '../components/Reveal';
 import { REVEAL_KEY } from './Track';
 import { Mark } from '../components/ScoreMark';
-import { courseOf, teeOf } from '../lib/courses';
-import { NINES_SEP } from '../lib/builtInCourses';
+import { teeOf } from '../lib/courses';
 import { useCourseRatings } from '../lib/useCourseRatings';
 import { RoundStory } from '../components/RoundTrophies';
+import { roundSummary, shortCourse } from '../lib/roundSummary';
 import { DistanceTab, LagTab, PracticeTab, ReadsTab, StrokeTab } from '../components/RoundTabs';
 import { ReadPanel } from '../components/ReadPanel';
 import { PatternPanel } from '../components/PatternPanel';
@@ -61,7 +61,6 @@ export function RoundDetail({ id, openHole }: { id: string; openHole?: number })
   const courses = useCourseRatings();
   const round = findRound(state, id);
   const tee = round ? teeOf(round, courses) : undefined;
-  const place = round ? courseOf(round, courses)?.place : undefined;
   const practice = !!round?.practice;
   // Back to wherever the round was opened from: Stats, a moment, a session. A reload has no
   // trail, so it falls back to the list the round lives in.
@@ -226,6 +225,7 @@ export function RoundDetail({ id, openHole }: { id: string; openHole?: number })
   if (swing && swing.best.sg > 0) tags.set(swing.best.hole, { text: 'Best', fix: false });
   if (swing && swing.worst.sg < 0) tags.set(swing.worst.hole, { text: 'Worst', fix: true });
   const read = readError([round]);
+  const summary = practice ? null : roundSummary(round, state.baseline);
   const form = round.practice ? null : formOf(round, state.baseline);
   const beats = beatSpread(state.baseline, [round as never]);
   const tabs: { key: RoundTab; label: string }[] = [
@@ -354,10 +354,9 @@ export function RoundDetail({ id, openHole }: { id: string; openHole?: number })
       </div>
       <p className="rd-date">{fmtWeekdayLong(round.date)}</p>
       <h2 className="rd-course">
-        {round.course || (practice ? 'Practice round' : 'Course not named')}
+        {shortCourse(round.course) || (practice ? 'Practice round' : 'Course not named')}
         {nines ? ` · ${nines}` : ''}
       </h2>
-      {place && <p className="rd-place">{place}</p>}
       {practice && (
         <p className="small muted" style={{ margin: '2px 0 0' }}>
           Practice round · {SURFACE_LABELS[round.practice!.surface]}. Never counted in your round stats.
@@ -366,35 +365,11 @@ export function RoundDetail({ id, openHole }: { id: string; openHole?: number })
       <div className="status-tags">
         {round.putterId && <PutterTag putterId={round.putterId} />}
         <span className="status-tag static">{holesPlayed(round) || round.holeCount} holes</span>
-        {round.tee && !nines && (
-          <span className="status-tag static">
-            {round.tee} tees{tee?.rating && tee.slope ? ` · ${tee.rating.toFixed(1)}/${tee.slope}` : ''}
-          </span>
-        )}
-        {nines && tee?.rating && tee.slope && (
-          <span className="status-tag static">
-            {tee.name.includes(NINES_SEP) ? `${tee.name.split(NINES_SEP)[1]} tees · ` : ''}
-            {tee.rating.toFixed(1)}/{tee.slope}
-          </span>
-        )}
-        {!practice && (
-          <>
-            <button className="status-tag" onClick={() => setSpeedSheet(true)}>
-              {round.greenSpeed ? <SpeedBars speed={round.greenSpeed} label /> : 'Green speed'}
-            </button>
-            <button
-              className={round.competitive ? 'status-tag on' : 'status-tag'}
-              aria-pressed={!!round.competitive}
-              onClick={() => dispatch({ t: 'updateRound', id: round.id, patch: { competitive: !round.competitive } })}
-            >
-              {round.competitive ? 'Tournament' : 'Casual'}
-            </button>
-          </>
-        )}
+        {round.competitive && <span className="status-tag static on">Tournament</span>}
       </div>
 
       {!practice && (
-        <div className="rd-board">
+        <>
           <div className="rd-big">
             <div className="rd-score">
               <strong className="num">{round.score ?? '--'}</strong>
@@ -445,7 +420,8 @@ export function RoundDetail({ id, openHole }: { id: string; openHole?: number })
               <small>Bled</small>
             </span>
           </div>
-        </div>
+          {summary && <p className="rt-answer rd-summary">{summary}</p>}
+        </>
       )}
 
       {speedSheet && (
@@ -824,12 +800,37 @@ export function RoundDetail({ id, openHole }: { id: string; openHole?: number })
               on a round saved before its course had tees. Picking the tee fills them in. */}
           <div className="field-label">Course</div>
           <button className="btn btn-ghost btn-wide" onClick={() => setCourseOpen(true)}>
-            {round.course ? `${round.course}${round.tee ? ` · ${round.tee}` : ''}` : 'Pick a course'}
+            {round.course
+              ? `${round.course}${round.tee ? ` · ${round.tee}` : ''}${tee?.rating && tee.slope ? ` · ${tee.rating.toFixed(1)}/${tee.slope}` : ''}`
+              : 'Pick a course'}
           </button>
           {round.course && !round.tee && (
             <p className="small muted" style={{ margin: '6px 0 0' }}>
               No tee on this round, so the holes have no par. Pick one to fill them in.
             </p>
+          )}
+          {!practice && (
+            <>
+              <div className="field-label">Greens</div>
+              <button className="btn btn-ghost btn-wide" onClick={() => setSpeedSheet(true)}>
+                {round.greenSpeed ? <SpeedBars speed={round.greenSpeed} label /> : 'Set green speed'}
+              </button>
+              <div className="field-label">Round</div>
+              <div className="seg" role="group" aria-label="Round type">
+                <button
+                  aria-pressed={!round.competitive}
+                  onClick={() => dispatch({ t: 'updateRound', id: round.id, patch: { competitive: false } })}
+                >
+                  Casual
+                </button>
+                <button
+                  aria-pressed={!!round.competitive}
+                  onClick={() => dispatch({ t: 'updateRound', id: round.id, patch: { competitive: true } })}
+                >
+                  Tournament
+                </button>
+              </div>
+            </>
           )}
           <div style={{ display: 'flex', gap: 10 }}>
             <div style={{ flex: 1 }}>

@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { CompareRounds } from '../components/CompareRounds';
 import { ConfirmButton } from '../components/ConfirmButton';
 import { NewRoundSheet } from '../components/NewRoundSheet';
+import { shortCourse } from '../lib/roundSummary';
 import { PutterTag } from '../components/PutterTag';
 import { fmtDate, fmtDay, signed } from '../lib/format';
 import { go } from '../lib/router';
@@ -89,14 +90,19 @@ export function Rounds() {
       )}
 
       <div className="list-head">
-        <h2>Rounds{finished.length > 0 && <span className="list-count">{finished.length} finished</span>}</h2>
+        <h2>Rounds{finished.length > 0 && <span className="list-count">{finished.length}</span>}</h2>
         {finished.length >= 3 && (
-          <div className="sort-pick">
-            {SORTS.map((o) => (
-              <button key={o} type="button" aria-pressed={sort === o} onClick={() => setSort(o)}>
-                {SORT_LABELS[o]}
-              </button>
-            ))}
+          <div className="list-head-right">
+            <div className="sort-pick">
+              {SORTS.map((o) => (
+                <button key={o} type="button" aria-pressed={sort === o} onClick={() => setSort(o)}>
+                  {SORT_LABELS[o]}
+                </button>
+              ))}
+            </div>
+            <a href="#/history" className="rounds-history-top">
+              History ›
+            </a>
           </div>
         )}
       </div>
@@ -132,7 +138,7 @@ export function Rounds() {
               </span>
               <span className="round-card-body">
                 <span className="round-card-course">
-                  <span className="round-card-name">{r.course?.trim() || 'Course not named'}</span>
+                  <span className="round-card-name">{shortCourse(r.course) || 'Course not named'}</span>
                   {r.competitive && <span className="round-chip">Tourn.</span>}
                   {r.putterId !== currentPutter && <PutterTag putterId={r.putterId} />}
                 </span>
@@ -160,11 +166,6 @@ export function Rounds() {
         })}
       </div>
 
-      {finished.length >= 3 && (
-        <a href="#/history" className="rounds-history">
-          History ›
-        </a>
-      )}
       {finished.length > 20 && !showAll && (
         <button className="btn btn-ghost btn-wide" onClick={() => setShowAll(true)}>
           Show all {finished.length} rounds
