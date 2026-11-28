@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { roundSummary, shortCourse } from './roundSummary';
-import { DEFAULT_BASELINE, type Putt, type Round } from './types';
+import type { Putt, Round } from './types';
 
 const p = (d: number, made: boolean) => ({ d, made }) as Putt;
 
 describe('round summary', () => {
-  it('names the missed short putts, what they cost, and the putt of the round', () => {
+  it('names the missed short putts and what they cost, and leaves the shot of the round to Highlights', () => {
     const round = {
       id: 'r',
       date: '2026-11-21',
@@ -18,8 +18,8 @@ describe('round summary', () => {
         { hole: 8, par: 3, putts: [p(14, true)] },
       ],
     } as unknown as Round;
-    expect(roundSummary(round, DEFAULT_BASELINE)).toBe(
-      'Missed 5-footers on 4 and 6 put 2 strokes on the card. The 14-footer on 8 was the putt of the round.',
+    expect(roundSummary(round)).toBe(
+      'Missed 5-footers on 4 and 6 put 2 strokes on the card.',
     );
   });
 

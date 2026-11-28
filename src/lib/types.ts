@@ -201,6 +201,17 @@ export function holedOut(h: Hole): boolean {
   return h.strokes !== undefined || h.vsPar !== undefined;
 }
 
+/**
+ * The order rounds were played: by date, then by start time on the same day. Rounds from before
+ * `startedAt` existed fall back to when they were last saved, which for a round nobody edited
+ * afterwards is when it finished.
+ */
+export function byPlayed(a: Round, b: Round): number {
+  return (
+    a.date.localeCompare(b.date) || (a.startedAt ?? a.updated ?? '').localeCompare(b.startedAt ?? b.updated ?? '')
+  );
+}
+
 export interface Round {
   id: string;
   label: string;
@@ -233,6 +244,11 @@ export interface Round {
   bumpy?: number;
   /** When this round last changed, so two devices can merge by taking the newer copy. */
   updated?: string;
+  /**
+   * When the round was started in the app. Two rounds on one day (a 36-hole tournament day) need a
+   * real order for streaks and records, and `updated` moves whenever a round is edited later.
+   */
+  startedAt?: string;
   /**
    * A practice round: logged putt by putt like a real one, no score. Practice rounds live in their
    * own list, so nothing that reads real rounds can ever see one.

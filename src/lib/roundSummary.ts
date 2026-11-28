@@ -1,5 +1,4 @@
 import { mistakeStrokes, triggerOn } from './bleed';
-import { swingHoles } from './roundRanks';
 import type { Round } from './types';
 
 const list = (ns: number[]) => (ns.length === 1 ? `${ns[0]}` : `${ns.slice(0, -1).join(', ')} and ${ns[ns.length - 1]}`);
@@ -20,10 +19,10 @@ export function shortCourse(name: string | undefined): string {
 }
 
 /**
- * The round in one or two sentences: what the putting mistakes cost on the card, and the putt of
- * the round. Built only from the logged putts, so it never claims more than the card shows.
+ * The round in a sentence: what the putting mistakes cost on the card. The shot of the round has
+ * its own row under Highlights, so it is not said twice. Built only from the logged putts.
  */
-export function roundSummary(round: Round, baseline: [number, number][]): string | null {
+export function roundSummary(round: Round): string | null {
   const holes = round.holes.filter((h) => h.putts.length);
   if (holes.length < 3) return null;
   const mistakes = holes.filter((h) => triggerOn(h));
@@ -43,9 +42,5 @@ export function roundSummary(round: Round, baseline: [number, number][]): string
           : `Mistakes on ${list(mistakes.map((h) => h.hole))}`;
     parts.push(`${what} put ${strokes} ${strokes === 1 ? 'stroke' : 'strokes'} on the card.`);
   }
-
-  const swing = swingHoles(round, baseline);
-  if (swing && swing.best.sg > 0.3 && swing.best.putts === 1)
-    parts.push(`The ${swing.best.first}-footer on ${swing.best.hole} was the putt of the round.`);
   return parts.join(' ');
 }

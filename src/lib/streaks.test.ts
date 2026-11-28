@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { holesWithoutThree } from './runs';
 import { roundStreaks, streaks } from './streaks';
 import { DEFAULT_BASELINE, type Putt, type Round } from './types';
 
@@ -36,6 +37,32 @@ describe('streaks', () => {
     expect(nothree.current).toBe(3);
     expect(nothree.since?.id).toBe('d');
     expect(nothree.best).toBe(3);
+  });
+
+  it('counts holes from the hole that broke the run, the way History does', () => {
+    // The three-putt was on the 1st of round c, so its other 8 holes count too.
+    expect(nothree.holes.get('f')).toBe(35);
+    expect(nothree.holes.get('d')).toBe(17);
+    const run = roundStreaks(rs[5], rs, B).find((s) => s.key === 'nothree')!;
+    expect(run).toMatchObject({ n: 3, holes: 35, from: '2026-10-03' });
+    expect(nothree.holes.get('f')).toBe(holesWithoutThree(rs).current);
+  });
+
+  it('orders two rounds on one day by when they were played, not how they are stored', () => {
+    const morning = { ...round('am', '2026-10-13'), startedAt: '2026-10-13T13:00:00.000Z' };
+    const afternoon = { ...round('pm', '2026-10-13', true), startedAt: '2026-10-13T18:30:00.000Z' };
+    const after = round('next', '2026-10-14');
+    const run = (stored: Round[]) => streaks(stored, B).find((s) => s.key === 'nothree')!.current;
+    expect(run([afternoon, morning, after])).toBe(1);
+    expect(run([morning, afternoon, after])).toBe(1);
+  });
+
+  it('falls back to when an old round was last saved when it has no start time', () => {
+    const first = { ...round('first', '2026-10-13', true), updated: '2026-10-13T18:40:19.159Z' };
+    const second = { ...round('second', '2026-10-13'), updated: '2026-10-13T23:12:14.649Z' };
+    const run = streaks([second, first], B).find((s) => s.key === 'nothree')!;
+    expect(run.current).toBe(1);
+    expect(run.since?.id).toBe('second');
   });
 
   it('skips a round that has nothing to judge, without ending the run', () => {

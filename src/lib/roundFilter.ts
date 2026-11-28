@@ -1,6 +1,6 @@
 import { fmtDate } from './format';
 import { courseKey } from './stats';
-import type { GreenSpeed, Putter, Round } from './types';
+import { byPlayed, type GreenSpeed, type Putter, type Round } from './types';
 
 /** Every way Stats can narrow the rounds. Each part is optional and they all apply together. */
 export interface RoundFilter {
@@ -30,7 +30,7 @@ export function applyFilter(rounds: Round[], f: RoundFilter): Round[] {
       (!f.to || r.date <= f.to),
   );
   if (!f.last) return kept;
-  const real = kept.filter((r) => !r.practice).sort((a, b) => a.date.localeCompare(b.date));
+  const real = kept.filter((r) => !r.practice).sort(byPlayed);
   return real.slice(-f.last);
 }
 

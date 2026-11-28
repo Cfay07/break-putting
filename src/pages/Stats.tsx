@@ -259,20 +259,18 @@ function RoundStats({ topic }: { topic?: Topic }) {
     el.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
-  /** Season Form. Rounds with no putts return null and simply do not count. */
+  /** Season Form. Rounds with too few tagged strokes have none and do not count. */
   const form = useMemo(() => {
     const all = rounds.map((r) => formOf(r, state.baseline)).filter((f) => f !== null);
     if (!all.length) return null;
-    const measured = all.filter((f) => f.process !== null);
     const mean = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
     return {
       rounds: all.length,
       avg: mean(all.map((f) => f.score)),
       best: Math.max(...all.map((f) => f.score)),
       worst: Math.min(...all.map((f) => f.score)),
-      measured: measured.length,
-      process: measured.length ? mean(measured.map((f) => f.process!)) : null,
-      outcome: mean(all.map((f) => f.outcome)),
+      clean: all.reduce((n, f) => n + f.clean, 0),
+      judged: all.reduce((n, f) => n + f.judged, 0),
     };
   }, [rounds, state.baseline]);
 
@@ -774,7 +772,7 @@ function RoundStats({ topic }: { topic?: Topic }) {
                       {trial.verdict === 'waiting' ? (
                         <>
                           Form only earns its place if it ranks rounds differently from strokes gained. The test needs{' '}
-                          <b>{trial.needed} rounds</b> with enough tagged putts to unlock the process layer, and{' '}
+                          <b>{trial.needed} rounds</b> with enough tagged strokes to carry a Form, and{' '}
                           <b>{trial.judged}</b> have it. Until then this is an open question, not a passed one.
                         </>
                       ) : trial.verdict === 'retire' ? (
@@ -792,8 +790,7 @@ function RoundStats({ topic }: { topic?: Topic }) {
                       ) : (
                         <>
                           <b>Undecided.</b> r = {trial.r?.toFixed(3)} across {trial.judged} judged rounds. Between the
-                          two thresholds, so the 50/50 blend gets one attempt at reweighting before anyone reaches for
-                          delete.
+                          two thresholds, so it needs more rounds before anyone reaches for delete.
                         </>
                       )}
                     </p>
@@ -810,34 +807,18 @@ function RoundStats({ topic }: { topic?: Topic }) {
                           {form.best.toFixed(1)} / {form.worst.toFixed(1)}
                         </span>
                       </div>
-                      {/* The two halves do not share a denominator: how you hit them can only average
-                    the rounds that were tagged. Saying so on the row is the difference between a
-                    comparison and a trap. */}
                       <div className="stat-row">
-                        <span className="k">
-                          How you hit them
-                          <span className="small muted">
-                            {' '}
-                            · {form.measured} round
-                            {form.measured === 1 ? '' : 's'}
-                          </span>
+                        <span className="k">Clean strokes</span>
+                        <span className="v num">
+                          {form.clean} of {form.judged}
                         </span>
-                        <span className="v num">{form.process === null ? '--' : form.process.toFixed(1)}</span>
-                      </div>
-                      <div className="stat-row">
-                        <span className="k">
-                          How they finished
-                          <span className="small muted"> · {form.rounds} rounds</span>
-                        </span>
-                        <span className="v num">{form.outcome.toFixed(1)}</span>
                       </div>
                     </div>
                     <p className="small muted" style={{ margin: '8px 0 0' }}>
-                      Those two are averaged over different rounds, so do not read them against each other: only{' '}
-                      {form.measured} of {form.rounds} rounds carried enough tagged putts to score how you hit them,
-                      while how they finished covers all {form.rounds}. The untagged ones score on the finish alone,
-                      which is what the faint rail on the rounds list means. Open any round to see what built its
-                      number.
+                      Form is the share of your tagged strokes that were clean, out of 10. Clean means no push, pull,
+                      decel, accel, toe or heel, and you were committed. Reads are scored on their own. A round needs 6
+                      putts with the whole stroke checked to get a Form, so rounds tagged before that was a step have
+                      none.
                     </p>
                   </>
                 )}

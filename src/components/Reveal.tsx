@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
-import { fmtDay, signed } from '../lib/format';
-import { headlineRanks, rankText, roundRanks, swingHoles } from '../lib/roundRanks';
+import { fmtDate, fmtDay, signed } from '../lib/format';
+import { headlineRanks, rankText, roundRanks } from '../lib/roundRanks';
+import { chanceText, type Moment } from '../lib/highlights';
+import { CrownHole } from './MomentMark';
 import { holeSG } from '../lib/sg';
 import { holesPlayed, roundStats } from '../lib/stats';
 import { roundStreaks } from '../lib/streaks';
@@ -39,18 +41,21 @@ function useCount(target: number, ms: number, done: boolean) {
 
 /**
  * The round, landed. Score first, the holes draw in 40 ms apart with gained running, then what
- * the round did and the putt of the round. Under a second in all; any tap jumps to the end.
+ * the round did and the shot of the round. Under a second in all; any tap jumps to the end.
  */
 export function Reveal({
   round,
   rounds,
   baseline,
+  shot = null,
   onOpen,
   onShare,
 }: {
   round: Round;
   rounds: Round[];
   baseline: [number, number][];
+  /** The same shot the round page crowns, so the two never disagree. */
+  shot?: Moment | null;
   onOpen: () => void;
   onShare?: () => void;
 }) {
@@ -69,12 +74,10 @@ export function Reveal({
     ...heads.map((l) => ({ key: l.key, title: `${l.label}, ${l.value}`, sub: rankText(l) })),
     ...runs.map((r) => ({
       key: r.key,
-      title: `${r.n} rounds running, ${r.short}`,
-      sub: r.n >= r.best ? 'your record' : `your best is ${r.best}`,
+      title: `${r.short[0].toUpperCase()}${r.short.slice(1)}, ${r.holes} holes`,
+      sub: `${r.n} rounds running, ${r.n >= r.best ? 'your record' : `your best is ${r.best}`}${r.from ? `. Since ${fmtDate(r.from)}` : ''}`,
     })),
   ].slice(0, 4);
-  const swing = swingHoles(round, baseline);
-  const star = swing && swing.best.sg > 0 ? swing.best : null;
 
   useEffect(() => {
     if (done) return;
@@ -124,7 +127,7 @@ export function Reveal({
 
       {lines.length > 0 && (
         <div className="rv-did">
-          <span className="rv-label">What this round did</span>
+          <span className="rv-label">Highlights</span>
           {lines.map((l) => (
             <p key={l.key}>
               <b>{l.title}</b>
@@ -135,16 +138,21 @@ export function Reveal({
       )}
 
       <div className="rv-end">
-        {star && (
+        {shot && (
           <div className="rv-star">
-            <span className="rv-label">Putt of the round</span>
+            <span className="rv-label rv-crown">
+              <CrownHole size={20} cup="#F2EFE6" />
+              Shot of the round
+            </span>
             <p>
-              <b>
-                {star.first} feet on {star.hole}
-                {star.putts === 1 ? ', holed' : ''}
-              </b>
-              <em className="num">{signed(star.sg)}</em>
+              <b>{shot.kind === 'chipin' ? `Chip-in on ${shot.hole}` : `${shot.d} ft on ${shot.hole}`}</b>
+              <em className="num">{shot.kept ? `${shot.kept.holes} holes` : shot.kind === 'chipin' ? '' : signed(shot.gained)}</em>
             </p>
+            <small>
+              {shot.kind === 'chipin'
+                ? 'Holed from off the green'
+                : `${shot.title}. ${shot.kept ? (shot.closing ? 'Sealed the no three-putt run on the last hole' : 'Kept the no three-putt run alive') : shot.chance !== null ? chanceText(shot.chance) : ''}`}
+            </small>
           </div>
         )}
         <div className="rv-btns">

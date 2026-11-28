@@ -4,7 +4,7 @@ import { readError } from './readError';
 import { puttSG } from './sg';
 import { byStrike, lagSaves, missAnatomy, overall, roundScale, roundStats } from './stats';
 import type { FocusBand } from './starters';
-import { breakDirsOf, type Round } from './types';
+import { breakDirsOf, byPlayed, type Round } from './types';
 
 /** Which fifteen-minute session works on a distance band. */
 export const BAND_FOCUS: Record<string, FocusBand> = {
@@ -126,7 +126,7 @@ export interface Split {
 
 /** Your last ten rounds and the ones before them, or null when there are too few to compare. */
 export function recentSplit(rounds: Round[]): Split | null {
-  const real = rounds.filter((r) => !r.practice).sort((a, b) => a.date.localeCompare(b.date));
+  const real = rounds.filter((r) => !r.practice).sort(byPlayed);
   if (real.length < RECENT + BEFORE_MIN) return null;
   return { recent: real.slice(-RECENT), before: real.slice(0, -RECENT) };
 }

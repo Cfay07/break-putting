@@ -3,7 +3,7 @@ import { holeSG } from './sg';
 import { readError } from './readError';
 import { conversion } from './situations';
 import { LAG_FROM, roundStats } from './stats';
-import { faultyOf } from './xp';
+import { MIN_JUDGED_PUTTS, strokeFaults, strokeJudged } from './form';
 import { holeVsPar, type Round } from './types';
 
 /**
@@ -171,8 +171,8 @@ export const METRICS: Metric[] = [
     sameLength: false,
     lowBetter: false,
     value: (r) => {
-      const ps = r.holes.flatMap((h) => h.putts.filter((p) => p.executionAssessed));
-      return ps.length >= 6 ? ps.filter((p) => !faultyOf(p)).length / ps.length : null;
+      const ps = r.holes.flatMap((h) => h.putts.filter(strokeJudged));
+      return ps.length >= MIN_JUDGED_PUTTS ? ps.filter((p) => !strokeFaults(p).length).length / ps.length : null;
     },
     fmt: (v) => `${Math.round(v * 100)}% struck clean`,
   },

@@ -2,7 +2,9 @@ import { useEffect, useMemo, useState } from 'react';
 import { bleedMarks, bleedsIn, bleedStory } from '../lib/bleed';
 import { holeSG } from '../lib/sg';
 import { modelForPutter, putterRounds } from '../lib/makeability';
-import { fitExecModel, xpotStatus, beatSpread, xpOf } from '../lib/xp';
+import { fitExecModel, xpotStatus, beatSpread, xpOf, makeChanceOf } from '../lib/xp';
+import { roundHighlights } from '../lib/highlights';
+import { CrownHole } from '../components/MomentMark';
 import { drawRoundSheet, pngFile, warmCardFonts } from '../lib/shareCard';
 import { publishRound, shareUrl } from '../lib/shareLink';
 import { currentSession } from '../lib/cloud';
@@ -11,7 +13,7 @@ import { SURFACE_LABELS } from '../lib/types';
 import { ScoreMark } from '../components/ScoreMark';
 import { HoleScore, fmtVsPar } from '../components/HoleScore';
 import { RoundPractice } from '../components/RoundPractice';
-import { RoundStroke } from '../components/RoundStroke';
+import { FormTab } from '../components/FormTab';
 import { PutterTag } from '../components/PutterTag';
 import { PuttCard } from '../components/PuttCard';
 import { MoreNumbers } from '../components/MoreNumbers';
@@ -22,7 +24,7 @@ import { teeOf } from '../lib/courses';
 import { useCourseRatings } from '../lib/useCourseRatings';
 import { RoundStory } from '../components/RoundTrophies';
 import { roundSummary, shortCourse } from '../lib/roundSummary';
-import { DistanceTab, LagTab, PracticeTab, ReadsTab, StrokeTab } from '../components/RoundTabs';
+import { DistanceTab, LagTab, PracticeTab, ReadsTab } from '../components/RoundTabs';
 import { ReadPanel } from '../components/ReadPanel';
 import { PatternPanel } from '../components/PatternPanel';
 import { BeatBar } from '../components/BeatBar';
@@ -40,13 +42,16 @@ import { backLabel, go, previousRouteBut, replaceRoute } from '../lib/router';
 import { holesPlayed, ninesOf, pct, roundStats, suspectHoles } from '../lib/stats';
 import { findRound, useApp } from '../lib/store';
 import { newsFrom } from '../lib/statsLocks';
-import { holeVsPar, holedOut, type Hole } from '../lib/types';
+import { holeVsPar, holedOut, type Hole, type Putt } from '../lib/types';
 
 /**
  * Putting strokes gained on one hole. Half a shot is the line where a hole stops being a bad
  * break and starts being the reason the round went: those get the weight so the eye finds them
  * without reading every number.
  */
+/** Rounds with a Form before an average of them is worth calling your usual. */
+const USUAL_MIN = 3;
+
 type RoundTab = 'holes' | 'practice' | 'distance' | 'lag' | 'misses' | 'stroke';
 
 
@@ -69,6 +74,14 @@ export function RoundDetail({ id, openHole }: { id: string; openHole?: number })
   // Fitted on every round with this round's putter, not just this one: one round is nowhere near
   // enough break to learn from, and a model across a putter switch would price the wrong putter.
   const makeModel = useMemo(() => modelForPutter(state.rounds, round?.putterId), [state.rounds, round?.putterId]);
+  const chanceOf = useMemo(() => (p: Putt) => makeChanceOf(makeModel, p), [makeModel]);
+  const highlights = useMemo(
+    () =>
+      round && !round.practice
+        ? roundHighlights(round, state.rounds, state.baseline, chanceOf)
+        : { moments: [], shot: null },
+    [round, state.rounds, state.baseline, chanceOf],
+  );
   const exec = useMemo(
     () => fitExecModel(makeModel, putterRounds(state.rounds, round?.putterId)),
     [makeModel, state.rounds, round?.putterId],
@@ -222,18 +235,28 @@ export function RoundDetail({ id, openHole }: { id: string; openHole?: number })
   // The hole that made the round and the one that cost it, marked on the card.
   const swing = swingHoles(round, state.baseline);
   const tags = new Map<number, { text: string; fix: boolean }>();
-  if (swing && swing.best.sg > 0) tags.set(swing.best.hole, { text: 'Best', fix: false });
+  // The crown takes the Best tag's place: one mark for the hole that made the round, not two.
+  if (swing && swing.best.sg > 0 && !highlights.shot) tags.set(swing.best.hole, { text: 'Best', fix: false });
   if (swing && swing.worst.sg < 0) tags.set(swing.worst.hole, { text: 'Worst', fix: true });
   const read = readError([round]);
-  const summary = practice ? null : roundSummary(round, state.baseline);
+  const summary = practice ? null : roundSummary(round);
   const form = round.practice ? null : formOf(round, state.baseline);
+  const usualForm = (() => {
+    const others = state.rounds
+      .filter((r) => r.id !== round.id && r.finished && !r.practice && !(r as { deleted?: boolean }).deleted)
+      .map((r) => formOf(r, state.baseline))
+      .filter((f) => f !== null);
+    return others.length >= USUAL_MIN
+      ? { score: others.reduce((a, f) => a + f.score, 0) / others.length, rounds: others.length }
+      : null;
+  })();
   const beats = beatSpread(state.baseline, [round as never]);
   const tabs: { key: RoundTab; label: string }[] = [
     { key: 'holes', label: 'Scorecard' },
+    { key: 'stroke', label: 'Form' },
     { key: 'distance', label: 'Distance' },
     { key: 'lag', label: 'Lag' },
     { key: 'misses', label: 'Reads' },
-    { key: 'stroke', label: 'Stroke' },
     { key: 'practice', label: 'Practice' },
   ];
   const nines = ninesOf(round);
@@ -250,6 +273,7 @@ export function RoundDetail({ id, openHole }: { id: string; openHole?: number })
         stats: s,
         baseline: state.baseline,
         putter: state.putters.find((p) => p.id === round.putterId)?.name,
+        shot: highlights.shot,
       }),
       `break-${round.date}.png`,
     );
@@ -452,7 +476,16 @@ export function RoundDetail({ id, openHole }: { id: string; openHole?: number })
         </p>
       )}
 
-      {!practice && <RoundStory round={round} rounds={state.rounds} stats={s} baseline={state.baseline} numbers={false} />}
+      {!practice && (
+        <RoundStory
+          round={round}
+          rounds={state.rounds}
+          stats={s}
+          baseline={state.baseline}
+          numbers={false}
+          highlights={highlights}
+        />
+      )}
 
       {practice && numbersBlock}
       {mismatch && (
@@ -492,18 +525,7 @@ export function RoundDetail({ id, openHole }: { id: string; openHole?: number })
           )}
         </>
       )}
-      {tab === 'stroke' && (
-        <>
-          <StrokeTab round={round} baseline={state.baseline} />
-          <details className="more-numbers rt-more">
-            <summary>
-              <span>Form, and how it was built</span>
-              <span className="muted">{form ? form.score.toFixed(1) : ''}</span>
-            </summary>
-            <RoundStroke round={round} rounds={state.rounds} baseline={state.baseline} form={form} />
-          </details>
-        </>
-      )}
+      {tab === 'stroke' && <FormTab round={round} baseline={state.baseline} form={form} usual={usualForm} />}
       {tab === 'practice' && (
         <>
           <PracticeTab round={round} stats={s} baseline={state.baseline} />
@@ -562,6 +584,11 @@ export function RoundDetail({ id, openHole }: { id: string; openHole?: number })
                   </span>
                   {tags.get(h.hole) && (
                     <span className={tags.get(h.hole)!.fix ? 'sc-tag fix' : 'sc-tag'}>{tags.get(h.hole)!.text}</span>
+                  )}
+                  {highlights.shot?.hole === h.hole && (
+                    <span className="sc-crown">
+                      <CrownHole size={18} />
+                    </span>
                   )}
                 </span>
                 <span className="drop-cell">
@@ -628,24 +655,34 @@ export function RoundDetail({ id, openHole }: { id: string; openHole?: number })
 
           {beats.n >= 6 && <BeatBar spread={beats} compact />}
 
-          {bleeds.length > 0 && (
+          {(bleeds.length > 0 || highlights.shot) && (
             <div className="sc-bleeds">
-              <p>{bleeds.map(bleedStory).join(' ')}</p>
+              {bleeds.length > 0 && <p>{bleeds.map(bleedStory).join(' ')}</p>}
               <div className="sc-legend">
-                <span>
-                  <svg width="9" height="11" viewBox="0 0 16 18" aria-hidden="true">
-                    <path d="M8 1c3.2 3.9 5.5 6.7 5.5 9.7a5.5 5.5 0 0 1-11 0C2.5 7.7 4.8 4.9 8 1z" fill="var(--red)" />
-                  </svg>
-                  a putting mistake
-                </span>
-                <span>
-                  <i className="bled-dot" aria-hidden="true" />
-                  over par after it
-                </span>
-                <span>
-                  <b className="end-mark" aria-hidden="true">✓</b>
-                  the par that ended it
-                </span>
+                {bleeds.length > 0 && (
+                  <>
+                    <span>
+                      <svg width="9" height="11" viewBox="0 0 16 18" aria-hidden="true">
+                        <path d="M8 1c3.2 3.9 5.5 6.7 5.5 9.7a5.5 5.5 0 0 1-11 0C2.5 7.7 4.8 4.9 8 1z" fill="var(--red)" />
+                      </svg>
+                      a putting mistake
+                    </span>
+                    <span>
+                      <i className="bled-dot" aria-hidden="true" />
+                      over par after it
+                    </span>
+                    <span>
+                      <b className="end-mark" aria-hidden="true">✓</b>
+                      the par that ended it
+                    </span>
+                  </>
+                )}
+                {highlights.shot && (
+                  <span>
+                    <CrownHole size={14} />
+                    shot of the round
+                  </span>
+                )}
               </div>
             </div>
           )}
@@ -682,6 +719,7 @@ export function RoundDetail({ id, openHole }: { id: string; openHole?: number })
           round={round}
           rounds={state.rounds}
           baseline={state.baseline}
+          shot={highlights.shot}
           onOpen={() => setReveal(false)}
           onShare={() => {
             setReveal(false);

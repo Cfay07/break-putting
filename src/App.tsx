@@ -23,7 +23,6 @@ import { Privacy, Terms } from './pages/Legal';
 import { TeamLivePage, TeamPracticePage, TeamRoundPage } from './pages/TeamPost';
 import { Track } from './pages/Track';
 import { Avatar, TabIcon, Wordmark } from './components/Brand';
-import { fmtDay, today } from './lib/format';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { runLapsed } from './lib/practice';
 import { remember } from './lib/lastLoaded';
@@ -401,7 +400,7 @@ export default function App() {
       <div className="topbar">
         <Wordmark />
         <div className="topbar-right">
-          <span className="sub">{route === '/' ? fmtDay(today()) : sub}</span>
+          {route !== '/' && <span className="sub">{sub}</span>}
           <Avatar name={accountName()} />
         </div>
       </div>

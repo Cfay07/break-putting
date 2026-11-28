@@ -10,6 +10,7 @@ import { currentSession } from '../lib/cloud';
 import { bleedsIn } from '../lib/bleed';
 import { formOf } from '../lib/form';
 import { holesPlayed, roundScale, roundStats } from '../lib/stats';
+import { byPlayed } from '../lib/types';
 import { liveRound, useApp } from '../lib/store';
 
 const SORTS = ['recent', 'best', 'worst'] as const;
@@ -33,7 +34,7 @@ export function Rounds() {
         bled: bleedsIn(r).reduce((n, b) => n + b.shots, 0),
         form: formOf(r, state.baseline),
       }));
-    rows.sort((a, b) => b.round.date.localeCompare(a.round.date));
+    rows.sort((a, b) => byPlayed(b.round, a.round));
     if (sort !== 'recent') {
       // Nine-hole rounds double, so a tidy nine cannot outrank a good eighteen on volume alone.
       // The sort is stable, so rounds that tie stay in date order.
@@ -139,7 +140,7 @@ export function Rounds() {
               <span className="round-card-body">
                 <span className="round-card-course">
                   <span className="round-card-name">{shortCourse(r.course) || 'Course not named'}</span>
-                  {r.competitive && <span className="round-chip">Tourn.</span>}
+                  {r.competitive && <TrophyMark />}
                   {r.putterId !== currentPutter && <PutterTag putterId={r.putterId} />}
                 </span>
                 <span className="round-card-meta">
@@ -173,7 +174,7 @@ export function Rounds() {
       )}
 
       <CompareRounds
-        rounds={finished.map((x) => x.round).sort((a, b) => b.date.localeCompare(a.date))}
+        rounds={finished.map((x) => x.round).sort((a, b) => byPlayed(b, a))}
         baseline={state.baseline}
       />
 
@@ -187,6 +188,22 @@ function DropMark() {
   return (
     <svg width="9" height="12" viewBox="0 0 9 12" aria-hidden="true">
       <path d="M4.5 0.5C4.5 0.5 0.8 5 0.8 7.6a3.7 3.7 0 0 0 7.4 0C8.2 5 4.5 0.5 4.5 0.5Z" fill="currentColor" />
+    </svg>
+  );
+}
+
+/** A tournament round. The trophy from the design board, drawn so it matches the drop beside it. */
+function TrophyMark() {
+  return (
+    <svg className="round-trophy" width="15" height="15" viewBox="0 0 16 16" role="img" aria-label="Tournament">
+      <path
+        d="M4.5 2h7v3.5a3.5 3.5 0 0 1-7 0V2ZM4.5 3H2.2c0 2 .9 3.3 2.6 3.6M11.5 3h2.3c0 2-.9 3.3-2.6 3.6M8 9v3M5.5 14h5"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.6"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
     </svg>
   );
 }

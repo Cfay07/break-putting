@@ -1,7 +1,7 @@
 import { courseLabel } from './stats';
 import { fmtDate } from './format';
 import { METRICS } from './roundRanks';
-import { holeVsPar, type Round } from './types';
+import { byPlayed, holeVsPar, type Round } from './types';
 
 /**
  * The trophy room: the best and worst of everything you have logged, each one a real round you
@@ -61,7 +61,7 @@ function fromMetric(
 function noThreeRun(all: Round[]): Trophy | null {
   const rs = rounds(all)
     .filter((r) => played(r) >= 9)
-    .sort((a, b) => a.date.localeCompare(b.date));
+    .sort(byPlayed);
   let best = { n: 0, end: -1 };
   let run = 0;
   rs.forEach((r, i) => {

@@ -55,7 +55,7 @@ export function finishWords(p: Putt): string {
 }
 
 /** "missed low", "lipped out", "holed": the finish said as a result. */
-const result = (p: Putt) => (p.made || p.lip ? finishWords(p) : `missed ${finishWords(p).replace(/^missed$/, '')}`.trim());
+export const result = (p: Putt) => (p.made || p.lip ? finishWords(p) : `missed ${finishWords(p).replace(/^missed$/, '')}`.trim());
 
 function faults(p: Putt): string[] {
   const out: string[] = [];
@@ -327,8 +327,9 @@ export function ReadsTab({ round, baseline }: { round: Round; baseline: [number,
 
 export function StrokeTab({ round, baseline }: { round: Round; baseline: [number, number][] }) {
   const lines = puttLines(round, baseline).filter((l) => l.p.d > 2);
-  const looked = lines.filter((l) => l.p.executionAssessed || l.p.strike || faults(l.p).length || l.p.uncommitted === false);
-  if (!looked.length) return <Answer>No strokes tagged this round. Tag the face, start line and pace and they show here.</Answer>;
+  // The bars show whatever was tagged, even on rounds too thin for a Form.
+  const looked = lines.filter((l) => l.p.executionAssessed || l.p.strike || faults(l.p).length || l.p.uncommitted !== undefined);
+  if (!looked.length) return null;
   const n = looked.length;
   const struck = looked.filter((l) => l.p.strike);
   const centre = struck.filter((l) => l.p.strike === 'centre').length;
@@ -360,16 +361,7 @@ export function StrokeTab({ round, baseline }: { round: Round; baseline: [number
 
   return (
     <section className="rt">
-      <Answer>
-        {struck.length && centre === struck.length ? 'Every putt came off the middle of the face.' : `${centre} of ${struck.length} came off the middle.`}
-        {notCommitted.length > 0 && (
-          <>
-            {' '}
-            The {word(notCommitted.length)} you <b>didn&apos;t commit to</b>{' '}
-            {notCommitted.every((l) => !l.p.made) ? (notCommitted.length === 1 ? 'missed' : 'all missed') : `holed ${notCommitted.filter((l) => l.p.made).length}`}.
-          </>
-        )}
-      </Answer>
+      <div className="rt-bars">
       {bars.map((b) => (
         <div key={b.k} className="rt-bar">
           <span>
@@ -384,6 +376,7 @@ export function StrokeTab({ round, baseline }: { round: Round; baseline: [number
           </b>
         </div>
       ))}
+      </div>
       {committedKnown.length > 0 && (
         <div className="rt-pair">
           <div className="rt-tile on">
@@ -408,7 +401,7 @@ export function StrokeTab({ round, baseline }: { round: Round; baseline: [number
         </div>
       )}
       {flagged.length > 0 && (
-        <>
+        <div className="rt-flagged">
           <div className="rt-label">
             <span>Pushes, pulls and decels</span>
           </div>
@@ -426,7 +419,7 @@ export function StrokeTab({ round, baseline }: { round: Round; baseline: [number
               </span>
             </div>
           ))}
-        </>
+        </div>
       )}
     </section>
   );

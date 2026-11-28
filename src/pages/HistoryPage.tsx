@@ -9,7 +9,7 @@ import { courseLabel } from '../lib/stats';
 import { useApp } from '../lib/store';
 import { streaks as streaksOf } from '../lib/streaks';
 import { trophyRoom } from '../lib/trophies';
-import type { Round } from '../lib/types';
+import { byPlayed, type Round } from '../lib/types';
 
 const RECENT = 10;
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -66,7 +66,7 @@ export function HistoryPage() {
   const recent = useMemo(
     () =>
       [...rounds]
-        .sort((a, b) => b.date.localeCompare(a.date))
+        .sort((a, b) => byPlayed(b, a))
         .slice(0, RECENT)
         .map((r) => ({ r, best: headlineRanks(roundRanks(r, all, baseline))[0] ?? null })),
     [rounds, all, baseline],

@@ -1,5 +1,5 @@
 import { fmtWeekdayLong, signed } from './format';
-import { swingHoles } from './roundRanks';
+import { shotLine, type Moment } from './highlights';
 import { holeSG } from './sg';
 import { courseLabel, holesPlayed, type Stats } from './stats';
 import { bleedsIn } from './bleed';
@@ -105,9 +105,11 @@ export interface CardInput {
   stats: Stats;
   baseline: [number, number][];
   putter?: string;
+  /** The shot the round page crowns. */
+  shot?: Moment | null;
 }
 
-export function drawRoundSheet({ round, stats: s, baseline, putter }: CardInput): HTMLCanvasElement {
+export function drawRoundSheet({ round, stats: s, baseline, putter, shot = null }: CardInput): HTMLCanvasElement {
   const holes = round.holes.filter((h) => h.putts.length || h.strokes !== undefined || holedOut(h));
   const sgOf = (h: Round['holes'][number]) =>
     h.putts.length
@@ -120,8 +122,7 @@ export function drawRoundSheet({ round, stats: s, baseline, putter }: CardInput)
   const scored = holes.filter((h) => holeVsPar(h) !== undefined);
   const roundToPar = scored.reduce((n, h) => n + holeVsPar(h)!, 0);
   const bled = bleedsIn(round).reduce((n, b) => n + b.shots, 0);
-  const swing = swingHoles(round, baseline);
-  const star = swing && swing.best.sg > 0 ? swing.best : null;
+  const star = shot;
   const bands =
     round.holeCount > 9
       ? [
@@ -242,10 +243,11 @@ export function drawRoundSheet({ round, stats: s, baseline, putter }: CardInput)
 
   if (star) {
     p.y += 70;
-    label(p, 'Putt of the round', PAD, 'left', COPPER);
+    label(p, 'Shot of the round', PAD, 'left', COPPER);
     p.y += 42;
-    text(p, `${star.first} feet on ${star.hole}${star.putts === 1 ? ', holed' : ''}`, PAD, `800 36px ${DISPLAY}`, INK);
-    text(p, signed(star.sg), RIGHT, `800 36px ${DISPLAY}`, GOOD, 'right');
+    text(p, shotLine(star).split('. ')[0], PAD, `800 36px ${DISPLAY}`, INK);
+    const value = star.kept ? `${star.kept.holes} holes` : star.kind === 'chipin' ? '' : signed(star.gained);
+    text(p, value, RIGHT, `800 36px ${DISPLAY}`, star.kept ? COPPER : GOOD, 'right');
   }
 
   p.y += 74;

@@ -2,7 +2,7 @@ import { formOf } from './form';
 import type { Round } from './types';
 
 export interface FormTrial {
-  /** Rounds whose process layer actually unlocked. */
+  /** Rounds with enough judged strokes to carry a Form. */
   judged: number;
   needed: number;
   r: number | null;
@@ -38,15 +38,14 @@ function pearson(a: number[], b: number[]): number | null {
  * a0dfd64 at r = 0.905. The threshold was written down before the answer was known: under 0.90
  * it stays, over 0.95 it goes, between the two the 50/50 blend gets one attempt at reweighting.
  *
- * Only rounds whose process layer unlocked are in. An outcome-only Form is a function of strokes
- * gained by construction, so including those would be testing the arithmetic rather than the idea.
+ * Only rounds with enough judged strokes to carry a Form are in.
  */
 export function formTrial(rounds: Round[], baseline: [number, number][]): FormTrial {
   const pairs: { form: number; sg: number }[] = [];
   for (const r of rounds) {
     if ((r as { deleted?: boolean }).deleted || !r.finished) continue;
     const f = formOf(r, baseline);
-    if (!f || f.process === null) continue;
+    if (!f) continue;
     pairs.push({ form: f.score, sg: f.sg18 });
   }
   const judged = pairs.length;

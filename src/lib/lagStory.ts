@@ -1,5 +1,5 @@
 import { LAG_FROM, LEAVE_STANDARD } from './stats';
-import { breakDirsOf, type Round } from './types';
+import { breakDirsOf, byPlayed, type Round } from './types';
 
 /** One lag: the first putt on a hole from LAG_FROM feet or more, and where it left you. */
 export interface Lag {
@@ -18,7 +18,7 @@ export interface Lag {
 }
 
 const real = (rounds: Round[]) =>
-  rounds.filter((r) => r.finished && !r.practice).sort((a, b) => a.date.localeCompare(b.date));
+  rounds.filter((r) => r.finished && !r.practice).sort(byPlayed);
 
 export function lagsOf(rounds: Round[]): Lag[] {
   const out: Lag[] = [];

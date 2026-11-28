@@ -121,6 +121,7 @@ export function NewRoundSheet({ onClose }: { onClose: () => void }) {
       bumpy,
       firstNine: nineNames.first.trim() || undefined,
       secondNine: nineNames.second.trim() || undefined,
+      startedAt: new Date().toISOString(),
     };
     dispatch({ t: 'newRound', round });
     onClose();

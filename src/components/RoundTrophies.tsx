@@ -1,12 +1,15 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { fmtDate, signed } from '../lib/format';
 import { go } from '../lib/router';
-import { headlineRanks, rankedRounds, rankText, roundRanks } from '../lib/roundRanks';
+import { headlineRanks, rankedRounds, rankText, roundRanks, type RankLine } from '../lib/roundRanks';
+import { chanceText, hotStretch, shotLine, type Moment, type MomentKind, type Stretch } from '../lib/highlights';
 import { courseLabel, type Stats } from '../lib/stats';
 import { roundStreaks } from '../lib/streaks';
 import { holeVsPar, type Round } from '../lib/types';
 import { Sheet } from './Sheet';
 import { RecordMark } from './RecordMark';
+import { CrownHole, MomentMark } from './MomentMark';
+import { Chevron } from './Chevron';
 import { fmtIndex, indexAt, indexMove } from '../lib/handicap';
 import { useCourseRatings } from '../lib/useCourseRatings';
 
@@ -29,6 +32,7 @@ export function RoundStory({
   stats,
   baseline,
   numbers = true,
+  highlights,
 }: {
   round: Round;
   rounds: Round[];
@@ -36,17 +40,33 @@ export function RoundStory({
   baseline: [number, number][];
   /** Off where the page already leads with score, putts and gained. */
   numbers?: boolean;
+  /** The round's moments and its shot, worked out once on the page so the scorecard can crown the same hole. */
+  highlights: { moments: Moment[]; shot: Moment | null };
 }) {
   const scored = round.holes.filter((h) => holeVsPar(h) !== undefined);
   const toPar = scored.reduce((a, h) => a + holeVsPar(h)!, 0);
   const heads = useMemo(() => headlineRanks(roundRanks(round, rounds, baseline)), [round, rounds, baseline]);
   const runs = useMemo(() => roundStreaks(round, rounds, baseline), [round, rounds, baseline]);
   const [open, setOpen] = useState<string | null>(null);
+  const [more, setMore] = useState(false);
   const list = open ? rankedRounds(round, rounds, baseline, open) : null;
   const courses = useCourseRatings();
   const index = useMemo(() => indexAt(round, rounds, courses), [round, rounds, courses]);
   const move = useMemo(() => indexMove(round, rounds, courses), [round, rounds, courses]);
-  const empty = !numbers && index === null && !heads.length && !runs.length;
+
+  const stretch = useMemo(() => hotStretch(round), [round]);
+  const rows = highlightRows({
+    round,
+    heads,
+    runs,
+    shot: highlights.shot,
+    moments: highlights.moments,
+    stretch,
+    onRank: setOpen,
+  });
+  const shown = more ? rows : rows.slice(0, MAX_ROWS);
+  const hidden = rows.slice(MAX_ROWS);
+  const empty = !numbers && index === null && !rows.length;
   if (empty) return null;
 
   return (
@@ -74,7 +94,7 @@ export function RoundStory({
       )}
 
       <div className="story-head">
-        <h2 className="story-h">What this round did</h2>
+        <h2 className="story-h">Highlights</h2>
         {index !== null && (
           <span className="story-hcp">
             Handicap <b className="num">{fmtIndex(index)}</b>
@@ -87,36 +107,44 @@ export function RoundStory({
         )}
       </div>
 
-      {heads.map((l) => (
-        <button key={l.key} className="story-row" onClick={() => setOpen(l.key)}>
-          <span className="story-mark">
-            <RecordMark metric={l.key} n={leadingNumber(l.value)} />
+      {shown.map((r) => {
+        const inner = (
+          <>
+            <span className="story-mark">{r.mark}</span>
+            <span className="story-what">
+              <b>{r.title}</b>
+              <small>{r.sub}</small>
+            </span>
+            {r.scores.map((sc) => (
+              <span key={sc.label} className={`story-score ${sc.tone}`}>
+                <b className="num">{sc.value}</b>
+                <small>{sc.label}</small>
+                {sc.under && <em>{sc.under}</em>}
+              </span>
+            ))}
+          </>
+        );
+        return r.onClick ? (
+          <button key={r.key} className="story-row" onClick={r.onClick}>
+            {inner}
+          </button>
+        ) : (
+          <div key={r.key} className="story-row">
+            {inner}
+          </div>
+        );
+      })}
+      {hidden.length > 0 && (
+        <button className="story-more" aria-expanded={more} onClick={() => setMore(!more)}>
+          <span>
+            {more
+              ? 'Show less'
+              : `${hidden.length} more${hidden.every((r) => r.streak) ? (hidden.length === 1 ? ' streak' : ' streaks') : ''}`}
           </span>
-          <span className="story-what">
-            <b>{`${l.label}, ${l.value}`}</b>
-            <small>{rankText(l)}</small>
-          </span>
-          <em className={l.rank === 1 && !l.since ? 'story-badge best' : 'story-badge'}>
-            {l.since ? '↑' : `${l.tied ? 'T' : '#'}${l.rank}`}
-          </em>
+          <Chevron />
         </button>
-      ))}
-      {runs.map((r) => (
-        <div key={r.key} className="story-row">
-          <span className="story-mark">
-            <RecordMark metric={r.key} />
-          </span>
-          <span className="story-what">
-            <b>{`${r.n} rounds running, ${r.short}`}</b>
-            <small>{r.n >= r.best ? 'Your record' : `Your best is ${r.best}`}</small>
-          </span>
-          <em className={r.n >= r.best ? 'story-badge best' : 'story-badge'}>
-            {r.n}
-            <small>x</small>
-          </em>
-        </div>
-      ))}
-      {!heads.length && !runs.length && <p className="story-none">No records or streaks this round.</p>}
+      )}
+      {!rows.length && <p className="story-none">No records or streaks this round.</p>}
 
       {list && (
         <Sheet title={list.label} onClose={() => setOpen(null)}>
@@ -128,6 +156,169 @@ export function RoundStory({
       )}
     </section>
   );
+}
+
+/** Five rows, then the rest behind "N more". */
+const MAX_ROWS = 5;
+
+interface Score {
+  value: string;
+  label: string;
+  tone: 'copper' | 'good' | 'bad' | 'ink';
+  /** A second fact under the label: "in 8 rounds". */
+  under?: string;
+}
+
+interface Row {
+  key: string;
+  mark: ReactNode;
+  title: string;
+  sub: string;
+  /** One number in the scoreboard column. */
+  scores: Score[];
+  streak?: boolean;
+  onClick?: () => void;
+}
+
+const ORDINAL = ['', '', '2nd', '3rd'];
+const capFirst = (t: string) => t[0].toUpperCase() + t.slice(1);
+const list = (xs: (string | number)[]) => xs.join(', ').replace(/, ([^,]+)$/, ' and $1');
+const KIND_ORDER: MomentKind[] = ['chipin', 'eagle', 'birdie', 'save', 'comeback', 'bleed', 'lag'];
+const PLURAL: Partial<Record<MomentKind, string>> = {
+  chipin: 'chip-ins',
+  eagle: 'eagle putts',
+  birdie: 'birdie putts',
+  save: 'par saves',
+  comeback: 'comeback putts',
+};
+
+/** Holes lead, since runs mix nines and eighteens; the rounds sit right under them (Paper board F, option A). */
+const runScores = (holes: number, from: string, tone: Score['tone']): Score[] => [
+  { value: String(holes), label: 'Holes', tone, ...(from ? { under: `since ${fmtDate(from)}` } : {}) },
+];
+
+/**
+ * Shot of the round, then records, then streaks at your record, then the hot stretch, then the
+ * moments by longest odds, then streaks still chasing one. Each hole is said once, under its best
+ * kind, and two of a kind share a row: two eagles read as two eagles, not one and a silence.
+ */
+function highlightRows({
+  round,
+  heads,
+  runs,
+  shot,
+  moments,
+  stretch,
+  onRank,
+}: {
+  round: Round;
+  heads: RankLine[];
+  runs: ReturnType<typeof roundStreaks>;
+  shot: Moment | null;
+  moments: Moment[];
+  stretch: Stretch | null;
+  onRank: (key: string) => void;
+}): Row[] {
+  const rows: Row[] = [];
+  if (shot) {
+    rows.push({ key: 'shot', mark: <CrownHole />, title: 'Shot of the round', sub: shotLine(shot), scores: momentScores(shot) });
+  }
+  for (const l of heads) {
+    const top = l.rank === 1 && !l.since;
+    rows.push({
+      key: l.key,
+      mark: <RecordMark metric={l.key} n={leadingNumber(l.value)} />,
+      title: `${l.label}, ${l.value}`,
+      sub: rankText(l),
+      scores: [
+        {
+          value: l.since ? String(l.since.rounds) : `${l.tied ? 'T' : '#'}${l.rank}`,
+          label: l.since ? 'Rounds back' : l.rank === 1 ? (l.tied ? 'Tied best' : 'Best') : `${ORDINAL[l.rank] ?? `${l.rank}th`} best`,
+          tone: top ? 'copper' : 'ink',
+        },
+      ],
+      onClick: () => onRank(l.key),
+    });
+  }
+  const runRow = (r: (typeof runs)[number]): Row => ({
+    key: `run-${r.key}`,
+    mark: <RecordMark metric={r.key} />,
+    title: capFirst(r.short),
+    sub: `${r.n} rounds running, ${r.n >= r.best ? 'your record' : `your best is ${r.best}`}`,
+    scores: runScores(r.holes, r.from, r.n >= r.best ? 'copper' : 'ink'),
+    streak: true,
+  });
+  rows.push(...runs.filter((r) => r.n >= r.best).map(runRow));
+
+  if (stretch) {
+    const birdies = stretch.kind === 'birdies';
+    rows.push({
+      key: 'stretch',
+      mark: birdies ? <MomentMark kind="birdie" /> : <MomentMark kind="oneputts" />,
+      title: birdies ? `Birdie run, ${stretch.from} to ${stretch.to}` : `One-putts on ${stretch.from} to ${stretch.to}`,
+      sub: birdies ? `${stretch.n} straight under par` : `${stretch.n} holes in a row`,
+      scores: [{ value: String(stretch.n), label: 'In a row', tone: 'ink' }],
+    });
+  }
+
+  // Each hole once, under its best kind. The shot's hole only stays in the shot's own kind.
+  const byHole = new Map<number, Moment>();
+  for (const m of [...moments].sort((a, b) => KIND_ORDER.indexOf(a.kind) - KIND_ORDER.indexOf(b.kind))) {
+    if (shot && m.hole === shot.hole && m !== shot) continue;
+    if (!byHole.has(m.hole)) byHole.set(m.hole, m);
+  }
+  const groups = new Map<MomentKind, Moment[]>();
+  for (const m of byHole.values()) groups.set(m.kind, [...(groups.get(m.kind) ?? []), m]);
+  const order = (ms: Moment[]) => Math.min(...ms.map((m) => m.chance ?? (m.kind === 'chipin' ? -1 : 2)));
+  const grouped = [...groups.entries()]
+    .map(([kind, ms]) => {
+      // Bleeds and lags read one at a time; the rest can share a row.
+      const pool = PLURAL[kind] ? ms : ms.filter((m) => m !== shot).slice(0, 1);
+      return [kind, pool.sort((a, b) => a.hole - b.hole)] as const;
+    })
+    .filter(([, ms]) => ms.length && !(ms.length === 1 && ms[0] === shot))
+    .sort((a, b) => order(a[1]) - order(b[1]));
+
+  for (const [kind, ms] of grouped) {
+    if (ms.length > 1) {
+      const gained = ms.reduce((a, m) => a + m.gained, 0);
+      const hardest = ms.reduce((a, m) => ((m.chance ?? 1) < (a.chance ?? 1) ? m : a));
+      rows.push({
+        key: `m-${kind}`,
+        mark: <MomentMark kind={kind} />,
+        title: kind === 'chipin' ? `${ms.length} chip-ins` : `${ms.length} ${PLURAL[kind]}, ${list(ms.map((m) => m.d!))} ft`,
+        sub: `On ${list(ms.map((m) => m.hole))}${hardest.chance !== null ? `. Hardest was ${chanceText(hardest.chance).replace(/^A/, 'a')}` : ''}`,
+        scores: kind === 'chipin' ? [] : [{ value: signed(gained), label: 'Gained', tone: gained >= 0 ? 'good' : 'bad' }],
+      });
+      continue;
+    }
+    const m = ms[0];
+    const leave = m.kind === 'lag' ? round.holes.find((h) => h.hole === m.hole)?.putts[1]?.d : undefined;
+    rows.push({
+      key: `m-${kind}`,
+      mark: <MomentMark kind={m.kind} />,
+      title: m.kind === 'chipin' ? `Chip-in on ${m.hole}` : `${m.title}, ${m.d} ft on ${m.hole}`,
+      sub: m.kept
+        ? m.closing
+          ? 'Sealed the no three-putt run on the last hole'
+          : 'Kept the no three-putt run alive'
+        : leave !== undefined
+          ? `Left it ${leave} ft`
+          : m.chance !== null
+            ? chanceText(m.chance)
+            : 'Holed from off the green',
+      scores: momentScores(m),
+    });
+  }
+  rows.push(...runs.filter((r) => r.n < r.best).map(runRow));
+  return rows;
+}
+
+function momentScores(m: Moment): Score[] {
+  if (m.kept && m.closing) return runScores(m.kept.holes, m.kept.from, 'copper');
+  if (m.kept) return [{ value: String(m.kept.holes), label: 'Holes', tone: 'copper', under: 'at that putt' }];
+  if (m.kind === 'chipin') return [];
+  return [{ value: signed(m.gained), label: 'Gained', tone: m.gained >= 0 ? 'good' : 'bad' }];
 }
 
 export function RankedList({

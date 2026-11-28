@@ -1,4 +1,4 @@
-import { holeVsPar, type Round } from './types';
+import { byPlayed, holeVsPar, type Round } from './types';
 import { roundStats } from './stats';
 
 /**
@@ -18,7 +18,7 @@ export interface Run {
 const logged = (all: Round[]) =>
   all
     .filter((r) => r.finished && !r.practice && r.holes.some((h) => h.putts.length))
-    .sort((a, b) => a.date.localeCompare(b.date));
+    .sort(byPlayed);
 
 function runOf<T>(all: Round[], items: (r: Round) => T[], ok: (t: T) => boolean): Run {
   let n = 0;

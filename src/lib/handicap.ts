@@ -1,5 +1,5 @@
 import { teeOf } from './courses';
-import type { Round, SavedCourse } from './types';
+import { byPlayed, type Round, type SavedCourse } from './types';
 
 /**
  * An ordinary handicap index, the way the World Handicap System works it out, from rounds whose
@@ -70,7 +70,7 @@ export const expectedNine = (index: number) => index * 0.52 + 1.2;
  * 34 to a 42 and buried the 34. Before there is a handicap at all, a nine counts double.
  */
 export function differentials(rounds: Round[], courses: SavedCourse[]): Differential[] {
-  const real = rounds.filter((r) => r.finished && !r.practice).sort((a, b) => a.date.localeCompare(b.date));
+  const real = rounds.filter((r) => r.finished && !r.practice).sort(byPlayed);
   const out: Differential[] = [];
   for (const r of real) {
     const a = adjusted(r, courses);
