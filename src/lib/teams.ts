@@ -182,6 +182,7 @@ export async function loadPlayerRounds(userId: string): Promise<TeamRound[]> {
 export async function publishRounds(mine: Omit<TeamRound, 'user_id'>[]): Promise<void> {
   const session = currentSession();
   if (!session || !online() || !mine.length) return;
+  withdrawn = false;
   try {
     await table('team_rounds?on_conflict=user_id,round_id', {
       method: 'POST',
@@ -226,16 +227,53 @@ export async function publishStats(mine: Omit<PlayerStats, 'user_id'>): Promise<
   }
 }
 
-/** My practice, for the team feed. Fire and forget, like the rounds. */
+/**
+ * My practice, for the team feed. Fire and forget, like the rounds. The set times need columns a
+ * database without the time-practiced migration lacks; that database refuses the whole write, so
+ * it goes again without them rather than publishing nothing.
+ */
 export async function publishPractice(mine: Omit<TeamPracticeRow, 'user_id'>[]): Promise<void> {
   const session = currentSession();
   if (!session || !online() || !mine.length) return;
-  try {
-    await table('team_practice?on_conflict=user_id,set_id', {
+  const send = (rows: Omit<TeamPracticeRow, 'user_id'>[]) =>
+    table('team_practice?on_conflict=user_id,set_id', {
       method: 'POST',
       headers: { Prefer: 'resolution=merge-duplicates' },
-      body: JSON.stringify(mine.map((p) => ({ user_id: session.userId, ...p, updated_at: new Date().toISOString() }))),
+      body: JSON.stringify(rows.map((p) => ({ user_id: session.userId, ...p, updated_at: new Date().toISOString() }))),
     });
+  try {
+    const res = await send(mine);
+    if (res.status === 400) await send(mine.map(({ started_at: _s, ended_at: _e, ...rest }) => rest));
+  } catch {
+    // next open will try again
+  }
+}
+
+/**
+ * Share my rounds is off: every round comes down and the summary is blanked. The summary row is
+ * overwritten rather than deleted, since a player can always write their own row.
+ */
+let withdrawn = false;
+
+export async function withdrawRounds(): Promise<void> {
+  const session = currentSession();
+  if (!session || !online() || withdrawn) return;
+  try {
+    await table(`team_rounds?user_id=eq.${session.userId}`, { method: 'DELETE' });
+    await publishStats({
+      rounds: 0,
+      competitive_rounds: 0,
+      putts_pr: null,
+      three_pr: null,
+      sg_pr: null,
+      make6: null,
+      bleed_pr: null,
+      bounce_back: null,
+      scoring_pct: null,
+      last_round: null,
+      live: null,
+    });
+    withdrawn = true;
   } catch {
     // next open will try again
   }
@@ -247,7 +285,7 @@ export async function loadFeed(): Promise<{ rounds: TeamRound[]; practice: TeamP
   const [rounds, practice, reactions] = await Promise.all([
     rows<TeamRound>('team_rounds?select=*&order=played_on.desc&limit=60'),
     rows<TeamPracticeRow>(
-      'team_practice?select=user_id,set_id,played_on,title,kind,made,attempts&order=played_on.desc&limit=200',
+      'team_practice?select=*&order=played_on.desc&limit=200',
     ),
     rows<Reaction>('team_reactions?select=post,user_id'),
   ]);
@@ -416,7 +454,7 @@ export async function loadBoard(): Promise<{ rounds: TeamRound[]; practice: Team
   if (!currentSession() || !online()) return { rounds: [], practice: [] };
   const [rounds, practice] = await Promise.all([
     rows<TeamRound>('team_rounds?select=*&order=played_on.desc&limit=3000'),
-    rows<TeamPracticeRow>('team_practice?select=user_id,set_id,played_on,title,kind,made,attempts&limit=5000'),
+    rows<TeamPracticeRow>('team_practice?select=*&limit=5000'),
   ]);
   return { rounds, practice };
 }

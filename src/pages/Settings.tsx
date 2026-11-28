@@ -9,7 +9,7 @@ import { NameField } from '../components/NameField';
 import { OldRoundImport } from '../components/OldRoundImport';
 import { PracticeImport } from '../components/PracticeImport';
 import { Sheet } from '../components/Sheet';
-import { accountName, currentSession } from '../lib/cloud';
+import { accountName, currentSession, saveSharing, sharing, type Sharing } from '../lib/cloud';
 import { fmtDate, today } from '../lib/format';
 import { newId } from '../lib/storage';
 import { lastSyncedAt } from '../lib/sync';
@@ -262,6 +262,17 @@ export function Settings() {
   const [restoreNote, setRestoreNote] = useState('');
   const [pending, setPending] = useState<{ state: AppState; rounds: number; fresh: number; kept: number } | null>(null);
   const session = currentSession();
+  const [share, setShare] = useState<Sharing>(sharing);
+  const [shareErr, setShareErr] = useState('');
+  const flip = (next: Sharing) => {
+    const before = share;
+    setShare(next);
+    setShareErr('');
+    saveSharing(next).catch((e: unknown) => {
+      setShare(before);
+      setShareErr(e instanceof Error ? e.message : 'Could not save that.');
+    });
+  };
 
   const backUp = () => {
     const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
@@ -372,6 +383,48 @@ export function Settings() {
           }
         />
       </div>
+
+      {session && (
+        <>
+          <h2>What your team sees</h2>
+          <div className="list">
+            <Row
+              title="Share my rounds"
+              sub="Scores, putts and gained, for teammates and the coach. Off takes back what is already shared."
+              end={
+                <button
+                  type="button"
+                  role="switch"
+                  className="switch"
+                  aria-checked={share.rounds}
+                  aria-label="Share my rounds"
+                  onClick={() => flip({ rounds: !share.rounds, live: share.rounds ? false : share.live })}
+                />
+              }
+            />
+            <Row
+              title="Show me live"
+              sub={
+                share.rounds
+                  ? 'Your hole and putts on the team feed while you play.'
+                  : 'Needs Share my rounds on first.'
+              }
+              end={
+                <button
+                  type="button"
+                  role="switch"
+                  className="switch"
+                  aria-checked={share.live}
+                  aria-label="Show me live"
+                  disabled={!share.rounds}
+                  onClick={() => flip({ ...share, live: !share.live })}
+                />
+              }
+            />
+          </div>
+          {shareErr && <p className="small neg">{shareErr}</p>}
+        </>
+      )}
 
       <h2>This app</h2>
       <div className="list">

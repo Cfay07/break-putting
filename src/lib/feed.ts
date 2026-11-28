@@ -1,3 +1,4 @@
+import { timePracticed } from './board';
 import type { PlayerStats, TeamRound } from './teams';
 
 /** A practice set as a teammate sees it. */
@@ -11,6 +12,9 @@ export interface TeamPracticeRow {
   attempts: number;
   /** The session it was rolled in, so the coach can see who did the week's practice. */
   session?: string | null;
+  /** When the set started and was saved. Null on sets from before times were kept. */
+  started_at?: string | null;
+  ended_at?: string | null;
 }
 
 export interface Reaction {
@@ -29,6 +33,8 @@ export type Post =
       highlight: string | null;
       /** Rare enough to stand out: a long one holed, or a pile of one-putts. */
       hot: boolean;
+      /** The longest first putt holed, so the feed can mark the team's longest. */
+      longest: number | null;
       roundId: string;
     }
   | {
@@ -38,7 +44,11 @@ export type Post =
       date: string;
       headline: string;
       test: { made: number; attempts: number } | null;
+      /** Made against the same player's test before this one. */
+      testChange: number | null;
       sets: { title: string; made: number; attempts: number }[];
+      /** Timed sets only. Zero when none of the day's sets kept times. */
+      minutes: number;
     };
 
 export interface Live {
@@ -116,6 +126,10 @@ export function buildFeed(rounds: TeamRound[], practice: TeamPracticeRow[], name
       big: { putts: r.putts, three: r.three_putts, sg: r.sg },
       highlight: highlightOf(r),
       hot: isHot(r),
+      longest:
+        (r.detail ?? [])
+          .filter((h) => h.p === 1 && h.d !== null)
+          .reduce<number | null>((a, h) => (a === null || h.d! > a ? h.d! : a), null),
       roundId: r.round_id,
     }));
 
@@ -128,16 +142,24 @@ export function buildFeed(rounds: TeamRound[], practice: TeamPracticeRow[], name
     const [user, date] = k.split('|');
     const test = sets.find((s) => s.kind === 'test');
     const drills = sets.filter((s) => s.kind === 'set');
+    const before = practice
+      .filter((p) => p.user_id === user && p.kind === 'test' && p.played_on < date && p.attempts > 0)
+      .sort((a, b) => b.played_on.localeCompare(a.played_on))[0];
+    const { minutes } = timePracticed(sets);
     posts.push({
       kind: 'practice',
       key: `practice:${user}:${date}`,
       user,
       date,
-      headline: test
-        ? `${name(user)} took the weekly test`
-        : `${name(user)} practiced ${drills.length} ${drills.length === 1 ? 'drill' : 'drills'}`,
+      headline: minutes
+        ? `${name(user)} practiced ${minutes} ${minutes === 1 ? 'minute' : 'minutes'}`
+        : test
+          ? `${name(user)} took the weekly test`
+          : `${name(user)} practiced ${drills.length} ${drills.length === 1 ? 'drill' : 'drills'}`,
       test: test ? { made: test.made, attempts: test.attempts } : null,
+      testChange: test && before ? test.made - before.made : null,
       sets: drills.map((s) => ({ title: s.title, made: s.made, attempts: s.attempts })),
+      minutes,
     });
   }
   return posts.sort((a, b) => b.date.localeCompare(a.date) || (a.kind === 'round' ? -1 : 1));

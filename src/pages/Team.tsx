@@ -567,22 +567,22 @@ export function Team({ joinCode }: { joinCode?: string } = {}) {
 
   return (
     <div className="team-scope" style={{ '--team': accent } as React.CSSProperties}>
-      <div className="team-head">
+      <header className="tm-head">
         <Crest name={team.name} accent={accent} />
-        <div style={{ minWidth: 0, flex: 1 }}>
-          <button className="team-switch" onClick={() => setSheet('teams')}>
-            <h2>{team.name}</h2>
-          </button>
-          <p className="small muted" style={{ margin: 0 }}>
-            {team.theme?.label ? `${team.theme.label} · ` : ''}
-            {roster.length} {roster.length === 1 ? 'player' : 'players'}
-          </p>
-        </div>
-        <button className="icon-btn" onClick={() => setSheet('manage')} aria-label="Team options">
-          ⋯
+        <button className="tm-name" onClick={() => setSheet('teams')}>
+          <h1>{team.name}</h1>
+          <span>
+            {roster.length} {roster.length === 1 ? 'player' : 'players'} · join code {team.join_code}
+          </span>
         </button>
-      </div>
-      <div className="team-rule" />
+        <button className="pill-btn tm-more" onClick={() => setSheet('manage')} aria-label="Team options">
+          <svg width="16" height="4" viewBox="0 0 16 4" aria-hidden="true">
+            <circle cx="2" cy="2" r="1.7" fill="currentColor" />
+            <circle cx="8" cy="2" r="1.7" fill="currentColor" />
+            <circle cx="14" cy="2" r="1.7" fill="currentColor" />
+          </svg>
+        </button>
+      </header>
 
       {err && (
         <p className="small" style={{ color: 'var(--red)' }}>
@@ -590,12 +590,12 @@ export function Team({ joinCode }: { joinCode?: string } = {}) {
         </p>
       )}
 
-      <div className="seg seg-quiet team-tabs" role="group" aria-label="Team view">
+      <div className="tm-tabs" role="group" aria-label="Team view">
         <button aria-pressed={tab === 'feed'} onClick={() => setTab('feed')}>
           Feed
         </button>
         <button aria-pressed={tab === 'board'} onClick={() => setTab('board')}>
-          Leaderboard
+          Board
         </button>
         {coaching && (
           <button aria-pressed={tab === 'coach'} onClick={() => setTab('coach')}>
@@ -625,7 +625,7 @@ export function Team({ joinCode }: { joinCode?: string } = {}) {
       {tab === 'feed' && (
         <TeamFeed
           key={team.id}
-          members={teamMembers.map((m) => ({ id: m.user_id, name: m.display_name ?? 'A teammate' }))}
+          members={teamMembers.map((m) => ({ id: m.user_id, name: m.display_name ?? 'A teammate', coach: m.role === 'coach' }))}
           stats={view.stats}
           me={session.userId}
         />

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BOARDS, board, seasonStart, windowRange } from './board';
+import { BOARDS, board, bounceBack, fmtMinutes, seasonStart, timePracticed, windowRange } from './board';
 import type { TeamRound } from './teams';
 
 const now = Date.parse('2026-11-16T18:00:00Z');
@@ -32,20 +32,41 @@ describe('windows', () => {
   });
 });
 
+const holes = (pairs: [number, number, number?][]) => pairs.map(([d, p, v], i) => ({ h: i + 1, p, d, v: v ?? 0 }));
+/** n six-footers, made of them holed. */
+const sixes = (made: number, n: number) =>
+  holes(Array.from({ length: n }, (_, i) => [6, i < made ? 1 : 2] as [number, number]));
+
 describe('board', () => {
-  it('ranks by the window and leaves out rounds outside it', () => {
-    const rows = board(def('sg'), ['a', 'b'], [round('a', '2026-11-12', 1), round('b', '2026-11-12', 2), round('a', '2026-10-01', 9)], [], 'week', false, now);
-    expect(rows.map((r) => [r.user, r.place])).toEqual([
-      ['b', 1],
-      ['a', 2],
+  it('ranks six-footers by the window and leaves out rounds outside it', () => {
+    const rows = board(
+      def('six'),
+      ['a', 'b'],
+      [
+        round('a', '2026-11-12', 0, { detail: sixes(4, 8) }),
+        round('b', '2026-11-12', 0, { detail: sixes(6, 8) }),
+        round('a', '2026-10-01', 0, { detail: sixes(8, 8) }),
+      ],
+      [],
+      'week',
+      false,
+      now,
+    );
+    expect(rows.map((r) => [r.user, r.place, r.value?.n])).toEqual([
+      ['b', 1, '6 of 8'],
+      ['a', 2, '4 of 8'],
     ]);
   });
 
-  it('puts the lowest first when lower is better, and shares a place on a tie', () => {
+  it('shares a place on a tie', () => {
     const rows = board(
-      def('putts'),
+      def('six'),
       ['a', 'b', 'c'],
-      [round('a', '2026-11-12', 0, { putts: 30 }), round('b', '2026-11-12', 0, { putts: 30 }), round('c', '2026-11-12', 0, { putts: 33 })],
+      [
+        round('a', '2026-11-12', 0, { detail: sixes(5, 8) }),
+        round('b', '2026-11-12', 0, { detail: sixes(5, 8) }),
+        round('c', '2026-11-12', 0, { detail: sixes(2, 8) }),
+      ],
       [],
       'week',
       false,
@@ -56,34 +77,84 @@ describe('board', () => {
 
   it('counts places moved since the window before', () => {
     const rounds = [
-      round('a', '2026-11-05', 3),
-      round('b', '2026-11-05', 1),
-      round('a', '2026-11-12', 0),
-      round('b', '2026-11-12', 2),
+      round('a', '2026-11-05', 0, { detail: sixes(8, 8) }),
+      round('b', '2026-11-05', 0, { detail: sixes(2, 8) }),
+      round('a', '2026-11-12', 0, { detail: sixes(2, 8) }),
+      round('b', '2026-11-12', 0, { detail: sixes(8, 8) }),
     ];
-    const rows = board(def('sg'), ['a', 'b'], rounds, [], 'week', false, now);
+    const rows = board(def('six'), ['a', 'b'], rounds, [], 'week', false, now);
     expect(rows.find((r) => r.user === 'b')!.moved).toBe(1);
     expect(rows.find((r) => r.user === 'a')!.moved).toBe(-1);
   });
 
-  it('keeps a player with too little at the bottom, unranked', () => {
-    const rows = board(def('sg'), ['a', 'b'], [round('a', '2026-11-12', 1), round('b', '2026-11-12', 5, { holes_played: 6 })], [], 'week', false, now);
+  it('keeps a player with too few putts at the bottom, unranked', () => {
+    const rows = board(
+      def('six'),
+      ['a', 'b'],
+      [round('a', '2026-11-12', 0, { detail: sixes(4, 8) }), round('b', '2026-11-12', 0, { detail: sixes(3, 3) })],
+      [],
+      'week',
+      false,
+      now,
+    );
     expect(rows[1]).toMatchObject({ user: 'b', place: null, value: null });
   });
 
-  it('can rank tournament rounds only', () => {
-    const rounds = [round('a', '2026-11-12', 1, { competitive: true }), round('b', '2026-11-12', 4)];
-    const rows = board(def('sg'), ['a', 'b'], rounds, [], 'week', true, now);
-    expect(rows[0].user).toBe('a');
-    expect(rows[1].place).toBeNull();
+  it('never ranks on putts per round', () => {
+    expect(BOARDS.map((b) => b.key)).not.toContain('putts');
   });
 
-  it('ranks practice volume and the best weekly test', () => {
+  it('counts bounce-back only on the hole after a mistake', () => {
+    // Hole 1 three-putt, hole 2 par: good. Hole 3 missed a 4-footer, hole 4 bogey: not.
+    const detail = holes([
+      [30, 3, 1],
+      [12, 2, 0],
+      [4, 2, 1],
+      [20, 2, 1],
+    ]);
+    expect(bounceBack([round('a', '2026-11-12', 0, { detail })])).toEqual({ n: 2, good: 1 });
+  });
+
+  it('ranks the best weekly test', () => {
     const practice = [
       { user_id: 'a', set_id: '1', played_on: '2026-11-12', title: 'Gate', kind: 'set' as const, made: 5, attempts: 20 },
       { user_id: 'b', set_id: '2', played_on: '2026-11-12', title: 'Test', kind: 'test' as const, made: 13, attempts: 18 },
     ];
-    expect(board(def('work'), ['a', 'b'], [], practice, 'week', false, now)[0]).toMatchObject({ user: 'a', value: { v: 20 } });
     expect(board(def('test'), ['a', 'b'], [], practice, 'week', false, now)[0]).toMatchObject({ user: 'b', value: { v: 13 } });
+  });
+});
+
+describe('time practiced', () => {
+  const set = (start: string, end: string, attempts = 20) => ({
+    user_id: 'a',
+    set_id: start,
+    played_on: '2026-11-12',
+    title: 'Gate',
+    kind: 'set' as const,
+    made: 10,
+    attempts,
+    started_at: `2026-11-12T${start}:00Z`,
+    ended_at: `2026-11-12T${end}:00Z`,
+  });
+
+  it('joins sets inside ten minutes into one sitting and cuts longer gaps', () => {
+    // 10:00-10:15, 10:20-10:30 is one sitting of 30 minutes. 12:00-12:10 is a second sitting.
+    expect(timePracticed([set('10:00', '10:15'), set('10:20', '10:30'), set('12:00', '12:10')])).toEqual({
+      minutes: 40,
+      sittings: 2,
+    });
+  });
+
+  it('caps a set left open with nothing logged', () => {
+    expect(timePracticed([set('10:00', '13:00', 5)]).minutes).toBe(10);
+  });
+
+  it('counts no minutes for sets saved before times were kept', () => {
+    expect(timePracticed([{ ...set('10:00', '10:15'), started_at: null, ended_at: null }]).minutes).toBe(0);
+  });
+
+  it('prints hours and minutes', () => {
+    expect(fmtMinutes(48)).toBe('48m');
+    expect(fmtMinutes(312)).toBe('5h 12m');
   });
 });

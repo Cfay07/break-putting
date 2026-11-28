@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { playerWeeks, teamLeak } from '../lib/coach';
 import { fmtDate, signed } from '../lib/format';
+import { isLive } from '../lib/feed';
 import { FOCUS, findFocus } from '../lib/starters';
 import { lastLoaded, remember } from '../lib/lastLoaded';
 import { loadCoach, setFocus, type Focus, type PlayerStats, type TeamRound } from '../lib/teams';
@@ -49,9 +50,6 @@ export function CoachView({
   const name = (id: string) => players.find((p) => p.id === id)?.name ?? 'A player';
   const focus = findFocus(data.focus?.session);
   const suggested = leak ? FOCUS.find((f) => f.band === leak.worst.key)! : null;
-  const practiced = weeks.filter((w) => w.sets > 0).length;
-  const putts = weeks.reduce((a, w) => a + w.putts, 0);
-  const roundsThisWeek = weeks.reduce((a, w) => a + w.rounds, 0);
   const did = weeks.filter((w) => w.didFocus);
   const leakRounds = data.rounds.filter((r) => ids.includes(r.user_id) && r.played_on);
   const span = leakRounds.length
@@ -72,86 +70,90 @@ export function CoachView({
     }
   };
 
+  const live = (id: string) => {
+    const st = stats.find((x) => x.user_id === id);
+    return isLive(st?.live, st?.updated_at);
+  };
+  const maxLoss = leak ? Math.max(...leak.bands.map((b) => Math.abs(b.per18)), 0.01) : 1;
+
   return (
-    <section className="coach">
-      <div className="field-label">Where the team loses strokes</div>
+    <section className="tm-coach">
+      <p className="tm-label">Where the team loses strokes</p>
       {leak ? (
-        <div className="coach-leak">
-          <p className="coach-leak-head">
-            {leak.worst.label}. {Math.abs(leak.worst.per18).toFixed(1)} strokes a round against tour averages.
+        <>
+          <h2 className="tm-coach-leak">{leak.worst.label.replace('ft', 'feet')}</h2>
+          <p className="tm-coach-sub">
+            {Math.abs(leak.worst.per18).toFixed(1)} strokes a round against tour averages.
+            {leak.players > 1 && ` ${leak.sharing} of ${leak.players} players have it as their biggest leak.`}
           </p>
-          <p className="coach-leak-sub">
-            From {leak.rounds} rounds, {span}.{' '}
-            {leak.players > 1 && `${leak.sharing} of ${leak.players} players have it as their biggest leak.`}
-          </p>
-          <div className="coach-bands">
-            {leak.bands.map((b) => (
-              <div key={b.key} className={b.key === leak.worst.key ? 'coach-band worst' : 'coach-band'}>
-                <span>{b.label}</span>
-                <span className="num">{signed(b.per18, 1)}</span>
-              </div>
-            ))}
+          <div className="tm-bands">
+            {leak.bands.map((b) => {
+              const worst = b.key === leak.worst.key;
+              return (
+                <div key={b.key} className={worst ? 'tm-band worst' : 'tm-band'}>
+                  <span>{b.label}</span>
+                  <i>
+                    <em style={{ width: `${(Math.max(0, -b.per18) / maxLoss) * 100}%` }} />
+                  </i>
+                  <b className={b.per18 <= -0.05 && worst ? 'num neg' : b.per18 >= 0.05 ? 'num pos' : 'num'}>
+                    {signed(b.per18, 1)}
+                  </b>
+                </div>
+              );
+            })}
+            <p className="tm-bands-note">
+              Strokes per 18 holes by where the first putt started. {leak.rounds} rounds{span ? `, ${span}` : ''}.
+            </p>
           </div>
-          <p className="small muted" style={{ margin: '8px 0 0' }}>
-            Strokes per 18 holes, by where the first putt started. A three-putt from 40 feet counts at 40 feet.
-          </p>
-        </div>
+        </>
       ) : (
         <p className="small muted">
-          Shows once the team has logged two rounds with putt lengths. Every round a player logs counts.
+          Shows once the team has shared two rounds with putt lengths. Every round a player shares counts.
         </p>
       )}
 
-      <div className="field-label">This week's practice</div>
-      <div className="coach-focus">
+      <p className="tm-label tm-gap">This week&apos;s practice</p>
+      <div className={focus ? 'tm-focus set' : 'tm-focus'}>
         {focus ? (
           <>
-            <p className="coach-focus-name">{focus.name}</p>
-            <p className="small muted" style={{ margin: '2px 0 0' }}>
-              Set {fmtDate(data.focus!.set_at.slice(0, 10))}. It sits at the top of every player's Practice.
+            <div className="tm-focus-top">
+              <strong>{focus.name}</strong>
+              <time>Set {fmtDate(data.focus!.set_at.slice(0, 10))}</time>
+            </div>
+            <p className="tm-focus-sub">
+              15 minutes, three drills, fitted to each player&apos;s room. It sits at the top of everyone&apos;s Practice.
             </p>
-            <p className="coach-focus-did">
-              {did.length
-                ? `Done by ${did.map((w) => name(w.user)).join(', ')}. ${did.length} of ${players.length}.`
-                : `Nobody has run it yet. 0 of ${players.length}.`}
+            <div className="tm-focus-bar">
+              <i>
+                <em style={{ width: `${players.length ? (did.length / players.length) * 100 : 0}%` }} />
+              </i>
+              <b className="num">
+                {did.length} of {players.length} done
+              </b>
+            </div>
+            <p className="tm-focus-who">
+              {did.length ? did.map((w) => name(w.user)).join(', ') : 'Nobody has run it yet.'}
             </p>
           </>
         ) : (
-          <p className="small muted" style={{ margin: 0 }}>
+          <p className="tm-focus-sub" style={{ marginTop: 0 }}>
             Nothing set. Pick one and every player sees it first thing on Practice.
           </p>
         )}
         {suggested && focus?.id !== suggested.id && (
           <button className="btn btn-primary btn-wide" disabled={busy} onClick={() => void pick(suggested.id)}>
-            Make it this week's practice
+            Make it this week&apos;s practice
           </button>
         )}
-        <button className="btn btn-wide" style={{ marginTop: 8 }} onClick={() => setPicking(true)}>
+        <button className="tm-focus-change" onClick={() => setPicking(true)}>
           {focus ? 'Change it' : 'Pick a session'}
         </button>
       </div>
 
-      <div className="field-label">Last 7 days</div>
-      <div className="coach-week">
-        <span>
-          <b className="num">
-            {practiced} of {players.length}
-          </b>
-          practiced
-        </span>
-        <span>
-          <b className="num">{putts}</b>practice putts
-        </span>
-        <span>
-          <b className="num">{roundsThisWeek}</b>
-          {roundsThisWeek === 1 ? 'round' : 'rounds'}
-        </span>
-      </div>
-
-      <div className="field-label">Players</div>
-      <div className="coach-table">
-        <div className="coach-row coach-row-head">
-          <span>Last 7 days</span>
+      <p className="tm-label tm-gap ruled">Players · last 7 days</p>
+      <div className="tm-ptable">
+        <div className="tm-prow head">
+          <span />
           <span>Rounds</span>
           <span>Putts</span>
           <span>Test</span>
@@ -159,31 +161,43 @@ export function CoachView({
         </div>
         {weeks
           .slice()
-          .sort((a, b) => b.putts - a.putts || b.rounds - a.rounds || name(a.user).localeCompare(name(b.user)))
-          .map((w) => (
-            <div key={w.user} className="coach-row">
-              <span className="coach-name">
-                {name(w.user)}
-                {w.quiet === null ? (
-                  <small>Nothing logged yet</small>
-                ) : w.quiet >= QUIET_DAYS ? (
-                  <small className="quiet">Quiet {w.quiet} days</small>
-                ) : null}
-              </span>
-              <span className="num">{w.rounds || '·'}</span>
-              <span className="num">{w.putts || '·'}</span>
-              <span className="num">{w.test ? `${w.test.made}/${w.test.attempts}` : '·'}</span>
-              <span
-                className={w.trend === null || Math.abs(w.trend) < 0.05 ? 'num' : w.trend > 0 ? 'num pos' : 'num neg'}
-              >
-                {w.trend === null ? '·' : signed(w.trend, 1)}
-              </span>
-            </div>
-          ))}
+          .sort((a, b) => {
+            const qa = a.quiet === null || a.quiet >= QUIET_DAYS ? 1 : 0;
+            const qb = b.quiet === null || b.quiet >= QUIET_DAYS ? 1 : 0;
+            return qa - qb || b.putts - a.putts || b.rounds - a.rounds || name(a.user).localeCompare(name(b.user));
+          })
+          .map((w) => {
+            const quiet = w.quiet === null || w.quiet >= QUIET_DAYS;
+            return (
+              <div key={w.user} className={quiet ? 'tm-prow quiet' : 'tm-prow'}>
+                <span className="tm-pname">
+                  <strong>
+                    {name(w.user)}
+                    {live(w.user) && (
+                      <small className="tm-oncourse">
+                        <i className="tm-live-dot" /> on the course
+                      </small>
+                    )}
+                  </strong>
+                  {w.quiet === null ? <small>Nothing logged yet</small> : quiet ? <small>Quiet {w.quiet} days</small> : null}
+                </span>
+                <span className="num">{w.rounds || '·'}</span>
+                <span className="num">{w.putts || '·'}</span>
+                <span className="num">{w.test ? `${w.test.made}/${w.test.attempts}` : '·'}</span>
+                <span
+                  className={
+                    w.trend === null || Math.abs(w.trend) < 0.05 ? 'num' : w.trend > 0 ? 'num pos' : 'num neg'
+                  }
+                >
+                  {w.trend === null ? '·' : signed(w.trend, 1)}
+                </span>
+              </div>
+            );
+          })}
       </div>
-      <p className="small muted" style={{ marginTop: 8 }}>
-        Test is the newest weekly test. Trend is strokes gained per round over the last 30 days against that player's
-        season. Nobody logs anything for this screen. It is built from what players log.
+      <p className="tm-foot">
+        Test is each player&apos;s newest weekly test. Trend is strokes gained per round, last 30 days against their
+        season. Nothing here is logged by the coach.
       </p>
 
       {picking && (

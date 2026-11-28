@@ -42,10 +42,11 @@ import {
   publishStats,
   unpublishPractice,
   unpublishRounds,
+  withdrawRounds,
 } from './lib/teams';
 import { resolveDrill } from './lib/drills';
 import { TEST_ID } from './lib/weeklyTest';
-import { accountName, currentSession, online } from './lib/cloud';
+import { accountName, currentSession, online, sharing } from './lib/cloud';
 import { syncQuietly } from './lib/sync';
 import { summarise } from './lib/teamSummary';
 import { findRound, liveRound, useApp } from './lib/store';
@@ -81,6 +82,8 @@ function practiceForTeam(state: AppState) {
       session: s.session ?? null,
       made: s.made,
       attempts: s.attempts,
+      started_at: s.startedAt ?? null,
+      ended_at: s.endedAt ?? null,
     }));
 }
 
@@ -101,6 +104,12 @@ export default function App() {
   // Tapping the tab you are already on starts it over: the page rebuilds at the top with its
   // filters and sheets cleared. Switching tabs never rebuilds the page you are leaving.
   const [tabTap, setTabTap] = useState(0);
+  const [shareTick, setShareTick] = useState(0);
+  useEffect(() => {
+    const bump = () => setShareTick((n) => n + 1);
+    window.addEventListener('break:sharing', bump);
+    return () => window.removeEventListener('break:sharing', bump);
+  }, []);
   useEffect(() => {
     const sync = () => setOnTeam(onTeamCached());
     window.addEventListener('break:team', sync);
@@ -216,7 +225,15 @@ export default function App() {
     // while they play it, not only once they have finished one.
     if (!state.rounds.length) return;
     const id = setTimeout(() => {
-      void publishStats(summarise(state));
+      const share = sharing();
+      // Rounds are private until the player turns on Share my rounds. Off takes back anything
+      // already up, so switching it off is a real undo and not just a pause.
+      if (!share.rounds) {
+        void withdrawRounds();
+        return;
+      }
+      const mine = summarise(state);
+      void publishStats(share.live ? mine : { ...mine, live: null });
       // Bounded on purpose. Anything older than the last fifty deletions went up long ago, and
       // an unbounded list would eventually outgrow the request line.
       void unpublishRounds(
@@ -254,7 +271,7 @@ export default function App() {
       );
     }, 1200);
     return () => clearTimeout(id);
-  }, [state]);
+  }, [state, shareTick]);
 
   // A shared round is for someone with no account, so it gets the wordmark and nothing else:
   // no tab bar, since there is nowhere for a visitor to go.
@@ -366,7 +383,9 @@ export default function App() {
                 ? ''
                 : route.startsWith('/practice')
                 ? 'Practice'
-                : route.startsWith('/team') || joinMatch
+                : route === '/team'
+                  ? ''
+                  : route.startsWith('/team') || joinMatch
                   ? 'Team'
                   : route === '/settings' || route === '/privacy' || route === '/terms'
                     ? 'Settings'

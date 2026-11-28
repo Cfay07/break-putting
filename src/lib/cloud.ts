@@ -25,6 +25,13 @@ export interface Session {
   userId: string;
   /** What teams show you as. Stored on the auth user so it follows the account, not the phone. */
   name?: string;
+  /** What teammates can see. Off until the player turns it on, and stored on the account like the name. */
+  share?: Sharing;
+}
+
+export interface Sharing {
+  rounds: boolean;
+  live: boolean;
 }
 
 export function currentSession(): Session | null {
@@ -49,7 +56,7 @@ interface TokenResponse {
   access_token?: string;
   refresh_token?: string;
   expires_in?: number;
-  user?: { id: string; email: string; user_metadata?: { name?: string } };
+  user?: { id: string; email: string; user_metadata?: { name?: string; share_rounds?: boolean; show_live?: boolean } };
   error_description?: string;
   msg?: string;
   message?: string;
@@ -66,6 +73,10 @@ function sessionFrom(data: TokenResponse): Session {
     email: data.user.email,
     userId: data.user.id,
     name: data.user.user_metadata?.name || undefined,
+    share: {
+      rounds: data.user.user_metadata?.share_rounds === true,
+      live: data.user.user_metadata?.show_live === true,
+    },
   };
 }
 
@@ -110,6 +121,30 @@ export async function saveAccountName(name: string): Promise<void> {
     throw new Error(data?.msg || data?.message || `Could not save your name (${res.status}).`);
   }
   keepSession({ ...session, name: name.trim() });
+}
+
+export function sharing(): Sharing {
+  return currentSession()?.share ?? { rounds: false, live: false };
+}
+
+export async function saveSharing(next: Sharing): Promise<void> {
+  let session = currentSession();
+  if (!session) throw new Error('Not signed in.');
+  if (session.expiresAt < Date.now() + 60_000 && session.refreshToken) {
+    session = await refresh(session);
+  }
+  const res = await fetch(`${URL}/auth/v1/user`, {
+    method: 'PUT',
+    headers: {
+      apikey: ANON,
+      Authorization: `Bearer ${session.accessToken}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ data: { share_rounds: next.rounds, show_live: next.live } }),
+  });
+  if (!res.ok) throw new Error(`Could not save that (${res.status}).`);
+  keepSession({ ...session, share: next });
+  window.dispatchEvent(new Event('break:sharing'));
 }
 
 async function auth(path: string, body: unknown): Promise<TokenResponse> {
