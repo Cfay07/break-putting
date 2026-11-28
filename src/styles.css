@@ -3945,3 +3945,77 @@ button.tile:active { filter: brightness(0.97); }
 .tm-oncourse { display: inline-flex; align-items: center; gap: 4px; }
 .tm-prow.quiet { color: var(--ink-2); }
 .tm-prow.quiet strong { color: var(--ink-2); }
+
+/* History, rebuilt to the Paper mock: records grouped like the Stats topics, 18 and 9 side by side. */
+.hist-sub { margin: -6px 0 12px; font-size: 13px; font-weight: 500; color: var(--ink-2); }
+.hist-jump { display: flex; gap: 6px; margin: 0 -16px 14px; padding: 0 16px 2px; overflow-x: auto; scrollbar-width: none; }
+.hist-jump::-webkit-scrollbar { display: none; }
+.hist-jump > button { flex: 0 0 auto; height: 32px; padding: 0 12px; border: 1.5px solid rgba(20, 57, 43, 0.2); border-radius: 999px; background: none; font-family: var(--label); font-size: 13px; font-weight: 600; color: var(--ink); cursor: pointer; }
+.hist-jump > button[aria-pressed='true'] { border-color: var(--ink); background: var(--ink); color: var(--paper); }
+.hist-longest { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; width: 100%; padding: 14px 16px; border: 1.5px solid var(--accent); border-radius: 16px; background: var(--card); color: var(--ink); text-align: left; cursor: pointer; }
+.hist-longest > span:first-child { display: flex; flex-direction: column; }
+.hist-longest small { font-family: var(--label); font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
+.hist-longest b { white-space: nowrap; font-family: var(--display); font-size: 64px; font-weight: 900; line-height: 58px; text-transform: uppercase; }
+.hist-longest-where { font-size: 13px; font-weight: 500; line-height: 17px; color: var(--ink-2); text-align: right; }
+.hist-sec { margin-top: 28px; scroll-margin-top: 72px; }
+.hist-head { display: flex; align-items: flex-end; gap: 8px; padding-bottom: 8px; border-bottom: 1.5px solid var(--ink); }
+.hist-head > span { flex: 1; font-family: var(--label); font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink); }
+.hist-head > small { font-family: var(--label); font-size: 11px; font-weight: 600; color: var(--ink-2); }
+.hist-head > small.hist-col { flex: 0 0 96px; font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; text-align: right; }
+.hist-hero { display: flex; flex-direction: column; gap: 8px; margin: 12px 0 4px; padding: 16px; border: 1.5px solid var(--ink); border-radius: 16px; background: var(--card); }
+.hist-hero-top { display: flex; justify-content: space-between; align-items: center; }
+.hist-hero-top small { font-family: var(--label); font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
+.hist-going { display: inline-flex; align-items: center; gap: 5px; padding: 3px 8px; border-radius: 999px; background: #dcebe1; font-family: var(--label); font-size: 11px; font-weight: 700; text-transform: uppercase; color: var(--good); }
+.hist-going::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--good); }
+.hist-hero-main { display: flex; align-items: baseline; justify-content: space-between; }
+.hist-hero-main b { font-family: var(--display); font-size: 64px; font-weight: 900; line-height: 58px; }
+.hist-hero-main span { font-size: 13px; font-weight: 500; line-height: 16px; color: var(--ink-2); text-align: right; }
+.hist-run { display: flex; flex-direction: column; gap: 8px; width: 100%; padding: 12px 0; border: 0; border-bottom: 1px solid rgba(20, 57, 43, 0.12); background: none; color: var(--ink); text-align: left; cursor: pointer; }
+.hist-run-top { display: flex; align-items: baseline; gap: 10px; }
+.hist-run-name { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.hist-run-name strong { font-size: 15px; font-weight: 600; line-height: 19px; }
+.hist-run-name small { font-size: 12px; font-weight: 500; color: var(--ink-2); }
+.hist-run-name small.rec { color: var(--ink); }
+.hist-run-top b { font-family: var(--display); font-size: 28px; font-weight: 800; line-height: 28px; }
+.hist-run-top i { flex: 0 0 46px; font-style: normal; font-family: var(--label); font-size: 11px; font-weight: 600; text-transform: uppercase; color: var(--ink-2); }
+.hist-bar { display: block; height: 4px; border-radius: 2px; background: rgba(20, 57, 43, 0.1); }
+.hist-bar em { display: block; height: 100%; border-radius: 2px; background: var(--ink); }
+.hist-bar.rec em { background: var(--accent); }
+.hist-empty { margin: 12px 0 0; font-size: 13px; color: var(--ink-2); }
+.hist-pair { display: flex; align-items: center; gap: 8px; min-height: 60px; padding: 8px 0; border-bottom: 1px solid rgba(20, 57, 43, 0.12); }
+.hist-pair-k { flex: 1; min-width: 0; font-size: 14px; font-weight: 600; line-height: 18px; color: var(--ink); }
+.hist-cell { flex: 0 0 96px; display: flex; flex-direction: column; align-items: flex-end; gap: 1px; padding: 0; border: 0; background: none; color: var(--ink); text-align: right; cursor: pointer; }
+.hist-cell b { font-family: var(--display); font-size: 24px; font-weight: 800; line-height: 26px; text-transform: uppercase; }
+.hist-cell small { font-size: 11px; font-weight: 500; line-height: 13px; color: var(--ink-2); }
+.hist-sg { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 60px; margin-top: 8px; padding: 8px 12px; border: 1px solid rgba(20, 57, 43, 0.12); border-radius: 12px; background: var(--card); color: var(--ink); text-align: left; cursor: pointer; }
+.hist-sg > span { flex: 1; display: flex; flex-direction: column; gap: 1px; }
+.hist-sg strong { font-size: 14px; font-weight: 600; }
+.hist-sg small { font-size: 11px; font-weight: 500; line-height: 13px; color: var(--ink-2); }
+.hist-sg b { font-family: var(--display); font-size: 30px; font-weight: 800; }
+.hist-sg b.pos { color: var(--good); }
+.hist-sg b.neg { color: var(--red); }
+.hist-row { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 56px; padding: 8px 0; border: 0; border-bottom: 1px solid rgba(20, 57, 43, 0.12); background: none; color: var(--ink); text-align: left; cursor: pointer; }
+.hist-row-name { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.hist-row-name strong { font-size: 15px; font-weight: 600; line-height: 19px; }
+.hist-row-name small { font-size: 11px; font-weight: 500; color: var(--ink-2); }
+.hist-row-v { display: flex; flex-direction: column; align-items: flex-end; max-width: 46%; }
+.hist-row-v b { font-family: var(--display); font-size: 24px; font-weight: 800; line-height: 26px; text-transform: uppercase; }
+.hist-row-v small { font-family: var(--label); font-size: 10px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--ink-2); text-align: right; }
+.hist-recent { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 8px 0; border: 0; border-bottom: 1px solid rgba(20, 57, 43, 0.12); background: none; color: var(--ink); text-align: left; cursor: pointer; }
+.hist-badge { flex: 0 0 34px; height: 26px; display: inline-flex; align-items: center; justify-content: center; border: 1.5px solid var(--ink); border-radius: 6px; font-family: var(--display); font-size: 14px; font-weight: 800; }
+.hist-badge.gold { border-color: var(--accent); }
+.hist-recent-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.hist-recent-main strong { font-size: 14px; font-weight: 600; line-height: 18px; }
+.hist-recent-main small { font-size: 11px; font-weight: 500; color: var(--ink-2); }
+.hist-recent > svg { flex: 0 0 auto; color: var(--ink); }
+.hist-mhead, .hist-month { display: grid; grid-template-columns: 1fr 54px 54px 70px; align-items: center; gap: 6px; }
+.hist-mhead { padding-bottom: 8px; border-bottom: 1.5px solid var(--ink); font-family: var(--label); font-size: 10px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-2); }
+.hist-mhead > span:first-child { font-size: 11px; font-weight: 700; color: var(--ink); }
+.hist-mhead > span:not(:first-child), .hist-month > span:not(:first-child) { text-align: right; }
+.hist-month { min-height: 54px; padding: 8px 0; border-bottom: 1px solid rgba(20, 57, 43, 0.12); font-family: var(--display); font-size: 18px; font-weight: 800; color: var(--ink); }
+.hist-month .pos { color: var(--good); }
+.hist-month .neg { color: var(--red); }
+.hist-month-name { display: flex; flex-direction: column; }
+.hist-month-name strong { font-size: 20px; font-weight: 800; text-transform: uppercase; }
+.hist-month-name small { font-family: var(--body); font-size: 11px; font-weight: 500; color: var(--ink-2); }
+.hist-note { margin: 10px 0 0; font-size: 12px; font-weight: 500; line-height: 17px; color: var(--ink-2); }
