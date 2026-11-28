@@ -10,9 +10,6 @@ import { RecordMark } from './RecordMark';
 import { fmtIndex, indexAt, indexMove } from '../lib/handicap';
 import { useCourseRatings } from '../lib/useCourseRatings';
 
-/** Four lines at most, the same cut as the Reveal, so the round page never turns into a list. */
-const ROWS = 4;
-
 /** "3 birdies" gives 3 for the birdie circle; anything else draws its own mark. */
 const leadingNumber = (v: string) => {
   const m = v.match(/^(\d+)\b/);
@@ -90,7 +87,7 @@ export function RoundStory({
         )}
       </div>
 
-      {heads.slice(0, ROWS).map((l) => (
+      {heads.map((l) => (
         <button key={l.key} className="story-row" onClick={() => setOpen(l.key)}>
           <span className="story-mark">
             <RecordMark metric={l.key} n={leadingNumber(l.value)} />
@@ -104,7 +101,7 @@ export function RoundStory({
           </em>
         </button>
       ))}
-      {runs.slice(0, Math.max(0, ROWS - Math.min(heads.length, ROWS))).map((r) => (
+      {runs.map((r) => (
         <div key={r.key} className="story-row">
           <span className="story-mark">
             <RecordMark metric={r.key} />
