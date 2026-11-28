@@ -73,7 +73,6 @@ export function Track() {
   const [choice, setChoice] = useState<CourseChoice>({ name: '' });
   const [score, setScore] = useState('');
   const [moreFor, setMoreFor] = useState<string | null>(null);
-  const [detailFor, setDetailFor] = useState<string | null>(null);
   const [allOpen, setAllOpen] = useState(false);
 
   if (!round) {
@@ -411,33 +410,6 @@ export function Track() {
             </button>
           </div>
         </>
-      ) : detailFor === puttKey ? (
-        <>
-          <div className="trk-tag-head">
-            <button type="button" className="pill-btn icon" aria-label="Back to the miss" onClick={() => setDetailFor(null)}>
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <path d="M15 5l-7 7 7 7" />
-              </svg>
-            </button>
-            <span className="trk-putt-tag">Putt {puttNo}</span>
-            <b className="num">{draft.d} ft</b>
-            <span className={draft.made ? 'trk-result made' : 'trk-result'}>{draft.made ? 'Holed' : 'Missed'}</span>
-          </div>
-          {hasSide && (
-            <>
-              <div className="field-label">The read</div>
-              <ReadBreak
-                dirs={dirs}
-                readAs={draft.readAs}
-                brokeAs={draft.brokeAs}
-                wrongWay={!!draft.wrongWay}
-                onPick={(readAs, brokeAs, wrongWay) => setDraft({ readAs, brokeAs, wrongWay: wrongWay || undefined })}
-              />
-            </>
-          )}
-          <StrokeTags putt={draft} onPatch={setDraft} />
-          {saveBar}
-        </>
       ) : (
         <>
           <div className="trk-tag-head">
@@ -542,12 +514,21 @@ export function Track() {
                   </div>
                 </>
               )}
-              <button type="button" className="trk-more" onClick={() => setDetailFor(puttKey)}>
-                <span>
-                  The read and the stroke <small>optional</small>
-                </span>
-                <span aria-hidden="true">›</span>
-              </button>
+              {/* Same screen, no second step: the stroke gets tagged on nearly every putt, and a page
+              change per putt is what made logging slower than before the redesign. */}
+              {hasSide && (
+                <>
+                  <div className="field-label">The read</div>
+                  <ReadBreak
+                    dirs={dirs}
+                    readAs={draft.readAs}
+                    brokeAs={draft.brokeAs}
+                    wrongWay={!!draft.wrongWay}
+                    onPick={(readAs, brokeAs, wrongWay) => setDraft({ readAs, brokeAs, wrongWay: wrongWay || undefined })}
+                  />
+                </>
+              )}
+              <StrokeTags putt={draft} onPatch={setDraft} />
             </>
           )}
           {saveBar}
