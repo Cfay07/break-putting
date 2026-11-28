@@ -1,7 +1,7 @@
 import { BUILT_IN_COURSES } from '../lib/builtInCourses';
 import { canPromptInstall, isIOS, onHomeScreen, promptInstall, refreshApp } from '../lib/install';
 import { dedupeCourses } from '../lib/courses';
-import { useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { go } from '../lib/router';
 import { Account } from '../components/Account';
 import { ConfirmButton } from '../components/ConfirmButton';
@@ -10,7 +10,11 @@ import { OldRoundImport } from '../components/OldRoundImport';
 import { PracticeImport } from '../components/PracticeImport';
 import { Sheet } from '../components/Sheet';
 import { accountName, currentSession, saveSharing, type Sharing } from '../lib/cloud';
-import { sharing } from '../lib/teams';
+import { loadTeams, sharing, type TeamView } from '../lib/teams';
+import { lastLoaded, remember } from '../lib/lastLoaded';
+import { levelOf } from '../lib/level';
+import { holesWithoutThree } from '../lib/runs';
+import { PutterTag } from '../components/PutterTag';
 import { fmtDate, today } from '../lib/format';
 import { newId } from '../lib/storage';
 import { lastSyncedAt } from '../lib/sync';
@@ -263,6 +267,11 @@ export function Settings() {
   const [restoreNote, setRestoreNote] = useState('');
   const [pending, setPending] = useState<{ state: AppState; rounds: number; fresh: number; kept: number } | null>(null);
   const session = currentSession();
+  const [teams, setTeams] = useState(() => lastLoaded<TeamView>('teams'));
+  useEffect(() => {
+    if (session && !teams) loadTeams().then((v) => setTeams(remember('teams', v))).catch(() => undefined);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const [share, setShare] = useState<Sharing>(sharing);
   const [shareErr, setShareErr] = useState('');
   const flip = (next: Sharing) => {
@@ -305,51 +314,61 @@ export function Settings() {
     .slice()
     .sort((a, b) => Number(a.retired) - Number(b.retired) || Number(b.active) - Number(a.active));
   const newest = state.rounds.length ? state.rounds.reduce((a, b) => (a.date > b.date ? a : b)).date : null;
+  const teamName = teams?.teams.length
+    ? (teams.teams.find((t) => teams.members.some((m) => m.team_id === t.id && m.user_id === session?.userId && m.starred)) ??
+        teams.teams[0]).name
+    : null;
 
   return (
-    <>
+    <div className="set-page">
       {!onHomeScreen() && <InstallCard />}
-      <h2>You</h2>
-      <div className="list">
-        {session ? (
-          <>
+      {session ? (
+        <Profile onEdit={() => setOpen({ k: 'name' })} team={teamName} />
+      ) : (
+        <>
+          <h2>You</h2>
+          <div className="list">
             <Row
-              title={accountName() || 'Add your name'}
-              sub="Name on every team board"
-              onClick={() => setOpen({ k: 'name' })}
+              title="Sign in"
+              sub="Back up your rounds and use them on another phone"
+              onClick={() => setOpen({ k: 'account' })}
             />
-            <Row title={session.email} sub={syncedText()} onClick={() => setOpen({ k: 'account' })} />
-          </>
-        ) : (
-          <Row
-            title="Sign in"
-            sub="Back up your rounds and use them on another phone"
-            onClick={() => setOpen({ k: 'account' })}
-          />
-        )}
-        <Row
-          title="Team"
-          sub={session ? 'Your team board, or join one with a code' : 'Sign in first to join a team'}
-          onClick={() => go('/team')}
-        />
-      </div>
+          </div>
+        </>
+      )}
+
+      {session && (
+        <>
+          <h2>Account</h2>
+          <div className="list">
+            <Row title="Account" end={<RowEnd text={syncedText()} />} onClick={() => setOpen({ k: 'account' })} />
+            <Row title="Team" end={<RowEnd text={teamName ?? 'Join one'} />} onClick={() => go('/team')} />
+          </div>
+        </>
+      )}
 
       <h2>Your bag</h2>
       <div className="list">
-        {putters.map((p) => (
-          <Row
-            key={p.id}
-            title={p.name}
-            end={
-              p.active ? (
-                <span className="list-pill">In the bag</span>
-              ) : p.retired ? (
-                <span className="list-pill off">Retired</span>
-              ) : undefined
-            }
-            onClick={() => setOpen({ k: 'putter', id: p.id })}
-          />
-        ))}
+        {putters.map((p) => {
+          const n = state.rounds.filter((r) => r.putterId === p.id && r.finished).length;
+          return (
+            <Row
+              key={p.id}
+              title={<PutterTag putterId={p.id} />}
+              end={
+                p.active ? (
+                  <span className="set-inbag">In the bag</span>
+                ) : (
+                  <span className="set-meta">
+                    {n} {n === 1 ? 'round' : 'rounds'}
+                    {p.retired ? ' · retired' : ''}
+                  </span>
+                )
+              }
+              onClick={() => setOpen({ k: 'putter', id: p.id })}
+            />
+          );
+        })}
         <Row title={<span className="list-add">Add a putter</span>} onClick={() => setOpen({ k: 'addPutter' })} />
       </div>
 
@@ -539,15 +558,13 @@ export function Settings() {
         Some course ratings: © OpenStreetMap contributors (ODbL), via OpenGolfAPI.
       </p>
 
-      <p className="small muted">
-        <a href="#/privacy">Privacy</a> · <a href="#/terms">Terms</a>
-      </p>
-
-      <div className="settings-foot">
+      <div className="set-foot">
+        <a href="#/privacy">Privacy</a>
+        <a href="#/terms">Terms</a>
         <ConfirmButton
           className="text-btn text-danger"
           label="Clear all data"
-          confirmLabel="Tap again to wipe everything on this phone"
+          confirmLabel="Tap again to wipe this phone"
           onConfirm={() => dispatch({ t: 'clearAll' })}
         />
       </div>
@@ -580,7 +597,68 @@ export function Settings() {
       <p className="tiny muted" style={{ margin: '24px 0 0' }}>
         Course list includes data © OpenStreetMap contributors, via OpenGolfAPI, under the ODbL.
       </p>
-    </>
+    </div>
+  );
+}
+
+function RowEnd({ text }: { text: string }) {
+  return (
+    <span className="set-meta">
+      {text} <span aria-hidden="true">›</span>
+    </span>
+  );
+}
+
+/** Who you are and the three numbers that say how you putt, above everything you can change. */
+function Profile({ onEdit, team }: { onEdit: () => void; team: string | null }) {
+  const { state } = useApp();
+  const name = accountName();
+  const active = state.putters.find((p) => p.active && !p.retired);
+  const done = state.rounds.filter((r) => r.finished && !r.practice);
+  const level = levelOf(done);
+  const run = holesWithoutThree(done);
+  const initials = name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w[0]!.toUpperCase())
+    .join('');
+  return (
+    <section className="set-profile">
+      <p className="set-label">You</p>
+      <div className="set-who">
+        <span className="set-avatar">{initials || '?'}</span>
+        <span className="set-who-main">
+          <strong>{name || 'Add your name'}</strong>
+          <span>
+            {team && <span>{team}</span>}
+            {active && <PutterTag putterId={active.id} />}
+          </span>
+        </span>
+      </div>
+      <div className="set-stats">
+        <span>
+          <b className="num">{done.length}</b>
+          <small>Rounds</small>
+        </span>
+        <span>
+          <b className="num">{level ? `${level.d50.toFixed(1)} ft` : '·'}</b>
+          <small>50% from</small>
+        </span>
+        <span>
+          <b className={run.current >= run.best && run.current > 0 ? 'num pos' : 'num'}>{run.current}</b>
+          <small>Holes no 3-putt</small>
+        </span>
+      </div>
+      <div className="set-btns">
+        <button className="set-btn" onClick={onEdit}>
+          Edit profile
+        </button>
+        <button className="set-btn" onClick={() => go('/history')}>
+          History and records
+        </button>
+      </div>
+    </section>
   );
 }
 

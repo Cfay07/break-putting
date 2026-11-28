@@ -388,7 +388,9 @@ export default function App() {
                   ? ''
                   : route.startsWith('/team') || joinMatch
                   ? 'Team'
-                  : route === '/settings' || route === '/privacy' || route === '/terms'
+                  : route === '/settings'
+                    ? ''
+                    : route === '/privacy' || route === '/terms'
                     ? 'Settings'
                     : route === '/history' || route === '/moments'
                       ? 'History'

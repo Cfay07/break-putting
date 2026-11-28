@@ -4019,3 +4019,24 @@ button.tile:active { filter: brightness(0.97); }
 .hist-month-name strong { font-size: 20px; font-weight: 800; text-transform: uppercase; }
 .hist-month-name small { font-family: var(--body); font-size: 11px; font-weight: 500; color: var(--ink-2); }
 .hist-note { margin: 10px 0 0; font-size: 12px; font-weight: 500; line-height: 17px; color: var(--ink-2); }
+
+/* Settings, to the Paper mock: a profile up top, then small labelled groups. */
+.set-page > h2 { margin: 26px 0 8px; font-family: var(--label); font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink); }
+.set-label { margin: 4px 0 10px; font-family: var(--label); font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink); }
+.set-who { display: flex; align-items: center; gap: 14px; padding-bottom: 14px; border-bottom: 1.5px solid var(--ink); }
+.set-avatar { flex: 0 0 64px; width: 64px; height: 64px; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; background: var(--ink); font-family: var(--display); font-size: 26px; font-weight: 800; color: var(--paper); }
+.set-who-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.set-who-main strong { font-family: var(--display); font-size: 30px; font-weight: 800; line-height: 30px; text-transform: uppercase; overflow-wrap: anywhere; }
+.set-who-main > span { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; font-size: 14px; font-weight: 500; color: var(--ink-2); }
+.set-stats { display: flex; gap: 12px; padding: 12px 0; border-bottom: 1px solid rgba(20, 57, 43, 0.12); }
+.set-stats > span { flex: 1; display: flex; flex-direction: column; }
+.set-stats b { font-family: var(--display); font-size: 26px; font-weight: 800; line-height: 28px; text-transform: uppercase; }
+.set-stats b.pos { color: var(--good); }
+.set-stats small { font-family: var(--label); font-size: 10px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-2); }
+.set-btns { display: flex; gap: 8px; margin-top: 14px; }
+.set-btn { flex: 1; height: 42px; border: 1.5px solid rgba(20, 57, 43, 0.2); border-radius: 10px; background: var(--card); font-family: var(--label); font-size: 14px; font-weight: 700; color: var(--ink); cursor: pointer; }
+.set-meta { flex: 0 0 auto; font-size: 13px; font-weight: 500; color: var(--ink-2); }
+.set-inbag { flex: 0 0 auto; padding: 3px 7px; border: 1.5px solid var(--ink); border-radius: 4px; font-family: var(--label); font-size: 11px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--ink); }
+.set-foot { display: flex; align-items: center; gap: 18px; margin-top: 26px; font-size: 13px; font-weight: 500; }
+.set-foot a { color: var(--ink-2); text-decoration: none; }
+.set-foot .text-btn { margin-left: 0; font-size: 13px; }
