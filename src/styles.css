@@ -4152,3 +4152,39 @@ button.tile:active { filter: brightness(0.97); }
 .rt-block small { font-size: 12px; color: var(--ink-2); }
 .rt-session .btn { margin-top: 16px; min-height: 56px; font-family: var(--display); font-size: 20px; font-weight: 800; letter-spacing: 0.02em; text-transform: uppercase; }
 .rt-more { margin-top: 22px; }
+
+/* Logging: the read as two rows, the stroke as four, and the hole score as tiles. */
+.brk-grid { display: grid; grid-template-columns: 64px repeat(5, minmax(0, 1fr)); align-items: center; gap: 6px; }
+.brk-col { font-family: var(--label); font-size: 10px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; text-align: center; color: var(--ink-2); }
+.brk-k { display: flex; flex-direction: column; font-family: var(--label); font-size: 12px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--ink); }
+.brk-k small { font-family: var(--body); font-size: 11px; font-weight: 500; letter-spacing: 0; text-transform: none; color: var(--ink-2); }
+.brk-cell { display: flex; align-items: center; justify-content: center; height: 50px; padding: 0; border: 1.5px solid rgba(20, 57, 43, 0.16); border-radius: 10px; background: var(--card); color: var(--ink); cursor: pointer; }
+.brk-cell:disabled { opacity: 0.45; cursor: default; }
+.brk-cell.read { border-color: var(--accent); background: rgba(181, 96, 58, 0.12); }
+.brk-cell.broke { border-color: var(--ink); background: var(--ink); color: var(--paper); }
+.brk-hint { margin: 10px 0 0; font-size: 13px; color: var(--ink-2); }
+.brk-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.brk-status { display: inline-flex; align-items: center; height: 30px; padding: 0 12px; border-radius: 8px; background: #e9e5da; font-family: var(--label); font-size: 13px; font-weight: 700; color: var(--ink); }
+.brk-flip { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px; border: 1.5px solid rgba(20, 57, 43, 0.2); border-radius: 8px; background: none; font-family: var(--label); font-size: 13px; font-weight: 700; color: var(--ink); cursor: pointer; }
+.brk-flip.on { border-color: var(--ink); background: var(--ink); color: var(--paper); }
+.stk { margin-top: 18px; }
+.stk-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.stk-head > span { font-family: var(--label); font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink); }
+.stk-clean { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border: 1.5px solid var(--ink); border-radius: 999px; background: none; font-family: var(--label); font-size: 13px; font-weight: 700; color: var(--ink); cursor: pointer; }
+.stk-clean.on { background: var(--ink); color: var(--paper); }
+.stk-row { display: grid; grid-template-columns: 52px 1fr; align-items: center; gap: 8px; margin-top: 8px; }
+.stk-k { font-family: var(--label); font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-2); }
+.stk-seg { display: flex; height: 44px; padding: 3px; border-radius: 12px; background: #e9e5da; }
+.stk-seg > button { flex: 1; border: 0; border-radius: 9px; background: none; font-family: var(--label); font-size: 15px; font-weight: 600; color: var(--ink); cursor: pointer; }
+.stk-seg > button[aria-pressed='true'] { background: var(--ink); color: var(--paper); font-weight: 700; }
+.hs-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px; }
+.hs-head > span { font-family: var(--label); font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink); }
+.hs-head > button { padding: 0; border: 0; background: none; font-size: 13px; font-weight: 500; color: var(--ink-2); cursor: pointer; }
+.hs-tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.hs-tiles > button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; height: 76px; border: 1.5px solid rgba(20, 57, 43, 0.16); border-radius: 14px; background: var(--card); color: var(--ink); cursor: pointer; }
+.hs-tiles > button small { font-family: var(--label); font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-2); }
+.hs-tiles > button b { font-family: var(--display); font-size: 22px; font-weight: 800; }
+.hs-tiles > button[aria-pressed='true'] { border-color: var(--ink); background: var(--ink); color: var(--paper); }
+.hs-tiles > button[aria-pressed='true'] small { color: var(--paper); }
+.hs-tiles .mk-n { font-family: var(--display); font-size: 22px; font-weight: 800; }
+.hs-more { margin-top: 8px; }

@@ -10,43 +10,6 @@ const STOPS = [
   { n: 4, label: 'Severe', bend: 34 },
 ] as const;
 
-const WORD: Record<number, string> = { 0: 'no', 1: 'slight', 2: 'some', 3: 'lots of', 4: 'severe' };
-
-function wording(
-  readAs: number | undefined,
-  brokeAs: number | undefined,
-  wrongWay: boolean,
-  double: boolean,
-  straight: boolean,
-): string {
-  if (straight) {
-    if (readAs === undefined) return 'It rolled straight. Tap how much break you saw in it, if any.';
-    return readAs === 0
-      ? 'Read it dead straight, and it was. Nothing to get wrong.'
-      : `Read ${WORD[readAs]} break on a putt that never turned.`;
-  }
-  // Read nothing on a putt that turned: the amount it turned is the whole error, so ask for it.
-  if (readAs === 0) {
-    return brokeAs === undefined
-      ? 'Read no break in it. Tap again for how much it actually moved.'
-      : `Read it straight, moved ${WORD[brokeAs]}. You missed the break entirely.`;
-  }
-  if (wrongWay && readAs !== undefined) {
-    return `Read ${WORD[readAs]} break the other way. It turned back on you.`;
-  }
-  if (readAs === undefined) {
-    return double
-      ? 'It turns both ways, so rate the break over the last few feet, the one that decides it'
-      : 'Tap how the break looked before you hit it';
-  }
-  if (brokeAs === undefined || brokeAs === readAs) {
-    return `Read ${WORD[readAs]} break. Tap again if it moved more or less.`;
-  }
-  const off = Math.abs(brokeAs - readAs);
-  const way = brokeAs > readAs ? 'under-read' : 'over-read';
-  return `Read ${WORD[readAs]}, moved ${WORD[brokeAs]}. ${off === 1 ? 'A notch' : `${off} notches`} ${way}.`;
-}
-
 /**
  * A ball path, not a number scale. A numeric read only means something to someone who puts a
  * number on the slope before putting, and that locks out everyone who does not.
@@ -119,72 +82,90 @@ export function ReadBreak({
   // Taps are kept in order, so the first side tapped is the way it turned first.
   const firstSide = double ? (dirs.find((d) => d === 'L→R' || d === 'R→L') ?? null) : null;
 
-  const actual = brokeAs ?? readAs;
-  const lo = readAs !== undefined && actual !== undefined ? Math.min(readAs, actual) : null;
-  const hi = readAs !== undefined && actual !== undefined ? Math.max(readAs, actual) : null;
+  const actual = readAs === undefined ? undefined : (brokeAs ?? readAs);
 
-  const tap = (n: number) => {
-    if (readAs === undefined) return onPick(n, undefined, false);
-    // Zero is a read like any other, so clearing it has to work the same way.
-    if (n === readAs && brokeAs === undefined && !wrongWay) return onPick(undefined, undefined, false);
-    if (n === readAs) return onPick(n, undefined, false);
-    onPick(readAs, n, false);
+  const tapRead = (n: number) => {
+    if (n === readAs) return onPick(undefined, undefined, false);
+    onPick(n, brokeAs === n ? undefined : brokeAs, wrongWay && n !== 0);
   };
-
+  const tapBroke = (n: number) => {
+    if (readAs === undefined) return;
+    onPick(readAs, n === readAs ? undefined : n, false);
+  };
   // Only ever the second answer: it says what the putt did, not what was seen.
   const tapWrongWay = () => onPick(readAs, undefined, !wrongWay);
 
-  return (
-    <div>
-      <div className="brk-row">
-        {STOPS.map((s) => {
-          const isRead = s.n === readAs;
-          const isActual = brokeAs !== undefined && s.n === brokeAs;
-          const between = lo !== null && hi !== null && s.n > lo && s.n < hi;
-          const cls = ['brk-stop', isRead ? 'read' : '', isActual ? 'actual' : '', between ? 'span' : '']
-            .filter(Boolean)
-            .join(' ');
-          return (
-            <button
-              key={s.n}
-              type="button"
-              className={cls}
-              aria-pressed={isRead || isActual}
-              aria-label={s.label}
-              onClick={() => tap(s.n)}
-            >
-              <Curve bend={s.bend} dir={dir} double={firstSide} on={(isRead || isActual) && !wrongWay} />
-              <span className="brk-label">{s.label}</span>
-            </button>
-          );
-        })}
-      </div>
+  const status =
+    readAs === undefined
+      ? null
+      : straight
+        ? readAs === 0
+          ? 'Read it straight, and it was'
+          : 'Read break that was not there'
+        : wrongWay
+          ? 'It broke the other way'
+          : brokeAs === undefined || brokeAs === readAs
+            ? 'Read it right'
+            : `${brokeAs > readAs ? 'Under' : 'Over'}-read by ${Math.abs(brokeAs - readAs) === 1 ? 'a notch' : `${Math.abs(brokeAs - readAs)} notches`}`;
 
-      {/* The line that says what to do comes before the control it unlocks. The other way round
-          read as a broken button: the instruction to pick a read sat underneath the thing that
-          was greyed out waiting for one. */}
-      <p className={readAs === undefined ? 'small brk-read' : 'small brk-read on'}>
-        {wording(readAs, brokeAs, wrongWay, double, straight)}
-      </p>
-
-      {/* A complete misread is not a bigger version of reading too little, so it sits apart
-          from the scale rather than becoming a fifth stop on it. Always drawn so it can be
-          found, inert until there is a read for it to contradict. Meaningless on a putt that
-          never turned, so it is not offered there. */}
-      {!straight && (
+  const row = (which: 'read' | 'broke') =>
+    STOPS.map((st) => {
+      const on = which === 'read' ? st.n === readAs : !wrongWay && st.n === actual;
+      return (
         <button
+          key={st.n}
           type="button"
-          className={wrongWay ? 'brk-wrong on' : 'brk-wrong'}
-          aria-pressed={wrongWay}
-          disabled={readAs === undefined || readAs === 0}
-          onClick={tapWrongWay}
+          className={on ? `brk-cell ${which}` : 'brk-cell'}
+          aria-pressed={on}
+          aria-label={`${which === 'read' ? 'Read' : 'Broke'} ${st.label}`}
+          disabled={which === 'broke' && readAs === undefined}
+          onClick={() => (which === 'read' ? tapRead(st.n) : tapBroke(st.n))}
         >
-          {readAs === undefined
-            ? 'Pick your read first'
-            : readAs === 0
-              ? 'You read no break, so there is no other way'
-              : 'It broke the other way'}
+          <Curve bend={st.bend} dir={dir} double={firstSide} on={on} />
         </button>
+      );
+    });
+
+  return (
+    <div className="brk">
+      <div className="brk-grid">
+        <span />
+        {STOPS.map((st) => (
+          <span key={st.n} className="brk-col">
+            {st.label}
+          </span>
+        ))}
+        <span className="brk-k">
+          You read<small>before</small>
+        </span>
+        {row('read')}
+        {!straight && (
+          <>
+            <span className="brk-k">
+              It broke<small>after</small>
+            </span>
+            {row('broke')}
+          </>
+        )}
+      </div>
+      {readAs === undefined ? (
+        <p className="brk-hint">
+          {double
+            ? 'It turns both ways, so rate the break over the last few feet, the one that decides it.'
+            : 'Tap how the break looked before you hit it.'}
+        </p>
+      ) : (
+        <div className="brk-chips">
+          {status && <span className="brk-status">{status}</span>}
+          {!straight && readAs !== 0 && (
+            <button type="button" className={wrongWay ? 'brk-flip on' : 'brk-flip'} aria-pressed={wrongWay} onClick={tapWrongWay}>
+              <svg width="14" height="10" viewBox="0 0 14 10" aria-hidden="true">
+                <path d="M1 3h11M9 0.5 12 3 9 5.5M13 7H2M5 4.5 2 7l3 2.5" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+              It broke the other way
+            </button>
+          )}
+        </div>
       )}
     </div>
   );

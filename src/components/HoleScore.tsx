@@ -23,6 +23,7 @@ export function HoleScore({
   onChange: (patch: { par?: number; strokes?: number }) => void;
 }) {
   const [editPar, setEditPar] = useState(false);
+  const [more, setMore] = useState(false);
   const vsPar = holeVsPar(hole);
   const par = hole.par;
   const needsPar = par === undefined || editPar;
@@ -54,37 +55,68 @@ export function HoleScore({
         </>
       ) : (
         <>
-          <div className="score-head">
-            <span className="field-label" style={{ margin: 0 }}>
-              Score
-            </span>
-            <button type="button" className="linkish tiny" onClick={() => setEditPar(true)}>
-              par {par} · change
+          <div className="hs-head">
+            <span>Score on the hole</span>
+            <button type="button" onClick={() => setEditPar(true)}>
+              par {par} · <u>change</u>
             </button>
           </div>
-          <div className="score-pick">
-            {options.map((n) => (
-              <button
-                key={n}
-                type="button"
-                aria-label={String(n)}
-                aria-pressed={hole.strokes === n}
-                onClick={() => onChange({ strokes: hole.strokes === n ? undefined : n })}
-              >
-                <Mark strokes={n} vsPar={n - (par ?? n)} />
-              </button>
-            ))}
+          <div className="hs-tiles">
+            {[-1, 0, 1].map((off) => {
+              const n = (par ?? 4) + off;
+              return (
+                <button
+                  key={off}
+                  type="button"
+                  aria-pressed={hole.strokes === n}
+                  onClick={() => onChange({ strokes: hole.strokes === n ? undefined : n })}
+                >
+                  <Mark strokes={n} vsPar={off} />
+                  <small>{off === -1 ? 'Birdie' : off === 0 ? 'Par' : 'Bogey'}</small>
+                </button>
+              );
+            })}
             <button
               type="button"
-              aria-pressed={beyond}
-              aria-label="higher score"
-              onClick={() =>
-                onChange({ strokes: Math.max(hole.strokes ?? 0, options[options.length - 1]) + 1 })
-              }
+              aria-pressed={more || (hole.strokes !== undefined && Math.abs(hole.strokes - (par ?? 4)) > 1)}
+              onClick={() => setMore(!more)}
             >
-              {beyond ? <Mark strokes={hole.strokes!} vsPar={hole.strokes! - (par ?? 0)} /> : '+'}
+              {hole.strokes !== undefined && Math.abs(hole.strokes - (par ?? 4)) > 1 ? (
+                <Mark strokes={hole.strokes} vsPar={hole.strokes - (par ?? 4)} />
+              ) : (
+                <b className="num">{(par ?? 4) + 2}+</b>
+              )}
+              <small>More</small>
             </button>
           </div>
+          {more && (
+            <div className="score-pick hs-more">
+              {options
+                .filter((n) => Math.abs(n - (par ?? 4)) > 1)
+                .map((n) => (
+                  <button
+                    key={n}
+                    type="button"
+                    aria-label={String(n)}
+                    aria-pressed={hole.strokes === n}
+                    onClick={() => {
+                      onChange({ strokes: hole.strokes === n ? undefined : n });
+                      setMore(false);
+                    }}
+                  >
+                    <Mark strokes={n} vsPar={n - (par ?? n)} />
+                  </button>
+                ))}
+              <button
+                type="button"
+                aria-pressed={beyond}
+                aria-label="higher score"
+                onClick={() => onChange({ strokes: Math.max(hole.strokes ?? 0, options[options.length - 1]) + 1 })}
+              >
+                {beyond ? <Mark strokes={hole.strokes!} vsPar={hole.strokes! - (par ?? 0)} /> : '+'}
+              </button>
+            </div>
+          )}
         </>
       )}
       {vsPar !== undefined && (
