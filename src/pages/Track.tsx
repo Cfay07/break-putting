@@ -24,9 +24,7 @@ import {
   type Putt,
   type Round,
 } from '../lib/types';
-import { holeSG } from '../lib/sg';
 import { dirsWords } from '../components/PuttCard';
-import { signed } from '../lib/format';
 
 export const REVEAL_KEY = 'break.reveal';
 
@@ -156,21 +154,16 @@ export function Track() {
   const nextHole = track.hole < round.holeCount ? track.hole + 1 : null;
   const dirs = draft.breakDirs ?? [];
   const hasSide = dirs.some((x) => x === 'L→R' || x === 'R→L' || x === 'straight');
-  const sg = hole.putts.length ? holeSG(state.baseline, hole.putts.map((p) => p.d), hole.putts.length) : null;
   const next = nextUnplayed(round, hole.hole);
   const nextPar = round.holes.find((h) => h.hole === next)?.par;
   const puttsSoFar = round.holes.reduce((n, h) => n + h.putts.length, 0);
-  // Pinned above the tab bar: a fully tagged miss runs past the bottom of a phone, and scrolling
-  // to save every putt adds up over a round. A miss saves two ways: tapped in, or a next putt.
+  // Pinned under the thumb: a fully tagged miss runs past the bottom of a phone, and scrolling to
+  // save every putt adds up over a round. A miss ends two ways: tapped in, or a next putt.
   const saveBar = (
     <div className="tag-save trk-save">
-      <span className="trk-save-label">
-        Save putt {puttNo}
-        {!draft.made && <small>Tap-in saves both and closes the hole</small>}
-      </span>
       {draft.made ? (
         <button className="btn btn-primary btn-wide" onClick={saveDraft}>
-          Save putt
+          Done
         </button>
       ) : (
         <div className="btn-row">
@@ -280,12 +273,6 @@ export function Track() {
               <b className="num">{holedOut(hole) ? 0 : hole.putts.length}</b>
               {holedOut(hole) ? 'chipped in' : hole.putts.length === 1 ? 'putt' : 'putts'}
             </span>
-            {sg !== null && (
-              <span className="trk-close-sg">
-                <b className={`num ${sg <= -0.5 ? 'neg' : sg > 0 ? 'pos' : ''}`}>{signed(sg)}</b>
-                <small>Strokes gained</small>
-              </span>
-            )}
           </div>
           {hole.putts.length > 0 && (
             <div className="trk-close-putts">
