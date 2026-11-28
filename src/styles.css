@@ -4218,3 +4218,19 @@ button.tile:active { filter: brightness(0.97); }
   text-transform: none;
   letter-spacing: 0;
 }
+
+/* Round page layers, from the Paper mock "Round page · shaded sections": the numbers on one card,
+   then "This round" on a full-width tan band with its rows grouped into one white list. */
+.rd-board { margin-top: 18px; border: 1px solid var(--line); border-radius: 18px; background: var(--card); overflow: hidden; }
+.rd-board .rd-big { margin: 0; padding: 18px 18px 16px; border-bottom: 1px solid var(--line); }
+.rd-board .rd-marks { justify-content: space-between; padding: 12px 18px; border-bottom: 0; background: #f6f3eb; }
+.story { margin: 22px -16px 0; padding: 20px 16px 24px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); background: #e9e5da; }
+.story-h { padding-bottom: 0; border-bottom: 0; font-size: 12px; }
+.story-list { margin-top: 12px; border-radius: 14px; background: var(--card); overflow: hidden; }
+.story .story-list > .story-line, .story .story-list > .story-rank, .story .story-list > .story-run { padding-left: 16px; padding-right: 16px; }
+.story .story-list > :last-child { border-bottom: 0; }
+.story .story-swing { margin-top: 10px; }
+.story .story-swing div { border: 0; border-radius: 14px; }
+.story + .round-tabs { margin-top: 18px; }
+.rd-board .rd-big strong { font-size: 34px; }
+.rd-board .rd-big .rd-score strong { font-size: 76px; }

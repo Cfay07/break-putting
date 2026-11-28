@@ -80,40 +80,44 @@ export function RoundStory({
 
       <h2 className="story-h">This round</h2>
 
-      {index !== null && (
-        <div className="story-line">
-          <span>Handicap</span>
-          <b className="num">{fmtIndex(index)}</b>
-          {move !== null && move !== 0 && (
-            <small className={move < 0 ? 'up' : 'down'}>
-              {move < 0 ? '▼' : '▲'} {Math.abs(move).toFixed(1)}
-            </small>
+      {(index !== null || heads.length > 0 || runs.length > 0) && (
+        <div className="story-list">
+          {index !== null && (
+            <div className="story-line">
+              <span>Handicap</span>
+              <b className="num">{fmtIndex(index)}</b>
+              {move !== null && move !== 0 && (
+                <small className={move < 0 ? 'up' : 'down'}>
+                  {move < 0 ? '▼' : '▲'} {Math.abs(move).toFixed(1)}
+                </small>
+              )}
+            </div>
           )}
+
+          {heads.map((l, i) => (
+            <button key={l.key} className="story-rank" onClick={() => setOpen(l.key)}>
+              <em className={i === 0 && !l.since ? 'gold' : undefined}>{badge(l)}</em>
+              <span>
+                <b>{`${l.label}, ${l.value}`}</b>
+                <small>{rankText(l)}</small>
+              </span>
+              <i className="story-chev" aria-hidden="true">
+                ›
+              </i>
+            </button>
+          ))}
+
+          {runs.map((r) => (
+            <div key={r.key} className="story-run">
+              <b className="num">{r.n}</b>
+              <span>
+                rounds running, {r.short}
+                <small>{r.n >= r.best ? 'your record' : `your best is ${r.best}`}</small>
+              </span>
+            </div>
+          ))}
         </div>
       )}
-
-      {heads.map((l, i) => (
-        <button key={l.key} className="story-rank" onClick={() => setOpen(l.key)}>
-          <em className={i === 0 && !l.since ? 'gold' : undefined}>{badge(l)}</em>
-          <span>
-            <b>{`${l.label}, ${l.value}`}</b>
-            <small>{rankText(l)}</small>
-          </span>
-          <i className="story-chev" aria-hidden="true">
-            ›
-          </i>
-        </button>
-      ))}
-
-      {runs.map((r) => (
-        <div key={r.key} className="story-run">
-          <b className="num">{r.n}</b>
-          <span>
-            rounds running, {r.short}
-            <small>{r.n >= r.best ? 'your record' : `your best is ${r.best}`}</small>
-          </span>
-        </div>
-      ))}
 
       {swing && (
         <div className="story-swing">

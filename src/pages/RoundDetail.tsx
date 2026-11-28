@@ -394,57 +394,57 @@ export function RoundDetail({ id, openHole }: { id: string; openHole?: number })
       </div>
 
       {!practice && (
-        <div className="rd-big">
-          <div className="rd-score">
-            <strong className="num">{round.score ?? '--'}</strong>
-            <span>Score{running.size ? ` · ${fmtVsPar(carried)}` : ''}</span>
-          </div>
-          <div>
-            <strong className="num">{s.totalPutts}</strong>
-            <span>Putts</span>
-          </div>
-          <div>
-            <strong className={`num ${s.sg >= 0 ? 'pos' : 'neg'}`}>{signed(s.sg)}</strong>
-            <span>Gained vs tour</span>
-          </div>
-          {form && (
-            <div className="rd-form">
-              <strong className="num">
-                <i style={{ background: formBand(form.score).ink }} aria-hidden="true" />
-                {form.score.toFixed(1)}
-              </strong>
-              <span>Form</span>
+        <div className="rd-board">
+          <div className="rd-big">
+            <div className="rd-score">
+              <strong className="num">{round.score ?? '--'}</strong>
+              <span>Score{running.size ? ` · ${fmtVsPar(carried)}` : ''}</span>
             </div>
-          )}
-        </div>
-      )}
-      {!practice && (
-        <div className="rd-marks">
-          <span>
-            <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">
-              <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" strokeWidth="2" />
-              <circle cx="12" cy="12" r="4" fill="currentColor" />
-            </svg>
-            <strong className="num">{s.onePutts}</strong>
-            <small>One-putts</small>
-          </span>
-          <span>
-            <svg width="30" height="22" viewBox="0 0 30 22" aria-hidden="true">
-              <circle cx="4" cy="11" r="2.4" fill="currentColor" />
-              <circle cx="11" cy="11" r="2.4" fill="currentColor" />
-              <circle cx="18" cy="11" r="2.4" fill="currentColor" />
-              <circle cx="25" cy="11" r="3.6" fill="none" stroke="currentColor" strokeWidth="1.8" />
-            </svg>
-            <strong className="num">{s.threePlus}</strong>
-            <small>Three-putts</small>
-          </span>
-          <span className={bledShots ? 'bled' : undefined}>
-            <svg width="16" height="20" viewBox="0 0 16 18" aria-hidden="true">
-              <path d="M8 1c3.2 3.9 5.5 6.7 5.5 9.7a5.5 5.5 0 0 1-11 0C2.5 7.7 4.8 4.9 8 1z" fill="currentColor" />
-            </svg>
-            <strong className="num">{bledShots}</strong>
-            <small>Bled</small>
-          </span>
+            <div>
+              <strong className="num">{s.totalPutts}</strong>
+              <span>Putts</span>
+            </div>
+            <div>
+              <strong className={`num ${s.sg >= 0 ? 'pos' : 'neg'}`}>{signed(s.sg)}</strong>
+              <span>Gained vs tour</span>
+            </div>
+            {form && (
+              <div className="rd-form">
+                <strong className="num">
+                  <i style={{ background: formBand(form.score).ink }} aria-hidden="true" />
+                  {form.score.toFixed(1)}
+                </strong>
+                <span>Form</span>
+              </div>
+            )}
+          </div>
+          <div className="rd-marks">
+            <span>
+              <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" strokeWidth="2" />
+                <circle cx="12" cy="12" r="4" fill="currentColor" />
+              </svg>
+              <strong className="num">{s.onePutts}</strong>
+              <small>One-putts</small>
+            </span>
+            <span>
+              <svg width="30" height="22" viewBox="0 0 30 22" aria-hidden="true">
+                <circle cx="4" cy="11" r="2.4" fill="currentColor" />
+                <circle cx="11" cy="11" r="2.4" fill="currentColor" />
+                <circle cx="18" cy="11" r="2.4" fill="currentColor" />
+                <circle cx="25" cy="11" r="3.6" fill="none" stroke="currentColor" strokeWidth="1.8" />
+              </svg>
+              <strong className="num">{s.threePlus}</strong>
+              <small>Three-putts</small>
+            </span>
+            <span className={bledShots ? 'bled' : undefined}>
+              <svg width="16" height="20" viewBox="0 0 16 18" aria-hidden="true">
+                <path d="M8 1c3.2 3.9 5.5 6.7 5.5 9.7a5.5 5.5 0 0 1-11 0C2.5 7.7 4.8 4.9 8 1z" fill="currentColor" />
+              </svg>
+              <strong className="num">{bledShots}</strong>
+              <small>Bled</small>
+            </span>
+          </div>
         </div>
       )}
 
