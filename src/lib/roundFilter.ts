@@ -12,9 +12,13 @@ export interface RoundFilter {
   /** Inclusive ISO dates. */
   from?: string;
   to?: string;
+  /** Leave out rounds marked bumpy or aerated, the days the surface had more say than the stroke. */
+  trueGreens?: boolean;
   /** Only your most recent this many rounds, after everything else narrows them. */
   last?: number;
 }
+
+export const roughGreens = (r: Pick<Round, 'bumpy' | 'aerated'>) => r.bumpy === 3 || !!r.aerated;
 
 export const NO_FILTER: RoundFilter = { kind: 'all' };
 
@@ -25,6 +29,7 @@ export function applyFilter(rounds: Round[], f: RoundFilter): Round[] {
       (f.kind === 'all' || !!r.competitive === (f.kind === 'competitive')) &&
       (!f.putterId || r.putterId === f.putterId) &&
       (!f.greens || r.greenSpeed === f.greens) &&
+      (!f.trueGreens || !roughGreens(r)) &&
       (!f.course || courseKey(r.course ?? '') === f.course.key) &&
       (!f.from || r.date >= f.from) &&
       (!f.to || r.date <= f.to),
@@ -35,7 +40,7 @@ export function applyFilter(rounds: Round[], f: RoundFilter): Round[] {
 }
 
 export function isFiltered(f: RoundFilter): boolean {
-  return f.kind !== 'all' || !!f.putterId || !!f.greens || !!f.course || !!f.from || !!f.to || !!f.last;
+  return f.kind !== 'all' || !!f.putterId || !!f.greens || !!f.trueGreens || !!f.course || !!f.from || !!f.to || !!f.last;
 }
 
 const GREEN_WORD: Record<GreenSpeed, string> = { slow: 'Slow', medium: 'Medium', fast: 'Fast', glass: 'Glass' };
@@ -54,6 +59,7 @@ export function filterLabel(f: RoundFilter, putters: Putter[]): string {
     f.putterId ? (putters.find((p) => p.id === f.putterId)?.name ?? 'One putter') : null,
     f.kind === 'competitive' ? 'Competitive' : f.kind === 'casual' ? 'Casual' : null,
     f.greens ? `${GREEN_WORD[f.greens]} greens` : null,
+    f.trueGreens ? 'No bumpy or aerated' : null,
     f.last ? `Last ${f.last} rounds` : dateRangeText(f),
   ].filter(Boolean);
   return parts.length ? parts.join(' · ') : 'All rounds';

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { fmtDate, today } from '../lib/format';
 import { courseKey } from '../lib/stats';
-import { applyFilter, daysBefore, NO_FILTER, type RoundFilter } from '../lib/roundFilter';
+import { applyFilter, daysBefore, NO_FILTER, roughGreens, type RoundFilter } from '../lib/roundFilter';
 import type { GreenSpeed, Putter, Round } from '../lib/types';
 import { Sheet } from './Sheet';
 
@@ -181,6 +181,20 @@ export function StatsFilter({
                 {g.label} <span className="filter-n">{count({ greens: g.k })}</span>
               </button>
             ))}
+          </div>
+        </div>
+      )}
+
+      {finished.some(roughGreens) && (
+        <div className="filter-group">
+          <span className="filter-h">Bumpy or aerated greens</span>
+          <div className="chips chips-sm">
+            <button className={!f.trueGreens ? 'chip chip-sel' : 'chip'} onClick={() => setF({ ...f, trueGreens: undefined })}>
+              Keep them <span className="filter-n">{count({ trueGreens: undefined })}</span>
+            </button>
+            <button className={f.trueGreens ? 'chip chip-sel' : 'chip'} onClick={() => setF({ ...f, trueGreens: true })}>
+              Leave them out <span className="filter-n">{count({ trueGreens: true })}</span>
+            </button>
           </div>
         </div>
       )}

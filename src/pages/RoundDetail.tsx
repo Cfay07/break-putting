@@ -23,7 +23,7 @@ import { Mark } from '../components/ScoreMark';
 import { teeOf } from '../lib/courses';
 import { useCourseRatings } from '../lib/useCourseRatings';
 import { RoundStory } from '../components/RoundTrophies';
-import { roundSummary, shortCourse } from '../lib/roundSummary';
+import { greensWord, roundSummary, shortCourse } from '../lib/roundSummary';
 import { DistanceTab, LagTab, PracticeTab, ReadsTab } from '../components/RoundTabs';
 import { ReadPanel } from '../components/ReadPanel';
 import { PatternPanel } from '../components/PatternPanel';
@@ -239,7 +239,8 @@ export function RoundDetail({ id, openHole }: { id: string; openHole?: number })
   if (swing && swing.best.sg > 0 && !highlights.shot) tags.set(swing.best.hole, { text: 'Best', fix: false });
   if (swing && swing.worst.sg < 0) tags.set(swing.worst.hole, { text: 'Worst', fix: true });
   const read = readError([round]);
-  const summary = practice ? null : roundSummary(round);
+  const summary = practice ? null : roundSummary(round, state.baseline);
+  const greens = greensWord(round);
   const form = round.practice ? null : formOf(round, state.baseline);
   const usualForm = (() => {
     const others = state.rounds
@@ -390,6 +391,7 @@ export function RoundDetail({ id, openHole }: { id: string; openHole?: number })
         {round.putterId && <PutterTag putterId={round.putterId} />}
         <span className="status-tag static">{holesPlayed(round) || round.holeCount} holes</span>
         {round.competitive && <span className="status-tag static on">Tournament</span>}
+        {greens && <span className="status-tag static">{greens[0].toUpperCase() + greens.slice(1)}</span>}
       </div>
 
       {!practice && (
