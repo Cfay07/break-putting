@@ -110,7 +110,10 @@ export function RoundStory({
             <b>{`${r.n} rounds running, ${r.short}`}</b>
             <small>{r.n >= r.best ? 'Your record' : `Your best is ${r.best}`}</small>
           </span>
-          <em className={r.n >= r.best ? 'story-badge best' : 'story-badge'}>{r.n}×</em>
+          <em className={r.n >= r.best ? 'story-badge best' : 'story-badge'}>
+            {r.n}
+            <small>x</small>
+          </em>
         </div>
       ))}
       {!heads.length && !runs.length && <p className="story-none">No records or streaks this round.</p>}

@@ -145,7 +145,7 @@ export function CoachView({
             Make it this week&apos;s practice
           </button>
         )}
-        <button className="tm-focus-change" onClick={() => setPicking(true)}>
+        <button className="btn btn-wide" onClick={() => setPicking(true)}>
           {focus ? 'Change it' : 'Pick a session'}
         </button>
       </div>

@@ -651,10 +651,10 @@ function Profile({ onEdit, team }: { onEdit: () => void; team: string | null }) 
         </span>
       </div>
       <div className="set-btns">
-        <button className="set-btn" onClick={onEdit}>
+        <button className="btn" onClick={onEdit}>
           Edit profile
         </button>
-        <button className="set-btn" onClick={() => go('/history')}>
+        <button className="btn" onClick={() => go('/history')}>
           History and records
         </button>
       </div>
