@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { HoleScore, fmtVsPar } from '../components/HoleScore';
 import { ConfirmButton } from '../components/ConfirmButton';
 import { CoursePicker, type CourseChoice } from '../components/CoursePicker';
@@ -72,6 +72,18 @@ export function Track() {
   const [score, setScore] = useState('');
   const [moreFor, setMoreFor] = useState<string | null>(null);
   const [allOpen, setAllOpen] = useState(false);
+
+  // Every step lands in the same place. The window kept the last putt's scroll, so the next one
+  // opened partway down with the keypad shifted and the hole header gone.
+  const step = round
+    ? `${state.track.phase}:${state.track.hole}:${round.holes.find((h) => h.hole === state.track.hole)?.putts.length ?? 0}`
+    : '';
+  useEffect(() => {
+    if (!step) return;
+    const head = step.startsWith('tags') ? document.querySelector('.trk-tag-head') : null;
+    if (head) head.scrollIntoView({ block: 'start' });
+    else window.scrollTo(0, 0);
+  }, [step]);
 
   if (!round) {
     return (

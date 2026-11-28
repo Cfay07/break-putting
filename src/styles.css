@@ -3361,7 +3361,7 @@ button.nr-row { width: 100%; background: none; border-left: 0; border-right: 0; 
 .putt-log { margin-top: 10px; }
 .putt-pill { font-family: var(--label); font-weight: 700; }
 .readout { display: flex; align-items: baseline; justify-content: center; gap: 6px; margin: 8px 0 4px; }
-.readout .d { font-family: var(--display); font-size: 96px; font-weight: 900; line-height: 1; color: var(--ink); }
+.readout .d { font-family: var(--display); font-size: 68px; font-weight: 900; line-height: 1; color: var(--ink); }
 .readout .d.dim { color: rgba(20, 57, 43, 0.25); }
 .readout .unit { font-family: var(--display); font-size: 28px; font-weight: 800; letter-spacing: 0; text-transform: uppercase; color: var(--ink-2); }
 .trk-quick { display: flex; gap: 6px; }
@@ -3379,9 +3379,9 @@ button.nr-row { width: 100%; background: none; border-left: 0; border-right: 0; 
   touch-action: manipulation;
 }
 .trk-quick button.on { background: var(--ink); border-color: var(--ink); color: var(--paper); }
-.keypad { gap: 8px; margin: 10px 0 12px; }
+.keypad { gap: 6px; margin: 8px 0 0; }
 .keypad button {
-  min-height: 58px;
+  min-height: 46px;
   border-radius: 14px;
   border: 0;
   background: var(--sunk);
@@ -3406,13 +3406,13 @@ button.nr-row { width: 100%; background: none; border-left: 0; border-right: 0; 
 .trk-made-missed { display: flex; gap: 10px; }
 .trk-made-missed .btn { flex: 1; min-height: 64px; font-family: var(--display); font-size: 26px; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; border-width: 2px; gap: 10px; }
 .trk-missed { background: var(--card); }
-.trk-tag-head { display: flex; align-items: center; gap: 10px; margin-top: 16px; }
+.trk-tag-head { display: flex; align-items: center; gap: 10px; margin-top: 16px; scroll-margin-top: 76px; }
 .trk-tag-head b { font-family: var(--display); font-size: 40px; font-weight: 900; line-height: 1; text-transform: uppercase; }
 .trk-result { margin-left: auto; padding: 4px 10px; border-radius: 10px; border: 1.5px solid var(--red); font-family: var(--label); font-size: 13px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--red); }
 .trk-result.made { border-color: var(--ink); color: var(--ink); }
 .miss-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .mg-cell {
-  min-height: 62px;
+  min-height: 50px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -3454,10 +3454,10 @@ button.nr-row { width: 100%; background: none; border-left: 0; border-right: 0; 
 }
 .trk-more small { font-family: var(--body); font-size: 13px; font-weight: 500; color: var(--ink-2); }
 .trk-break { display: flex; gap: 8px; }
-.trk-break.slope { margin-top: 8px; }
+.trk-break.slope { margin-top: 6px; }
 .trk-break button {
   flex: 1;
-  min-height: 56px;
+  min-height: 50px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -3473,7 +3473,7 @@ button.nr-row { width: 100%; background: none; border-left: 0; border-right: 0; 
   cursor: pointer;
   touch-action: manipulation;
 }
-.trk-break.slope button { flex-direction: row; gap: 8px; min-height: 48px; }
+.trk-break.slope button { flex-direction: row; gap: 8px; min-height: 42px; }
 .trk-break button.on { background: var(--ink); border-color: var(--ink); color: var(--paper); }
 .trk-save { display: flex; flex-direction: column; gap: 10px; }
 .trk-save-label { display: flex; justify-content: space-between; align-items: baseline; font-family: var(--label); font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink); }
@@ -3532,6 +3532,10 @@ button.nr-row { width: 100%; background: none; border-left: 0; border-right: 0; 
 .trk-save { bottom: calc(64px + env(safe-area-inset-bottom)); }
 .app.logging { padding-bottom: calc(24px + env(safe-area-inset-bottom)); }
 .app.logging .trk-save { bottom: calc(8px + env(safe-area-inset-bottom)); }
+/* Missed and Made pinned like the save bar, so the answer is under the thumb even when a second
+   putt's chips push the keypad past the fold. */
+.trk-made-missed { position: sticky; bottom: calc(64px + env(safe-area-inset-bottom)); z-index: 5; padding: 10px 0 8px; background: var(--paper); }
+.app.logging .trk-made-missed { bottom: calc(8px + env(safe-area-inset-bottom)); }
 button.trk-hole-name { border: 0; background: none; color: var(--ink); cursor: pointer; padding: 0; }
 
 /* The round reveal: under a second, any tap jumps to the end, nothing moves with Reduce Motion. */
@@ -4157,7 +4161,7 @@ button.tile:active { filter: brightness(0.97); }
 .brk-col { font-family: var(--label); font-size: 10px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; text-align: center; color: var(--ink-2); }
 .brk-k { display: flex; flex-direction: column; font-family: var(--label); font-size: 12px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--ink); }
 .brk-k small { font-family: var(--body); font-size: 11px; font-weight: 500; letter-spacing: 0; text-transform: none; color: var(--ink-2); }
-.brk-cell { display: flex; align-items: center; justify-content: center; height: 50px; padding: 0; border: 1.5px solid rgba(20, 57, 43, 0.16); border-radius: 10px; background: var(--card); color: var(--ink); cursor: pointer; }
+.brk-cell { display: flex; align-items: center; justify-content: center; height: 44px; padding: 0; border: 1.5px solid rgba(20, 57, 43, 0.16); border-radius: 10px; background: var(--card); color: var(--ink); cursor: pointer; }
 .brk-cell:disabled { opacity: 0.45; cursor: default; }
 .brk-cell.read { border-color: var(--accent); background: rgba(181, 96, 58, 0.12); }
 .brk-cell.broke { border-color: var(--ink); background: var(--ink); color: var(--paper); }
@@ -4166,14 +4170,14 @@ button.tile:active { filter: brightness(0.97); }
 .brk-status { display: inline-flex; align-items: center; height: 30px; padding: 0 12px; border-radius: 10px; background: #e9e5da; font-family: var(--label); font-size: 13px; font-weight: 700; color: var(--ink); }
 .brk-flip { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px; border: 1.5px solid rgba(20, 57, 43, 0.2); border-radius: 10px; background: none; font-family: var(--label); font-size: 13px; font-weight: 700; color: var(--ink); cursor: pointer; }
 .brk-flip.on { border-color: var(--ink); background: var(--ink); color: var(--paper); }
-.stk { margin-top: 18px; }
+.stk { margin-top: 14px; }
 .stk-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
 .stk-head > span { font-family: var(--label); font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink); }
 .stk-clean { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border: 1.5px solid var(--ink); border-radius: 999px; background: none; font-family: var(--label); font-size: 13px; font-weight: 700; color: var(--ink); cursor: pointer; }
 .stk-clean.on { background: var(--ink); color: var(--paper); }
-.stk-row { display: grid; grid-template-columns: 52px 1fr; align-items: center; gap: 8px; margin-top: 8px; }
+.stk-row { display: grid; grid-template-columns: 52px 1fr; align-items: center; gap: 8px; margin-top: 6px; }
 .stk-k { font-family: var(--label); font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-2); }
-.stk-seg { display: flex; height: 44px; padding: 3px; border-radius: 14px; background: #e9e5da; }
+.stk-seg { display: flex; height: 42px; padding: 3px; border-radius: 14px; background: #e9e5da; }
 .stk-seg > button { flex: 1; border: 0; border-radius: 10px; background: none; font-family: var(--label); font-size: 15px; font-weight: 600; color: var(--ink); cursor: pointer; }
 .stk-seg > button[aria-pressed='true'] { background: var(--ink); color: var(--paper); font-weight: 700; }
 .hs-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px; }
