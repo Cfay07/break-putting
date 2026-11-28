@@ -11,7 +11,7 @@ import { histories } from '../lib/practice';
 import { clock, setScoreShort } from '../lib/practiceView';
 import { go, replaceRoute } from '../lib/router';
 import { liveRound, makeRound } from '../lib/store';
-import { isStarter, startSession, STARTERS } from '../lib/starters';
+import { startSession, STARTERS } from '../lib/starters';
 import { CHECK_AFTER, TARGET_SESSION, useTarget } from '../lib/useTarget';
 import { usePractice } from '../lib/usePractice';
 import { SURFACE_LABELS, type SessionDef, type Surface } from '../lib/types';
@@ -22,7 +22,10 @@ const BLOCK_MIN = 4;
 const SURFACES: Surface[] = ['indoor', 'green'];
 
 /** Enough to start one without scrolling; the rest are a tap away. */
-const SESSIONS_SHOWN = 3;
+const SESSIONS_SHOWN = 1;
+
+/** Balls in one run of a drill, counted across its stations. */
+const ballsOf = (d: { stations: { balls: number }[] }) => d.stations.reduce((n, st) => n + (st.balls || 0), 0);
 
 export function SessionRow({ id }: { id: string }) {
   const { state, surface } = usePractice();
@@ -310,19 +313,20 @@ export function Practice({ openTest = false }: { openTest?: boolean } = {}) {
                       <button className="plan-main" onClick={() => setPreview({ drill: d })}>
                         <strong>{d.name}</strong>
                         <span>
-                          {[distanceText(d), d.beat ? 'with the beat' : '', lastOf(d.id)].filter(Boolean).join(' · ')}
+                          {[
+                            distanceText(d),
+                            ballsOf(d) ? `${ballsOf(d)} balls` : '',
+                            d.beat ? 'with the beat' : '',
+                            lastOf(d.id),
+                          ]
+                            .filter(Boolean)
+                            .join(' · ')}
                         </span>
                       </button>
                       <span className="today-min">{BLOCK_MIN} min</span>
                     </li>
                   ))}
                 </ol>
-                {surface === 'indoor' && target.kind === 'slice' && (
-                  <p className="today-note">
-                    A flat mat trains start line and speed. The read needs real slope, so on a sloped green switch to
-                    Green.
-                  </p>
-                )}
                 <button className="today-start" onClick={startPlan}>
                   {runSession?.id === TARGET_SESSION ? 'Back to it' : `Start · ${plan.length * BLOCK_MIN} min`}
                   <svg width="18" height="14" viewBox="0 0 18 14" aria-hidden="true">
@@ -367,7 +371,7 @@ export function Practice({ openTest = false }: { openTest?: boolean } = {}) {
 
       <div className="prac-h2">
         <h2>Run it again</h2>
-        {mySessions.length > SESSIONS_SHOWN && <a href="#/practice/sessions">All {mySessions.length} sessions</a>}
+        <a href="#/practice/sessions">All sessions</a>
       </div>
       <div className="quick-list">
         {!testIsTarget && (
@@ -396,17 +400,7 @@ export function Practice({ openTest = false }: { openTest?: boolean } = {}) {
             going={runSession?.id === x.id}
           />
         ))}
-        <div className="quick-foot">
-          <a className="linkish" href="#/practice/session-edit/new">
-            Build your own
-          </a>
-        </div>
       </div>
-      {!mySessions.some((x) => !isStarter(x.id)) && (
-        <p className="small muted" style={{ margin: '8px 0 0' }}>
-          Your team's practice file comes in from Settings, under Your data.
-        </p>
-      )}
 
       <div className="prac-h2">
         <h2>Tools</h2>

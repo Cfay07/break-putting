@@ -1,5 +1,8 @@
+import { go } from '../lib/router';
 import type { ShootSplit, Within } from '../lib/statsHome';
 
+/** The four biggest, like the mock. The bar above still carries every piece. */
+const LEGEND = 4;
 const SHADES = ['#14392b', '#4d6558', '#8c9a92', '#b8c1bb', '#d3d8d2', '#e2e5df', '#ebede8'];
 
 /**
@@ -40,7 +43,7 @@ export function ShootSplitCard({ split, within }: { split: ShootSplit; within: W
             ))}
           </div>
           <div className="ss-legs">
-            {losses.map((p, i) => (
+            {losses.slice(0, LEGEND).map((p, i) => (
               <div className="ss-leg" key={p.key}>
                 <i style={{ background: SHADES[i] }} />
                 <span>{p.label}</span>
@@ -55,10 +58,13 @@ export function ShootSplitCard({ split, within }: { split: ShootSplit; within: W
       )}
 
       {top && within && (
-        <p className="ss-within">
-          Inside {top.label}, <b>{within.label}</b> cost you the most: {(-within.perPutt).toFixed(2)} a putt
-          over {within.putts} putts.
-        </p>
+        <button className="ss-target" onClick={() => go('/practice')}>
+          <span>
+            Inside {top.label}, <b>{within.label}</b> cost you the most: {(-within.perPutt).toFixed(2)} a putt over{' '}
+            {within.putts} putts.
+          </span>
+          <span className="ss-target-go">Practice it →</span>
+        </button>
       )}
       {gains.length > 0 && (
         <p className="ss-note">

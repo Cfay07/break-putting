@@ -4242,3 +4242,6 @@ div.story-row { cursor: default; }
 .status-tag.static.on { border-color: var(--ink); color: var(--ink); }
 .list-head-right { display: flex; align-items: center; gap: 10px; flex: 0 0 auto; }
 .rounds-history-top { font-family: var(--label); font-size: 14px; font-weight: 700; color: var(--ink); text-decoration: none; white-space: nowrap; }
+.ss-target { display: flex; align-items: center; gap: 12px; width: 100%; margin-top: 14px; padding: 14px 14px 14px 16px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); color: var(--ink); text-align: left; font: inherit; font-size: 15px; line-height: 21px; cursor: pointer; }
+.ss-target > span:first-child { flex: 1; }
+.ss-target-go { flex: 0 0 auto; padding: 10px 14px; border-radius: 10px; background: var(--ink); color: var(--paper); font-family: var(--label); font-size: 14px; font-weight: 700; white-space: nowrap; }

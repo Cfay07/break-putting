@@ -479,7 +479,7 @@ function RoundStats({ topic }: { topic?: Topic }) {
   const home = (
     <>
       {scoreSplit && <ShootSplitCard split={scoreSplit} within={within} />}
-      <TargetLine />
+      {!(scoreSplit && within) && <TargetLine />}
       {where.length > 0 && <p className="topic-group">Where the strokes go</p>}
       {where.length > 0 && <TopicRows rows={where} />}
       {why.length > 0 && <p className="topic-group">Why you miss</p>}
