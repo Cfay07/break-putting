@@ -422,39 +422,8 @@ export function Track() {
             <span className={draft.made ? 'trk-result made' : 'trk-result'}>{draft.made ? 'Holed' : 'Missed'}</span>
           </div>
 
-          {!draft.made && (
-            <>
-              <div className="field-label">Where it finished</div>
-              <MissGrid
-                side={draft.missSide}
-                speed={draft.speed}
-                onPick={(missSide, speed) => {
-                  const wasLipCell = draft.missSide === 'online' && draft.speed === 'good';
-                  const isLipCell = missSide === 'online' && speed === 'good';
-                  setDraft({
-                    missSide,
-                    speed,
-                    ...(isLipCell ? { lip: true } : wasLipCell ? { lip: false } : {}),
-                  });
-                }}
-              />
-            </>
-          )}
-
-          {onTarget && (
-            <p className="target-flag">
-              Your target distance. Tag how it broke{targetType === 'slice' ? ' and the read' : ''}, and this putt counts
-              toward the check.
-            </p>
-          )}
-          {!showMore ? (
-            <button type="button" className="trk-more" onClick={() => setMoreFor(puttKey)}>
-              <span>
-                How it broke, the read and the stroke <small>optional</small>
-              </span>
-              <span aria-hidden="true">›</span>
-            </button>
-          ) : (
+          {/* The break comes first: it decides which side of the finish grid is high. */}
+          {showMore && (
             <>
               <div className="field-label">
                 How it broke
@@ -513,6 +482,43 @@ export function Track() {
                   </div>
                 </>
               )}
+            </>
+          )}
+          {!draft.made && (
+            <>
+              <div className="field-label">Where it finished</div>
+              <MissGrid
+                side={draft.missSide}
+                dirs={dirs}
+                speed={draft.speed}
+                onPick={(missSide, speed) => {
+                  const wasLipCell = draft.missSide === 'online' && draft.speed === 'good';
+                  const isLipCell = missSide === 'online' && speed === 'good';
+                  setDraft({
+                    missSide,
+                    speed,
+                    ...(isLipCell ? { lip: true } : wasLipCell ? { lip: false } : {}),
+                  });
+                }}
+              />
+            </>
+          )}
+
+          {onTarget && (
+            <p className="target-flag">
+              Your target distance. Tag how it broke{targetType === 'slice' ? ' and the read' : ''}, and this putt counts
+              toward the check.
+            </p>
+          )}
+          {!showMore ? (
+            <button type="button" className="trk-more" onClick={() => setMoreFor(puttKey)}>
+              <span>
+                How it broke, the read and the stroke <small>optional</small>
+              </span>
+              <span aria-hidden="true">›</span>
+            </button>
+          ) : (
+            <>
               {/* Same screen, no second step: the stroke gets tagged on nearly every putt, and a page
               change per putt is what made logging slower than before the redesign. */}
               {hasSide && (

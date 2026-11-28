@@ -107,6 +107,7 @@ export function PuttEditor({
           <MissGrid
             side={putt.missSide}
             speed={putt.speed}
+            dirs={dirs}
             onPick={(missSide, speed) => {
               const wasLip = putt.missSide === 'online' && putt.speed === 'good';
               const isLip = missSide === 'online' && speed === 'good';
