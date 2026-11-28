@@ -4288,7 +4288,7 @@ div.story-row { cursor: default; }
 .form-read { display: flex; flex-direction: column; gap: 2px; padding: 12px 0; border-top: 1px solid rgba(20, 57, 43, 0.14); }
 .form-read > div { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .form-read b { font-family: var(--display); font-size: 22px; font-weight: 700; line-height: 26px; color: var(--ink); }
-.form-read span { font-family: var(--label); font-size: 13px; font-weight: 600; color: var(--ink-2); }
+.form-read span { font-family: var(--label); font-size: 13px; font-weight: 600; color: var(--ink-2); text-align: right; }
 .form-read small { font-size: 13px; font-weight: 500; color: var(--ink-2); }
 .form-each { display: flex; align-items: center; justify-content: space-between; padding: 14px 0; border: 0; border-top: 1px solid rgba(20, 57, 43, 0.14); background: none; font-family: var(--label); font-size: 15px; font-weight: 700; color: var(--ink); cursor: pointer; }
 .form-each span { font-family: var(--body); font-size: 18px; }

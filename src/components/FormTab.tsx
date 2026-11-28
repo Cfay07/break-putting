@@ -89,12 +89,31 @@ export function FormTab({
             <small>Scored apart from the stroke.</small>
           </div>
         )}
+        {form.lips.length > 0 && <LipLine lips={form.lips} />}
         <button type="button" className="form-each" onClick={() => setOpen(true)}>
           See each putt <span aria-hidden="true">›</span>
         </button>
       </div>
       <StrokeTab round={round} baseline={baseline} />
       {open && <EachPutt form={form} onClose={() => setOpen(false)} />}
+    </div>
+  );
+}
+
+function LipLine({ lips }: { lips: Form['lips'] }) {
+  const n = lips.length;
+  const clean = lips.filter((l) => l.clean).length;
+  const note =
+    clean === n ? 'All struck clean. A lip-out never counts against Form.' : 'A lip-out never counts against Form by itself.';
+  return (
+    <div className="form-read">
+      <div>
+        <b className="num">
+          {n} {n === 1 ? 'lip-out' : 'lip-outs'}
+        </b>
+        <span>{list(lips.map((l) => `${l.d} ft on ${l.hole}`))}</span>
+      </div>
+      <small>{note}</small>
     </div>
   );
 }

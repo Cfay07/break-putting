@@ -46,7 +46,7 @@ export function readOf(p: Putt): 'right' | 'wrong' | null {
   const dirs = breakDirsOf(p);
   const neverTurned = !dirs.includes('L→R') && !dirs.includes('R→L');
   if (!neverTurned && p.readAs === 0 && p.brokeAs === undefined) return null;
-  const wrong = !!p.wrongWay || neverTurned || (p.brokeAs !== undefined && p.brokeAs !== p.readAs);
+  const wrong = !!p.wrongWay || (neverTurned && p.readAs > 0) || (p.brokeAs !== undefined && p.brokeAs !== p.readAs);
   return wrong ? 'wrong' : 'right';
 }
 
@@ -84,6 +84,8 @@ export interface Form {
   /** Per played hole: clean when every judged stroke on it was, null when none was judged. */
   holes: { hole: number; clean: boolean | null }[];
   read: { right: number; of: number; wrongHoles: number[] };
+  /** Putts that caught the cup and stayed out. Shown so you know they were left out of the count. */
+  lips: { hole: number; d: number; clean: boolean }[];
   /** Strokes gained per eighteen, kept so the Stats trial can check Form is not just this again. */
   sg18: number;
 }
@@ -110,6 +112,12 @@ export function formOf(round: Round, baseline: [number, number][]): Form | null 
   const reads = putts.filter((x) => x.read);
   const wrongHoles = [...new Set(reads.filter((x) => x.read === 'wrong').map((x) => x.hole))];
 
+  const lips = round.holes.flatMap((h) =>
+    h.putts
+      .filter((p) => p.lip && !p.made)
+      .map((p) => ({ hole: h.hole, d: p.d, clean: strokeJudged(p) && !strokeFaults(p).length })),
+  );
+
   const s = statsForHoles(round.holes, baseline);
   const sg18 = s.holesPlayed ? (s.sg / s.holesPlayed) * 18 : 0;
 
@@ -120,6 +128,7 @@ export function formOf(round: Round, baseline: [number, number][]): Form | null 
     putts,
     holes,
     read: { right: reads.filter((x) => x.read === 'right').length, of: reads.length, wrongHoles },
+    lips,
     sg18,
   };
 }

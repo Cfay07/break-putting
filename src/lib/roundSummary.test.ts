@@ -23,6 +23,19 @@ describe('round summary', () => {
     );
   });
 
+  it('calls a lipped short putt a lip-out, not a miss', () => {
+    const round = {
+      id: 'r',
+      date: '2026-11-28',
+      holes: [
+        { hole: 13, par: 4, putts: [p(16, false), p(1, true)] },
+        { hole: 14, par: 5, putts: [p(18, false), p(2, true)] },
+        { hole: 15, par: 3, putts: [{ d: 4, made: false, lip: true } as Putt, p(1, true)] },
+      ],
+    } as unknown as Round;
+    expect(roundSummary(round)).toBe('4-foot lip-out on 15 put 1 stroke on the card.');
+  });
+
   it('shortens course names to what you would say', () => {
     expect(shortCourse('The Club At Strawberry Creek')).toBe('Strawberry Creek');
     expect(shortCourse('Ives Grove Golf Links (Red/White)')).toBe('Ives Grove');

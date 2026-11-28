@@ -22,7 +22,8 @@ export function triggerOn(h: Hole): string | null {
   if (h.putts.length >= 4) return 'four-putt';
   if (h.putts.length >= 3) return 'three-putt';
   const missed = h.putts.slice(0, -1).find((p) => !p.made && p.d <= MAKEABLE.max);
-  return missed ? `missed ${missed.d} ft` : null;
+  if (!missed) return null;
+  return missed.lip ? `lipped out ${missed.d} ft` : `missed ${missed.d} ft`;
 }
 
 /**

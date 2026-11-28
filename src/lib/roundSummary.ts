@@ -34,9 +34,13 @@ export function roundSummary(round: Round): string | null {
     const threes = mistakes.filter((h) => h.putts.length >= 3);
     const shorts = mistakes.filter((h) => h.putts.length < 3);
     const lens = new Set(shorts.map((h) => h.putts[0].d));
+    const lipped = shorts.every((h) => h.putts.slice(0, -1).find((p) => !p.made)?.lip);
+    const plural = shorts.length > 1 ? 's' : '';
     const what =
       !threes.length && lens.size === 1
-        ? `Missed ${[...lens][0]}-footer${shorts.length > 1 ? 's' : ''} on ${list(shorts.map((h) => h.hole))}`
+        ? lipped
+          ? `${[...lens][0]}-foot lip-out${plural} on ${list(shorts.map((h) => h.hole))}`
+          : `Missed ${[...lens][0]}-footer${plural} on ${list(shorts.map((h) => h.hole))}`
         : !shorts.length
           ? `Three-putt${threes.length > 1 ? 's' : ''} on ${list(threes.map((h) => h.hole))}`
           : `Mistakes on ${list(mistakes.map((h) => h.hole))}`;

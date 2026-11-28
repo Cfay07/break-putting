@@ -37,6 +37,16 @@ describe('Form, per putt', () => {
     const f = formOf(r, DEFAULT_BASELINE)!;
     expect(f.clean).toBe(6);
     expect(f.read).toEqual({ right: 0, of: 1, wrongHoles: [2] });
+    expect(f.lips).toEqual([{ hole: 1, d: 5, clean: true }]);
+  });
+
+  it('scores a straight putt read straight as a right read, the way the picker says it', () => {
+    const r = round([
+      [judged(4, true, { readAs: 0, breakDirs: ['straight'] } as Partial<Putt>)],
+      [judged(15, false, { readAs: 1, breakDirs: ['straight'] } as Partial<Putt>)],
+      ...Array.from({ length: 4 }, () => [judged(6, true)]),
+    ]);
+    expect(formOf(r, DEFAULT_BASELINE)!.read).toEqual({ right: 1, of: 2, wrongHoles: [2] });
   });
 
   it('does not count a putt where only the strike was tagged', () => {
