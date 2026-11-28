@@ -43,10 +43,11 @@ import {
   unpublishPractice,
   unpublishRounds,
   withdrawRounds,
+  sharing,
 } from './lib/teams';
 import { resolveDrill } from './lib/drills';
 import { TEST_ID } from './lib/weeklyTest';
-import { accountName, currentSession, online, sharing } from './lib/cloud';
+import { accountName, currentSession, online } from './lib/cloud';
 import { syncQuietly } from './lib/sync';
 import { summarise } from './lib/teamSummary';
 import { findRound, liveRound, useApp } from './lib/store';

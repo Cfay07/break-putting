@@ -25,8 +25,8 @@ export interface Session {
   userId: string;
   /** What teams show you as. Stored on the auth user so it follows the account, not the phone. */
   name?: string;
-  /** What teammates can see. Off until the player turns it on, and stored on the account like the name. */
-  share?: Sharing;
+  /** What teammates can see, stored on the account like the name. Unset until the player picks. */
+  share?: Partial<Sharing>;
 }
 
 export interface Sharing {
@@ -74,8 +74,8 @@ function sessionFrom(data: TokenResponse): Session {
     userId: data.user.id,
     name: data.user.user_metadata?.name || undefined,
     share: {
-      rounds: data.user.user_metadata?.share_rounds === true,
-      live: data.user.user_metadata?.show_live === true,
+      rounds: data.user.user_metadata?.share_rounds,
+      live: data.user.user_metadata?.show_live,
     },
   };
 }
@@ -121,10 +121,6 @@ export async function saveAccountName(name: string): Promise<void> {
     throw new Error(data?.msg || data?.message || `Could not save your name (${res.status}).`);
   }
   keepSession({ ...session, name: name.trim() });
-}
-
-export function sharing(): Sharing {
-  return currentSession()?.share ?? { rounds: false, live: false };
 }
 
 export async function saveSharing(next: Sharing): Promise<void> {

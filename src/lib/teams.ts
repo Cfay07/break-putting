@@ -1,5 +1,5 @@
 import type { Reaction, TeamPracticeRow } from './feed';
-import { currentSession, online, saveAccountName, table } from './cloud';
+import { currentSession, online, saveAccountName, saveSharing, table, type Sharing } from './cloud';
 
 export interface TeamTheme {
   accent?: string;
@@ -114,12 +114,27 @@ export async function loadTeams(): Promise<TeamView> {
   return { teams, members, stats, plans };
 }
 
-export function createTeam(name: string, display?: string): Promise<Team> {
-  return rpc<Team>('create_team', { team_name: name, display: display ?? null });
+/**
+ * What this player shares. Joining a team is the yes, so a player on a team who never touched the
+ * switch shares their rounds. Live stays off until they turn it on.
+ */
+export function sharing(): Sharing {
+  const s = currentSession()?.share;
+  return { rounds: s?.rounds ?? onTeamCached(), live: s?.live ?? false };
 }
 
-export function joinTeam(code: string, display?: string): Promise<Team> {
-  return rpc<Team>('join_team', { code, display: display ?? null });
+/** Joining or starting a team turns Share my rounds on. A failed save is not worth failing the join. */
+async function shareOnJoin(team: Team): Promise<Team> {
+  await saveSharing({ ...sharing(), rounds: true }).catch(() => undefined);
+  return team;
+}
+
+export async function createTeam(name: string, display?: string): Promise<Team> {
+  return shareOnJoin(await rpc<Team>('create_team', { team_name: name, display: display ?? null }));
+}
+
+export async function joinTeam(code: string, display?: string): Promise<Team> {
+  return shareOnJoin(await rpc<Team>('join_team', { code, display: display ?? null }));
 }
 
 export async function leaveTeam(teamId: string): Promise<void> {
