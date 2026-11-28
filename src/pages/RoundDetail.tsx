@@ -22,9 +22,7 @@ import { courseOf, teeOf } from '../lib/courses';
 import { NINES_SEP } from '../lib/builtInCourses';
 import { useCourseRatings } from '../lib/useCourseRatings';
 import { RoundStory } from '../components/RoundTrophies';
-import { DistanceTable } from '../components/DistanceTable';
-import { LagMap } from '../components/LagMap';
-import { LagPanel } from '../components/LagPanel';
+import { DistanceTab, LagTab, PracticeTab, ReadsTab, StrokeTab } from '../components/RoundTabs';
 import { ReadPanel } from '../components/ReadPanel';
 import { PatternPanel } from '../components/PatternPanel';
 import { BeatBar } from '../components/BeatBar';
@@ -39,7 +37,7 @@ import { SpeedBars } from '../components/SpeedBars';
 import { Sheet } from '../components/Sheet';
 import { fmtDateLong, fmtWeekdayLong, pctText, signed, today } from '../lib/format';
 import { backLabel, go, previousRouteBut, replaceRoute } from '../lib/router';
-import { holesPlayed, lagSaves, ninesOf, pct, roundStats, suspectHoles } from '../lib/stats';
+import { holesPlayed, ninesOf, pct, roundStats, suspectHoles } from '../lib/stats';
 import { findRound, useApp } from '../lib/store';
 import { newsFrom } from '../lib/statsLocks';
 import { holeVsPar, holedOut, type Hole } from '../lib/types';
@@ -501,22 +499,45 @@ export function RoundDetail({ id, openHole }: { id: string; openHole?: number })
         ))}
       </div>
 
-      {tab === 'practice' && <RoundPractice round={round} stats={s} baseline={state.baseline} />}
-      {tab === 'distance' && <DistanceTable stats={s} countsOnly />}
-      {tab === 'stroke' && <RoundStroke round={round} rounds={state.rounds} baseline={state.baseline} form={form} />}
-      {tab === 'lag' && (
-        <>
-          <LagPanel stats={s} lag={lagSaves([round])} />
-          <p className="small muted" style={{ margin: '8px 0 0' }}>
-            Inside 10% means it went in or finished within a tenth of the putt's length.
-          </p>
-          <LagMap rounds={[round]} />
-        </>
-      )}
+      {tab === 'distance' && <DistanceTab stats={s} />}
+      {tab === 'lag' && <LagTab round={round} baseline={state.baseline} />}
       {tab === 'misses' && (
         <>
-          {read.judged > 0 && <ReadPanel read={read} />}
-          <PatternPanel stats={s} stroke={false} />
+          <ReadsTab round={round} baseline={state.baseline} />
+          {read.judged > 0 && (
+            <details className="more-numbers rt-more">
+              <summary>
+                <span>All the read numbers</span>
+                <span className="muted">By amount, by side, bias</span>
+              </summary>
+              <ReadPanel read={read} />
+              <PatternPanel stats={s} stroke={false} />
+            </details>
+          )}
+        </>
+      )}
+      {tab === 'stroke' && (
+        <>
+          <StrokeTab round={round} baseline={state.baseline} />
+          <details className="more-numbers rt-more">
+            <summary>
+              <span>Form, and how it was built</span>
+              <span className="muted">{form ? form.score.toFixed(1) : ''}</span>
+            </summary>
+            <RoundStroke round={round} rounds={state.rounds} baseline={state.baseline} form={form} />
+          </details>
+        </>
+      )}
+      {tab === 'practice' && (
+        <>
+          <PracticeTab round={round} stats={s} baseline={state.baseline} />
+          <details className="more-numbers rt-more">
+            <summary>
+              <span>More from this round</span>
+              <span className="muted">Conversion, target, replays</span>
+            </summary>
+            <RoundPractice round={round} stats={s} baseline={state.baseline} />
+          </details>
         </>
       )}
 
