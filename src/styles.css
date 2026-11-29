@@ -4389,3 +4389,10 @@ div.story-row { cursor: default; }
 /* A sheet's title row. It used the page's .topbar, which became the dark app bar and turned every
    sheet's title into ink on dark green. */
 .sheet-title { flex: 1; min-width: 0; margin: 0; font-family: var(--display); font-size: 26px; font-weight: 800; text-transform: uppercase; }
+/* Stroke: Clean or the faults, nothing else to fill in. */
+.stk .stk-clean { width: 100%; height: 48px; justify-content: center; gap: 8px; border-radius: 14px; font-size: 16px; }
+.stk-hint { margin: 8px 0 2px; font-size: 13px; color: var(--ink-2); }
+.stk-faults { display: flex; gap: 6px; }
+.stk-faults > button { flex: 1; height: 42px; border: 0; border-radius: 12px; background: #e9e5da; font-family: var(--label); font-size: 15px; font-weight: 600; color: var(--ink); cursor: pointer; touch-action: manipulation; }
+.stk-faults > button[aria-pressed='true'] { background: var(--ink); color: var(--paper); font-weight: 700; }
+.stk-saved { margin: 10px 0 0; font-size: 13px; color: var(--ink); }

@@ -1,108 +1,52 @@
-import { FACTORS, type Putt } from '../lib/types';
+import { onOf, strokeSaved, tapClean, tapFault, isClean, type Fault } from '../lib/strokeTap';
+import type { Putt } from '../lib/types';
 
-type Opt = { label: string; on: boolean; patch: () => Partial<Putt> };
+const ROWS: { k: string; faults: { f: Fault; label: string }[] }[] = [
+  { k: 'Face', faults: [{ f: 'toe', label: 'Toe' }, { f: 'heel', label: 'Heel' }] },
+  { k: 'Line', faults: [{ f: 'pull', label: 'Pulled' }, { f: 'push', label: 'Pushed' }] },
+  { k: 'Pace', faults: [{ f: 'decel', label: 'Decel' }, { f: 'accel', label: 'Accel' }] },
+  { k: 'Mind', faults: [{ f: 'uncommitted', label: 'Not committed' }] },
+];
 
 /**
- * How the putt was hit, one row per part of it: where on the face, the start line, the pace of
- * the stroke, and whether you were committed. Each row is one answer with the good one in the
- * middle. Clean says outright that nothing was wrong, so an untagged putt still means nobody
- * looked rather than a perfect stroke.
+ * How the putt was hit. One tap either way: Clean, or the thing that went wrong. Only faults are
+ * buttons, because the good answer in the middle of every row was a fourth of the screen and
+ * left people unsure whether all four rows had to be filled in. The line under it says exactly
+ * what was saved.
  */
 export function StrokeTags({ putt, onPatch }: { putt: Partial<Putt>; onPatch: (patch: Partial<Putt>) => void; selClass?: string }) {
-  const offCentre = putt.strike === 'toe' || putt.strike === 'heel';
-  const looked = !!putt.executionAssessed;
-  const clean = looked && !FACTORS.some((f) => putt[f]) && !offCentre;
-  const pair = (bad: 'push' | 'pull' | 'decel' | 'accel', other: 'push' | 'pull' | 'decel' | 'accel'): Opt => ({
-    label: '',
-    on: !!putt[bad],
-    patch: () => ({ [bad]: !putt[bad], [other]: false, executionAssessed: true }),
-  });
-  const middle = (a: 'push' | 'decel', b: 'pull' | 'accel'): Opt => ({
-    label: '',
-    on: looked && putt[a] === false && putt[b] === false,
-    patch: () => ({ [a]: false, [b]: false, executionAssessed: true }),
-  });
-
-  const rows: { k: string; opts: Opt[] }[] = [
-    {
-      k: 'Face',
-      opts: (['toe', 'centre', 'heel'] as const).map((s) => ({
-        label: s === 'centre' ? 'Middle' : s === 'toe' ? 'Toe' : 'Heel',
-        on: putt.strike === s,
-        patch: () => ({ strike: putt.strike === s ? undefined : s, executionAssessed: true }),
-      })),
-    },
-    {
-      k: 'Line',
-      opts: [
-        { ...pair('pull', 'push'), label: 'Pulled' },
-        { ...middle('push', 'pull'), label: 'On line' },
-        { ...pair('push', 'pull'), label: 'Pushed' },
-      ],
-    },
-    {
-      k: 'Pace',
-      opts: [
-        { ...pair('decel', 'accel'), label: 'Decel' },
-        { ...middle('decel', 'accel'), label: 'Smooth' },
-        { ...pair('accel', 'decel'), label: 'Accel' },
-      ],
-    },
-    {
-      k: 'Mind',
-      opts: [
-        {
-          label: 'Committed',
-          on: putt.uncommitted === false,
-          patch: () => ({ uncommitted: putt.uncommitted === false ? undefined : false, executionAssessed: true }),
-        },
-        {
-          label: 'Not committed',
-          on: putt.uncommitted === true,
-          patch: () => ({ uncommitted: putt.uncommitted === true ? undefined : true, executionAssessed: true }),
-        },
-      ],
-    },
-  ];
-
+  const clean = isClean(putt);
+  const saved = strokeSaved(putt);
   return (
     <div className="stk">
       <div className="stk-head">
         <span>The stroke</span>
-        <button
-          type="button"
-          className={clean ? 'stk-clean on' : 'stk-clean'}
-          aria-pressed={clean}
-          onClick={() =>
-            onPatch(
-              clean
-                ? { executionAssessed: undefined }
-                : {
-                    ...Object.fromEntries(FACTORS.map((f) => [f, false])),
-                    ...(offCentre ? { strike: undefined } : {}),
-                    executionAssessed: true,
-                  },
-            )
-          }
-        >
-          <svg width="12" height="10" viewBox="0 0 12 10" aria-hidden="true">
-            <path d="M1 5l3.5 3.5L11 1.5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
-          Clean, nothing wrong
-        </button>
       </div>
-      {rows.map((row) => (
+      <button type="button" className={clean ? 'stk-clean on' : 'stk-clean'} aria-pressed={clean} onClick={() => onPatch(tapClean(putt))}>
+        <svg width="14" height="12" viewBox="0 0 12 10" aria-hidden="true">
+          <path d="M1 5l3.5 3.5L11 1.5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+        Clean, nothing wrong
+      </button>
+      <p className="stk-hint">Or tap what went wrong. The rest is saved as good.</p>
+      {ROWS.map((row) => (
         <div className="stk-row" key={row.k}>
           <span className="stk-k">{row.k}</span>
-          <div className="stk-seg" role="group" aria-label={row.k}>
-            {row.opts.map((o) => (
-              <button key={o.label} type="button" aria-pressed={o.on} onClick={() => onPatch(o.patch())}>
-                {o.label}
+          <div className="stk-faults" role="group" aria-label={row.k}>
+            {row.faults.map(({ f, label }) => (
+              <button
+                key={f}
+                type="button"
+                aria-pressed={!!putt.executionAssessed && onOf(putt, f)}
+                onClick={() => onPatch(tapFault(putt, f))}
+              >
+                {label}
               </button>
             ))}
           </div>
         </div>
       ))}
+      {saved && <p className="stk-saved">{saved}</p>}
     </div>
   );
 }
