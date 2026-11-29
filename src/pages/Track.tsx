@@ -6,6 +6,7 @@ import { Keypad } from '../components/Keypad';
 import { MissGrid } from '../components/MissGrid';
 import { ReadBreak } from '../components/ReadBreak';
 import { StrokeTags } from '../components/StrokeTags';
+import { TrackCard } from '../components/TrackCard';
 import { Sheet } from '../components/Sheet';
 import { go, replaceRoute } from '../lib/router';
 import { bleedMarks, liveBleed } from '../lib/bleed';
@@ -245,14 +246,16 @@ export function Track() {
           </svg>
         </button>
       </div>
-      <div className="trk-strip" aria-hidden="true">
-        {round.holes.map((h) => (
-          <i
-            key={h.hole}
-            className={h.hole === track.hole ? 'now' : holedOut(h) || h.putts.some((p) => p.made) ? 'done' : undefined}
-          />
-        ))}
-      </div>
+      {!complete && (
+        <div className="trk-strip" aria-hidden="true">
+          {round.holes.map((h) => (
+            <i
+              key={h.hole}
+              className={h.hole === track.hole ? 'now' : holedOut(h) || h.putts.some((p) => p.made) ? 'done' : undefined}
+            />
+          ))}
+        </div>
+      )}
       <div className="trk-stats">
         {!quiet && scored.length > 0 && (
           <span>
@@ -280,12 +283,7 @@ export function Track() {
 
       {complete ? (
         <div className="trk-close">
-          <div className="trk-close-head">
-            <span>
-              <b className="num">{holedOut(hole) ? 0 : hole.putts.length}</b>
-              {holedOut(hole) ? 'chipped in' : hole.putts.length === 1 ? 'putt' : 'putts'}
-            </span>
-          </div>
+          {holedOut(hole) && <p className="trk-close-note">Chipped in. No putts on this hole.</p>}
           {hole.putts.length > 0 && (
             <div className="trk-close-putts">
               {hole.putts.map((p, i) => (
@@ -312,6 +310,13 @@ export function Track() {
             </div>
           )}
           {!quiet && ended && <p className="trk-close-note">Bleeding stopped. That par ended it.</p>}
+          <TrackCard
+            round={round}
+            now={hole.hole}
+            next={roundComplete ? undefined : next}
+            showScore={!quiet && !practice}
+            onPick={goHole}
+          />
           {roundComplete ? (
             <button
               className="btn btn-primary btn-wide trk-next"
@@ -540,7 +545,7 @@ export function Track() {
         </>
       )}
 
-      {!canFinish && (
+      {!complete && !canFinish && (
         <p className="small muted trk-short">
           {holesPlayed === 0
             ? 'Log a hole before finishing. Nine is the minimum a round can be saved at.'
@@ -548,20 +553,22 @@ export function Track() {
         </p>
       )}
 
-      <div className="btn-row trk-end">
-        <button className="btn" disabled={!canFinish} onClick={() => (practice ? finish() : setFinishing(true))}>
-          {practice ? 'Finish practice round' : 'Finish round'}
-        </button>
-        <ConfirmButton
-          style={{ flex: '0 0 auto' }}
-          label="Discard"
-          confirmLabel="Tap again to discard"
-          onConfirm={() => {
-            dispatch({ t: 'deleteRound', id: round.id });
-            replaceRoute(practice ? '/practice' : '/');
-          }}
-        />
-      </div>
+      {!complete && (
+        <div className="btn-row trk-end">
+          <button className="btn" disabled={!canFinish} onClick={() => (practice ? finish() : setFinishing(true))}>
+            {practice ? 'Finish practice round' : 'Finish round'}
+          </button>
+          <ConfirmButton
+            style={{ flex: '0 0 auto' }}
+            label="Discard"
+            confirmLabel="Tap again to discard"
+            onConfirm={() => {
+              dispatch({ t: 'deleteRound', id: round.id });
+              replaceRoute(practice ? '/practice' : '/');
+            }}
+          />
+        </div>
+      )}
 
       {allOpen && (
         <Sheet title="All holes" onClose={() => setAllOpen(false)}>

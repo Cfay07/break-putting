@@ -3308,13 +3308,13 @@ button.nr-row { width: 100%; background: none; border-left: 0; border-right: 0; 
 .trk-course i { width: 7px; height: 7px; flex: 0 0 auto; border-radius: 50%; background: var(--accent); }
 .trk-hole { display: flex; align-items: center; justify-content: space-between; margin-top: 14px; }
 .trk-arrow {
-  width: 56px;
-  height: 56px;
+  width: 44px;
+  height: 44px;
   display: grid;
   place-items: center;
-  border-radius: 14px;
-  border: 1.5px solid var(--line);
-  background: var(--card);
+  border-radius: 50%;
+  border: 0;
+  background: var(--sunk);
   color: var(--ink);
   cursor: pointer;
   touch-action: manipulation;
@@ -4345,3 +4345,44 @@ div.story-row { cursor: default; }
 .rv-star em { white-space: nowrap; }
 .story-row > .story-score { flex: 0 0 auto; }
 .story-score em { font-style: normal; font-family: var(--label); font-size: 13px; font-weight: 700; line-height: 16px; color: var(--ink); white-space: nowrap; }
+
+/* Hole close: the live card replaces the dot strip and the big putts count, and Next sits at the
+   bottom of the screen after every hole. Finish and Discard live on the putt screens. */
+.trk-close { min-height: calc(100dvh - 282px - env(safe-area-inset-bottom)); }
+.trk-close .trk-next { position: sticky; bottom: calc(8px + env(safe-area-inset-bottom)); margin-top: auto; z-index: 5; }
+.trk-close-putts span { border-width: 1px; }
+.trk-close .score-pick > button { border-width: 1px; }
+.tcard { display: flex; flex-direction: column; gap: 10px; padding-top: 14px; border-top: 1px solid var(--line); }
+.tcard-head { display: flex; justify-content: space-between; align-items: baseline; }
+.tcard-head span { font-family: var(--label); font-size: 13px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
+.tcard-head small { font-size: 13px; color: var(--ink-2); }
+.tcard-row { display: flex; }
+.tcard-row > button,
+.tcard-tot {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 0;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--ink);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.tcard-tot { flex: 0 0 44px; border-left: 1px solid var(--line); border-radius: 0; cursor: default; }
+.tcard-row small { font-family: var(--body); font-size: 12px; font-weight: 600; line-height: 14px; color: var(--ink-2); }
+.tcard-row em { min-height: 14px; font-style: normal; font-size: 12px; line-height: 14px; color: var(--ink-2); }
+.tcard-row .sc { height: 32px; display: flex; align-items: center; justify-content: center; font-family: var(--display); font-weight: 800; }
+.tcard-row .mk-n { font-size: 20px; min-width: 14px; }
+.tcard-row .mk { padding: 2px 4px; min-width: 30px; min-height: 30px; border-width: 1.5px; }
+.tcard-row .mk .mk { min-width: 0; min-height: 0; padding: 1px; }
+.tcard-tot b { height: 32px; display: flex; align-items: center; font-family: var(--display); font-size: 22px; font-weight: 800; }
+.tcard-row > .now { background: rgba(20, 57, 43, 0.06); }
+.tcard-row > .now small { color: var(--ink); font-weight: 700; }
+.tcard-row > .next small { color: var(--accent); font-weight: 700; }
+.tcard-row > .next i { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+.tcard-row > .todo small { opacity: 0.6; }
