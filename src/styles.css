@@ -4386,3 +4386,6 @@ div.story-row { cursor: default; }
 .tcard-row > .next small { color: var(--accent); font-weight: 700; }
 .tcard-row > .next i { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
 .tcard-row > .todo small { opacity: 0.6; }
+/* A sheet's title row. It used the page's .topbar, which became the dark app bar and turned every
+   sheet's title into ink on dark green. */
+.sheet-title { flex: 1; min-width: 0; margin: 0; font-family: var(--display); font-size: 26px; font-weight: 800; text-transform: uppercase; }
