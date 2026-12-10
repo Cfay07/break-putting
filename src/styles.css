@@ -853,7 +853,7 @@ button.pick:active { background-color: #f4f1e8; }
 
 .signin-lead { margin-bottom: 10px; }
 .signin-lead > strong { font-size: 15px; }
-.signin-lead > .btn { display: block; text-align: center; text-decoration: none; }
+.signin-lead > .btn { display: flex; text-decoration: none; }
 
 /* A course name can run long once the nines are in it. Let the name take the slack and keep the
    numbers where the eye expects them. */
