@@ -9,7 +9,6 @@ import { StrokeTags } from '../components/StrokeTags';
 import { TrackCard } from '../components/TrackCard';
 import { Sheet } from '../components/Sheet';
 import { go, replaceRoute } from '../lib/router';
-import { bleedMarks, liveBleed } from '../lib/bleed';
 import { ZONE_RANGE } from '../lib/pinpoint';
 import { liveRound, useApp } from '../lib/store';
 import { syncQuietly } from '../lib/sync';
@@ -110,10 +109,7 @@ export function Track() {
   const scored = round.holes.filter((h) => holeVsPar(h) !== undefined);
   const runningScore = scored.reduce((sum, h) => sum + (holeVsPar(h) ?? 0), 0);
   const totalStrokes = round.holes.reduce((sum, h) => sum + (h.strokes ?? 0), 0);
-  const bleed = liveBleed(round);
-  // Only the first par or better after a mistake, the same hole the scorecard ticks.
-  const ended = bleedMarks(round).ended.has(hole.hole) && (holeVsPar(hole) ?? 1) <= 0;
-  // Competitive rounds hide the score and the bleed drop without anyone remembering a setting.
+  // Competitive rounds hide the score without anyone remembering a setting.
   const quiet = (state.quietTrack ?? false) || !!round.competitive;
   const d = Number(track.distanceInput);
   const canSubmit = track.distanceInput !== '' && d >= 1;
@@ -256,14 +252,6 @@ export function Track() {
               <span>
                 <b className="num">{puttsSoFar}</b> putts
               </span>
-              {!quiet && (
-                <span className={bleed.strokes > 0 ? 'bled' : undefined}>
-                  <svg width="9" height="11" viewBox="0 0 16 18" aria-hidden="true">
-                    <path d="M8 1c3.2 3.9 5.5 6.7 5.5 9.7a5.5 5.5 0 0 1-11 0C2.5 7.7 4.8 4.9 8 1z" fill="currentColor" />
-                  </svg>
-                  <b className="num">{bleed.strokes}</b> bled
-                </span>
-              )}
             </div>
           </div>
         </div>
@@ -316,7 +304,7 @@ export function Track() {
             <div className="trk-close-score">
               <HoleScore
                 hole={hole}
-                note={!quiet && ended ? `That ${(holeVsPar(hole) ?? 0) < 0 ? 'birdie' : 'par'} stopped the bleed` : undefined}
+                quiet
                 onChange={(patch) => dispatch({ t: 'setHoleScore', roundId: round.id, hole: hole.hole, patch })}
               />
             </div>
