@@ -3,35 +3,23 @@ import { GREEN_SPEED_LABELS, GREEN_SPEED_STIMP, type Round } from '../lib/types'
 import { greensLevel } from '../lib/greens';
 import { Sheet } from './Sheet';
 
-type Word = 'Easy' | 'Average' | 'Tough' | 'Very tough';
-
-/** Slope is measured against 113, the standard course, for a bogey golfer. */
-export function courseWord(slope: number): Word {
-  return slope <= 113 ? 'Easy' : slope < 125 ? 'Average' : slope < 135 ? 'Tough' : 'Very tough';
-}
-
-const SPEED: Record<string, number> = { slow: 0, medium: 1, fast: 2, glass: 3 };
-
 /**
- * How hard the greens were to putt that day, from whatever is known: speed, the surface (bumpy or
- * aerated) and, where there is a map, how much the greens tilt. Each scores 0 to 3; the word is
- * the average, so a day with only a speed tag still gets one, read from that alone.
+ * How the greens were, in plain words and only from what is known: the speed and the surface you
+ * tagged when you started, and the slopes where the course has green maps. No verdict on top.
  */
-export function greensDay(round: Pick<Round, 'greenSpeed' | 'bumpy' | 'aerated'>, tilt: number | null) {
-  const parts: number[] = [];
-  if (round.greenSpeed) parts.push(SPEED[round.greenSpeed]);
-  if (round.aerated) parts.push(3);
-  else if (round.bumpy) parts.push(round.bumpy === 3 ? 2.5 : round.bumpy === 2 ? 1 : 0);
-  if (tilt !== null) parts.push({ Gentle: 0, Moderate: 1, Hard: 2, Severe: 3 }[greensLevel(tilt)]);
-  if (!parts.length) return null;
-  const avg = parts.reduce((a, b) => a + b, 0) / parts.length;
-  const word: Word = avg < 0.75 ? 'Easy' : avg < 1.5 ? 'Average' : avg < 2.25 ? 'Tough' : 'Very tough';
-  return word;
+export function greensWords(round: Pick<Round, 'greenSpeed' | 'bumpy' | 'aerated'>, tilt: number | null): string[] {
+  const words: string[] = [];
+  if (round.greenSpeed) words.push(GREEN_SPEED_LABELS[round.greenSpeed]);
+  if (round.aerated) words.push('Aerated');
+  else if (round.bumpy === 3) words.push('Bumpy');
+  else if (round.bumpy === 1) words.push('Smooth');
+  if (tilt !== null) words.push(`${greensLevel(tilt)} slopes`);
+  return words;
 }
 
 /**
- * Two words on the round page: how hard the course was and how hard the greens were. The numbers
- * behind each are one tap away, for the people who read slope and rating and the ones who don't.
+ * Two quiet pills on the round page: the tee's rating and slope as numbers, and how the greens
+ * were. Each opens the numbers behind it.
  */
 export function SetupPills({
   round,
@@ -45,22 +33,22 @@ export function SetupPills({
   onScout?: () => void;
 }) {
   const [open, setOpen] = useState<'course' | 'greens' | null>(null);
-  const greens = greensDay(round, tilt);
+  const words = greensWords(round, tilt);
   const surface = round.aerated ? 'Aerated' : round.bumpy ? { 1: 'Smooth', 2: 'Average', 3: 'Bumpy' }[round.bumpy] : null;
   return (
     <>
       {rated && (
         <button type="button" className="status-tag rd-setup" onClick={() => setOpen('course')}>
-          Course: {courseWord(rated.slope)}
+          Rating {rated.rating.toFixed(1)} · Slope {rated.slope}
         </button>
       )}
-      {greens && (
+      {words.length > 0 && (
         <button type="button" className="status-tag rd-setup" onClick={() => setOpen('greens')}>
-          Greens: {greens}
+          Greens: {words.join(' · ')}
         </button>
       )}
       {open === 'course' && rated && (
-        <Sheet title={`Course: ${courseWord(rated.slope)}`} onClose={() => setOpen(null)}>
+        <Sheet title="Rating and slope" onClose={() => setOpen(null)}>
           <div className="setup-rows">
             <div>
               <span>Rating</span>
@@ -72,13 +60,13 @@ export function SetupPills({
             </div>
           </div>
           <p className="small muted setup-note">
-            Rating is what a scratch golfer shoots from these tees. Slope says how much harder it plays for everyone
-            else: 113 is the standard course, and the higher it goes the more a bad day costs.
+            Rating is what a scratch golfer shoots from these tees. Slope is how much harder it plays for everyone
+            else: 113 is the standard course, and higher plays harder.
           </p>
         </Sheet>
       )}
-      {open === 'greens' && greens && (
-        <Sheet title={`Greens: ${greens}`} onClose={() => setOpen(null)}>
+      {open === 'greens' && words.length > 0 && (
+        <Sheet title="The greens" onClose={() => setOpen(null)}>
           <div className="setup-rows">
             {round.greenSpeed && (
               <div>
@@ -90,23 +78,22 @@ export function SetupPills({
             )}
             {surface && (
               <div>
-                <span>Surface</span>
+                <span>Condition</span>
                 <b>{surface}</b>
               </div>
             )}
             {tilt !== null && (
               <div>
-                <span>Contours</span>
+                <span>Slopes</span>
                 <b>
-                  {greensLevel(tilt)} <small>{tilt.toFixed(1)}% average tilt</small>
+                  {greensLevel(tilt)} <small>{tilt.toFixed(1)}% average</small>
                 </b>
               </div>
             )}
           </div>
           <p className="small muted setup-note">
-            From what you tagged when you started the round
-            {tilt !== null ? ' and the green maps for the holes you played' : ''}. Tag speed and the surface when you
-            start a round and this fills in.
+            Speed and condition are what you tagged when you started the round
+            {tilt !== null ? '; slopes come from the green maps for the holes you played' : ''}.
           </p>
           {tilt !== null && onScout && (
             <button type="button" className="btn btn-wide" onClick={() => (setOpen(null), onScout())}>

@@ -251,8 +251,8 @@ export function dirsFromPin(pin: MapPin): BreakDir[] {
  * played. Cut where the three mapped courses split: most modern greens sit near 1 to 2 percent,
  * and an average past 3 means few flat putts anywhere.
  */
-export function greensLevel(avgTilt: number): 'Gentle' | 'Moderate' | 'Hard' | 'Severe' {
-  return avgTilt < 1.8 ? 'Gentle' : avgTilt < 2.6 ? 'Moderate' : avgTilt < 3.2 ? 'Hard' : 'Severe';
+export function greensLevel(avgTilt: number): 'Gentle' | 'Moderate' | 'Steep' | 'Severe' {
+  return avgTilt < 1.8 ? 'Gentle' : avgTilt < 2.6 ? 'Moderate' : avgTilt < 3.2 ? 'Steep' : 'Severe';
 }
 
 /** Average tilt over the greens of the holes a round played, or null without maps for them. */
