@@ -4954,20 +4954,6 @@ div.story-row { cursor: default; }
 .goal-go { display: inline-flex; align-items: center; margin: -4px 0 14px 92px; padding: 6px 12px; border: 1.5px solid var(--ink); border-radius: 999px; background: none; font-family: var(--label); font-size: 13px; font-weight: 700; color: var(--ink); cursor: pointer; }
 .goal.now .goal-go { background: var(--ink); color: var(--paper); }
 
-/* Gained by month: thin bars off one hairline zero, green up, red down, the number on the bar. */
-.mg-head { border-bottom: 1px solid var(--line); }
-.mg-chart { gap: 6px; margin-top: 14px; }
-.mg-col { align-items: center; }
-.mg-tag { height: 16px; font-family: var(--label); font-size: 11px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--accent-ink); white-space: nowrap; }
-.mg-up { width: 100%; height: 76px; flex-direction: column; justify-content: flex-end; align-items: center; gap: 4px; border-bottom: 1px solid rgb(var(--ink-rgb) / 0.35); }
-.mg-down { width: 100%; height: 76px; flex-direction: column; justify-content: flex-start; align-items: center; gap: 4px; }
-.mg-up b { order: -1; }
-.mg-col em { width: 20px; border-radius: 3px 3px 0 0; background: var(--good); }
-.mg-col em.lost { border-radius: 0 0 3px 3px; background: var(--red); opacity: 0.85; }
-.mg-col b { margin-top: 0; font-size: 15px; line-height: 16px; }
-.mg-col small { margin-top: 6px; font-family: var(--label); font-size: 12px; font-weight: 600; color: var(--ink-2); }
-.mg-col.switch .mg-up { border-bottom-color: var(--accent); }
-
 /* The numbers that used to hide behind "All the numbers": open, and as ruled lines, not boxes. */
 .all-numbers { margin-top: 8px; }
 .trend-row { padding: 14px 0 10px; border-bottom: 1px solid var(--line); }
@@ -4983,3 +4969,30 @@ div.story-row { cursor: default; }
 .crop-zoom input { flex: 1; accent-color: var(--ink); }
 .crop-btns { display: flex; gap: 8px; margin-top: 14px; }
 .crop-btns .btn { flex: 1; }
+
+/* Form and Handicap pages: one big number, then ruled lines like the back of a scorecard. */
+.tp-hero { display: flex; align-items: center; gap: 18px; padding: 18px 0 16px; border-bottom: 1px solid var(--line); }
+.tp-big { font-family: var(--display); font-size: 84px; font-weight: 800; line-height: 76px; letter-spacing: -0.01em; color: var(--ink); }
+.tp-hero-side { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.tp-hero-side b { font-family: var(--display); font-size: 24px; font-weight: 800; line-height: 24px; text-transform: uppercase; color: var(--ink); }
+.tp-hero-side b.pos { color: var(--good); }
+.tp-hero-side span { font-size: 14px; font-weight: 500; line-height: 19px; color: var(--ink-2); }
+.tp-row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 50px; padding: 8px 0; border: 0; border-bottom: 1px solid var(--line); background: none; color: var(--ink); text-align: left; font: inherit; }
+.tp-link { cursor: pointer; }
+.tp-k { flex: 0 0 auto; min-width: 72px; font-family: var(--label); font-size: 16px; font-weight: 600; }
+.tp-sub { flex: 1; min-width: 0; font-size: 13px; font-weight: 500; color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tp-bar { flex: 1; height: 6px; border-radius: 3px; background: rgb(var(--ink-rgb) / 0.1); overflow: hidden; }
+.tp-bar em { display: block; height: 100%; border-radius: 3px; background: var(--red); }
+.tp-v { flex: 0 0 auto; display: flex; align-items: baseline; gap: 6px; font-family: var(--display); font-size: 22px; font-weight: 800; }
+.tp-v small { font-family: var(--label); font-size: 12px; font-weight: 600; color: var(--ink-2); }
+.tp-mark { flex: 0 0 14px; font-size: 10px; color: var(--accent); }
+.tp-row.counts .tp-k, .tp-row.counts .tp-v { color: var(--ink); }
+.tp-row:not(.counts) .tp-v { color: var(--ink-2); }
+.tp-note { margin: 10px 0 0; font-size: 13px; line-height: 19px; color: var(--ink-2); }
+.tp-bands { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 8px; font-family: var(--label); font-size: 12px; font-weight: 600; color: var(--ink-2); }
+.tp-bands span { display: inline-flex; align-items: center; gap: 6px; }
+.tp-bands i { width: 10px; height: 10px; border-radius: 2px; }
+.tp-callout { display: flex; flex-direction: column; gap: 4px; margin-top: 18px; padding: 14px 0 14px 14px; border-left: 3px solid var(--accent); }
+.tp-callout span { font-family: var(--label); font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent-ink); }
+.tp-callout strong { font-family: var(--display); font-size: 26px; font-weight: 800; line-height: 28px; text-transform: uppercase; }
+.tp-callout small { font-size: 13px; color: var(--ink-2); }

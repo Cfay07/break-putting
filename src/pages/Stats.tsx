@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { fmtIndex, indexHistory, MIN_SCORES, TREND_FROM } from '../lib/handicap';
+import { differentials, fmtIndex, indexHistory, MIN_SCORES, scoreToMove, scoringWindow, TREND_FROM } from '../lib/handicap';
 import { courseLabel } from '../lib/stats';
 import { backTeeFor } from '../lib/courses';
 import type { Round } from '../lib/types';
@@ -7,7 +7,7 @@ import { useCourseRatings } from '../lib/useCourseRatings';
 import { afterMistake, bleedSummary, MAKEABLE, type AfterMistake, type BleedSummary } from '../lib/bleed';
 import { fitMakeModel } from '../lib/makeability';
 import { formTrial } from '../lib/formTrial';
-import { formOf, formBand } from '../lib/form';
+import { FORM_BANDS, formBand, formOf, strokeJudged } from '../lib/form';
 import { readBias, beatSpread } from '../lib/xp';
 import { byStretch, byTrueness, conversion, tournamentVsCasual } from '../lib/situations';
 import { CompareRows, CompareTable } from '../components/CompareTable';
@@ -197,6 +197,16 @@ function RoundStats({ topic }: { topic?: Topic }) {
     const from = all.filter((h) => h.scores >= TREND_FROM).length >= 2 ? TREND_FROM : MIN_SCORES;
     return all.filter((h) => h.scores >= from);
   }, [filtered, rounds, state.rounds, courses]);
+  const hcpDiffs = useMemo(() => differentials(filtered ? rounds : state.rounds, courses), [filtered, rounds, state.rounds, courses]);
+  const hcpWindow = useMemo(() => scoringWindow(hcpDiffs), [hcpDiffs]);
+  const moveAt = useMemo(() => {
+    const last = [...(filtered ? rounds : state.rounds)]
+      .filter((r) => r.finished && !r.practice && hcpDiffs.some((d) => d.id === r.id && !d.nines))
+      .sort((a, b) => b.date.localeCompare(a.date))[0];
+    if (!last) return null;
+    const score = scoreToMove(hcpDiffs, last, courses);
+    return score === null ? null : { score, course: courseLabel(last), tee: last.tee ?? 'same' };
+  }, [filtered, rounds, state.rounds, hcpDiffs, courses]);
   const o = useMemo(() => overall(rounds, state.baseline), [rounds, state.baseline]);
   const conv = useMemo(() => conversion(rounds.filter((r) => r.finished && !r.practice)), [rounds]);
   const pressure = useMemo(() => tournamentVsCasual(rounds, state.baseline), [rounds, state.baseline]);
@@ -278,6 +288,32 @@ function RoundStats({ topic }: { topic?: Topic }) {
         .sort((a, b) => a.r.date.localeCompare(b.r.date)),
     [rounds, state.baseline],
   );
+  const faults = useMemo(() => {
+    const counts = new Map<string, number>();
+    let judged = 0;
+    for (const x of formRounds)
+      for (const fp of x.f.putts) {
+        if (!strokeJudged(fp.p)) continue;
+        judged++;
+        for (const name of fp.faults) counts.set(name, (counts.get(name) ?? 0) + 1);
+      }
+    const rows = [...counts.entries()].map(([name, n]) => ({ name, n })).sort((a, b) => b.n - a.n);
+    return { judged, rows };
+  }, [formRounds]);
+  const formByPutter = useMemo(() => {
+    const by = new Map<string, number[]>();
+    for (const x of formRounds) by.set(x.r.putterId, [...(by.get(x.r.putterId) ?? []), x.f.score]);
+    return [...by.entries()].map(([id, xs]) => ({
+      id,
+      name: state.putters.find((p) => p.id === id)?.name ?? 'A putter',
+      rounds: xs.length,
+      avg: xs.reduce((a, b) => a + b, 0) / xs.length,
+    }));
+  }, [formRounds, state.putters]);
+  const formEnds = useMemo(() => {
+    const sorted = [...formRounds].sort((a, b) => b.f.score - a.f.score);
+    return { best: sorted[0], worst: sorted[sorted.length - 1] };
+  }, [formRounds]);
   const miss = useMemo(() => missAnatomy(rounds), [rounds]);
   const grid = useMemo(() => missGrid(rounds), [rounds]);
   const shapes = useMemo(() => missShapes(rounds), [rounds]);
@@ -474,6 +510,10 @@ function RoundStats({ topic }: { topic?: Topic }) {
       ]
         .filter(Boolean)
         .join(', '),
+      num: nums.sg ?? null,
+      fmt: (v: number) => signed(v, 1),
+      better: 'up',
+      spark: o.points.length >= 3 ? o.points.map((p) => p.stats.sg * p.scale) : undefined,
     }),
     row({
       key: 'form',
@@ -482,6 +522,7 @@ function RoundStats({ topic }: { topic?: Topic }) {
       num: nums.form ?? null,
       fmt: (v: number) => v.toFixed(1),
       better: 'up',
+      spark: formRounds.length >= 3 ? formRounds.map((x) => x.f.score) : undefined,
     }),
     row({
       key: 'handicap',
@@ -789,71 +830,19 @@ function RoundStats({ topic }: { topic?: Topic }) {
                   No Form yet in these rounds. A round needs 6 putts with the whole stroke checked when you log them.
                 </p>
               )}
-                
-                {form && (
-                  <>
-                    <div className="stat-row">
-                      <span className="k">Tells you more than gained?</span>
-                      <span className="v small muted">
-                        {trial.verdict === 'waiting'
-                          ? `${trial.judged} of ${trial.needed} rounds`
-                          : `r = ${trial.r?.toFixed(3)}`}
-                      </span>
-                    </div>
-                    <p className="why-note">
-                      {trial.verdict === 'waiting' ? (
-                        <>
-                          Form only earns its place if it ranks rounds differently from strokes gained. The test needs{' '}
-                          <b>{trial.needed} rounds</b> with enough tagged strokes to carry a Form, and{' '}
-                          <b>{trial.judged}</b> have it. Until then this is an open question, not a passed one.
-                        </>
-                      ) : trial.verdict === 'retire' ? (
-                        <>
-                          <b>Form is a second name for strokes gained.</b> r = {trial.r?.toFixed(3)} across{' '}
-                          {trial.judged} judged rounds, and {trial.moved} change position. The threshold was written
-                          down before the answer was known, and this clears it. It should go the way expected makes
-                          went.
-                        </>
-                      ) : trial.verdict === 'keep' ? (
-                        <>
-                          <b>Form earns its place.</b> r = {trial.r?.toFixed(3)} across {trial.judged} judged rounds,
-                          with {trial.moved} changing position. It is measuring something strokes gained is not.
-                        </>
-                      ) : (
-                        <>
-                          <b>Undecided.</b> r = {trial.r?.toFixed(3)} across {trial.judged} judged rounds. Between the
-                          two thresholds, so it needs more rounds before anyone reaches for delete.
-                        </>
-                      )}
-                    </p>
-                    <div className="card">
-                      <div className="form-hero">
-                        <span className="form-big" style={{ color: formBand(form.avg).ink }}>
-                          {form.avg.toFixed(1)}
-                        </span>
-                        <span className="small muted">average over {form.rounds} rounds</span>
-                      </div>
-                      <div className="stat-row">
-                        <span className="k">Best / worst round</span>
-                        <span className="v num">
-                          {form.best.toFixed(1)} / {form.worst.toFixed(1)}
-                        </span>
-                      </div>
-                      <div className="stat-row">
-                        <span className="k">Clean strokes</span>
-                        <span className="v num">
-                          {form.clean} of {form.judged}
-                        </span>
-                      </div>
-                    </div>
-                    <p className="small muted" style={{ margin: '8px 0 0' }}>
-                      Form is the share of your tagged strokes that were clean, out of 10. Clean means no push, pull,
-                      decel, accel, toe or heel, and you were committed. Reads are scored on their own. A round needs 6
-                      putts with the whole stroke checked to get a Form, so rounds tagged before that was a step have
-                      none.
-                    </p>
-                  </>
-                )}
+              {form && (
+                <div className="tp-hero">
+                  <span className="tp-big num" style={{ color: formBand(form.avg).ink }}>
+                    {form.avg.toFixed(1)}
+                  </span>
+                  <span className="tp-hero-side">
+                    <b style={{ color: formBand(form.avg).ink }}>{formBand(form.avg).word}</b>
+                    <span>
+                      {form.clean} of {form.judged} strokes clean, {form.rounds} {form.rounds === 1 ? 'round' : 'rounds'}
+                    </span>
+                  </span>
+                </div>
+              )}
               {formRounds.length >= 2 && (
                 <>
                   <h2>Round by round</h2>
@@ -861,98 +850,197 @@ function RoundStats({ topic }: { topic?: Topic }) {
                     values={formRounds.map((x) => x.f.score)}
                     labels={formRounds.map((x) => `${fmtDate(x.r.date)} · ${courseLabel(x.r)} · Form ${x.f.score.toFixed(1)}`)}
                   />
+                  <div className="tp-bands">
+                    {FORM_BANDS.slice()
+                      .reverse()
+                      .map((b) => (
+                        <span key={b.word}>
+                          <i style={{ background: b.ink }} />
+                          {b.word} {b.min}+
+                        </span>
+                      ))}
+                  </div>
+                </>
+              )}
+              {faults.judged > 0 && (
+                <>
+                  <h2>What breaks your stroke</h2>
+                  {faults.rows.length === 0 && (
+                    <p className="topic-answer">Every stroke you checked was clean. Nothing to fix yet.</p>
+                  )}
+                  {faults.rows.map((f) => (
+                    <div key={f.name} className="tp-row">
+                      <span className="tp-k">{f.name[0].toUpperCase() + f.name.slice(1)}</span>
+                      <span className="tp-bar">
+                        <em style={{ width: `${(f.n / faults.rows[0].n) * 100}%` }} />
+                      </span>
+                      <span className="tp-v num">
+                        {f.n}
+                        <small>{Math.round((f.n / faults.judged) * 100)}%</small>
+                      </span>
+                    </div>
+                  ))}
+                  <p className="tp-note">
+                    Out of {faults.judged} strokes you checked. One stroke can have more than one fault.
+                  </p>
+                </>
+              )}
+              {formByPutter.length > 1 && (
+                <>
+                  <h2>By putter</h2>
+                  {formByPutter.map((x) => (
+                    <div key={x.id} className="tp-row">
+                      <span className="tp-k">{x.name}</span>
+                      <span className="tp-sub">
+                        {x.rounds} {x.rounds === 1 ? 'round' : 'rounds'}
+                      </span>
+                      <span className="tp-v num" style={{ color: formBand(x.avg).ink }}>
+                        {x.avg.toFixed(1)}
+                      </span>
+                    </div>
+                  ))}
+                </>
+              )}
+              {formRounds.length >= 2 && (
+                <>
+                  <h2>Best and worst</h2>
+                  {[formEnds.best, formEnds.worst].map((x, i) => (
+                    <button key={x.r.id} className="tp-row tp-link" onClick={() => go(`/round/${x.r.id}`)}>
+                      <span className="tp-k">{i === 0 ? 'Best' : 'Worst'}</span>
+                      <span className="tp-sub">
+                        {fmtDate(x.r.date)} · {courseLabel(x.r)}
+                      </span>
+                      <span className="tp-v num" style={{ color: formBand(x.f.score).ink }}>
+                        {x.f.score.toFixed(1)}
+                      </span>
+                    </button>
+                  ))}
                 </>
               )}
               {form && (
-                <div className="card form-test-line">
-                  <b>Form test:</b>{' '}
-                  {trial.verdict === 'waiting'
-                    ? `${trial.judged} of ${trial.needed} rounds. ${trial.needed - trial.judged} more with tagged putts tells you whether Form ranks rounds differently from strokes gained.`
-                    : trial.verdict === 'keep'
-                      ? 'passed. Form measures something strokes gained does not.'
-                      : trial.verdict === 'retire'
-                        ? 'failed. Form ranks rounds the same as strokes gained.'
-                        : 'undecided so far.'}
-                </div>
+                <>
+                  <h2>Does Form earn its place</h2>
+                  <p className="tp-note" style={{ marginTop: 10 }}>
+                    {trial.verdict === 'waiting'
+                      ? `Form only earns its place if it ranks rounds differently from strokes gained. The test needs ${trial.needed} rounds with enough tagged strokes, and ${trial.judged} have it so far.`
+                      : trial.verdict === 'keep'
+                        ? `Passed. r = ${trial.r?.toFixed(3)} across ${trial.judged} rounds, ${trial.moved} changing position. It measures something strokes gained does not.`
+                        : trial.verdict === 'retire'
+                          ? `Failed. r = ${trial.r?.toFixed(3)} across ${trial.judged} rounds. Form ranks rounds the same way strokes gained does.`
+                          : `Undecided. r = ${trial.r?.toFixed(3)} across ${trial.judged} rounds, between the two thresholds.`}
+                  </p>
+                  <p className="tp-note">
+                    Form is the share of your checked strokes that were clean, out of 10. Clean means no push, pull,
+                    decel, accel, toe or heel, and you were committed. A round needs 6 checked putts to get one.
+                  </p>
+                </>
               )}
             </>
           )}
 
           {!lock && topic === 'handicap' && (
             <>
-              {!filtered && handicap.length < 2 && (
+              {handicap.length < 2 && (
                 <p className="topic-answer">
-                  Shows once four scores are logged on tees with a rating. It works the standard way from your best
-                  scores, and rounds without a known tee do not count.
+                  {filtered
+                    ? 'Not enough scores on rated tees in these rounds for a handicap. It needs four.'
+                    : 'Shows once four scores are logged on tees with a rating. It works the standard way from your best scores, and rounds without a known tee do not count.'}
                 </p>
               )}
-                {filtered && handicap.length < 2 && (
-                  <div className="card trend-card">
-                    <span className="tiny">Handicap · {filterLabel(filter, state.putters)}</span>
-                    <p className="small muted" style={{ margin: '6px 0 0' }}>
-                      Not enough scores on rated tees in these rounds for a handicap. It needs four.
-                    </p>
-                  </div>
-                )}
-                {handicap.length >= 2 && (
-                  <div className="card trend-card">
-                    <div className="trend-head">
-                      <span className="tiny">Handicap{filtered ? ` · ${filterLabel(filter, state.putters)}` : ''}</span>
-                      <span className="trend-now">
-                        <span className="num">{fmtIndex(handicap[handicap.length - 1].index)}</span>
-                        <span className="tiny muted">from {fmtIndex(handicap[0].index)}</span>
+              {handicap.length >= 2 && (
+                <>
+                  <div className="tp-hero">
+                    <span className="tp-big num">{fmtIndex(handicap[handicap.length - 1].index)}</span>
+                    <span className="tp-hero-side">
+                      <b className={handicap[handicap.length - 1].index < handicap[0].index ? 'pos' : undefined}>
+                        {handicap[handicap.length - 1].index < handicap[0].index ? '▼' : '▲'} from {fmtIndex(handicap[0].index)}
+                      </b>
+                      <span>
+                        {hcpWindow.length} {hcpWindow.length === 1 ? 'score' : 'scores'}, best {hcpWindow.filter((d) => d.counts).length}{' '}
+                        count{filtered ? ` · ${filterLabel(filter, state.putters)}` : ''}
                       </span>
-                    </div>
-                    <Trend
-                      values={handicap.map((h) => h.index)}
-                      invert
-                      labels={handicap.map((h) => {
-                        const ids = h.id.split('+');
-                        const r = state.rounds.find((x) => x.id === ids[ids.length - 1]);
-                        const score = ids
-                          .map((id) => state.rounds.find((x) => x.id === id))
-                          .reduce((a, x) => a + (x?.holes.reduce((n, hole) => n + (hole.strokes ?? 0), 0) ?? 0), 0);
-                        return [
-                          fmtDate(h.date),
-                          r ? courseLabel(r) : '',
-                          String(score),
-                          `differential ${h.diff.toFixed(1)}`,
-                          `handicap ${fmtIndex(h.index)}`,
-                        ]
-                          .filter(Boolean)
-                          .join(' · ');
-                      })}
-                    />
-                    <p className="small muted" style={{ margin: '6px 0 0' }}>
-                      {filtered
-                        ? 'Only the rounds in this filter, worked out the standard way from their best scores on rated tees. Your real handicap counts every round.'
-                        : 'Worked out the standard way from your best scores on rated tees, from your eighth score on. Rounds without a known tee do not count. An estimate, not an official index.'}
-                    </p>
-                    {teeless.length > 0 && (
-                      <p className="small" style={{ margin: '6px 0 0' }}>
-                        {teeless.length} {teeless.length === 1 ? 'round has' : 'rounds have'} no tee, so{' '}
-                        {teeless.length === 1 ? 'it does' : 'they do'} not count.{' '}
-                        <button
-                          className="linkish"
-                          onClick={() =>
-                            teeless.forEach(({ r, pick }) =>
-                              dispatch({
-                                t: 'applyCourse',
-                                roundId: r.id,
-                                course: r.course ?? pick.course.name,
-                                courseId: pick.course.id,
-                                tee: pick.tee.name,
-                                pars: pick.tee.pars,
-                              }),
-                            )
-                          }
-                        >
-                          Count them off the back tees
-                        </button>
-                      </p>
-                    )}
+                    </span>
                   </div>
-                )}
+                  <Trend
+                    values={handicap.map((h) => h.index)}
+                    invert
+                    labels={handicap.map((h) => {
+                      const ids = h.id.split('+');
+                      const r = state.rounds.find((x) => x.id === ids[ids.length - 1]);
+                      return [fmtDate(h.date), r ? courseLabel(r) : '', `handicap ${fmtIndex(h.index)}`]
+                        .filter(Boolean)
+                        .join(' · ');
+                    })}
+                  />
+                </>
+              )}
+              {moveAt && (
+                <div className="tp-callout">
+                  <span>To bring it down</span>
+                  <strong>
+                    Shoot {moveAt.score} or better at {moveAt.course}
+                  </strong>
+                  <small>Off the {moveAt.tee} tees, holes capped at double bogey. A guide, not a promise.</small>
+                </div>
+              )}
+              {hcpWindow.length > 0 && (
+                <>
+                  <h2>The scores it reads</h2>
+                  {hcpWindow.map((d) => {
+                    const ids = d.id.split('+');
+                    const r = state.rounds.find((x) => x.id === ids[ids.length - 1]);
+                    const score = ids
+                      .map((id) => state.rounds.find((x) => x.id === id))
+                      .reduce((a, x) => a + (x?.holes.reduce((n, hole) => n + (hole.strokes ?? 0), 0) ?? 0), 0);
+                    return (
+                      <button
+                        key={d.id}
+                        className={d.counts ? 'tp-row tp-link counts' : 'tp-row tp-link'}
+                        onClick={() => r && go(`/round/${r.id}`)}
+                      >
+                        <span className="tp-mark">{d.counts ? '●' : ''}</span>
+                        <span className="tp-k">{score || '·'}</span>
+                        <span className="tp-sub">
+                          {fmtDate(d.date)} · {r ? courseLabel(r) : ''}
+                          {d.nines ? ' · nine' : ''}
+                        </span>
+                        <span className="tp-v num">{d.value.toFixed(1)}</span>
+                      </button>
+                    );
+                  })}
+                  <p className="tp-note">
+                    The number on the right is each round's differential: how far over the course rating you played,
+                    scaled by how hard the course is. A filled dot means it is one of the lowest, and those are what the
+                    handicap averages.{' '}
+                    {filtered
+                      ? 'Only the rounds in this filter count here.'
+                      : 'Worked out the standard way from rated tees. An estimate, not an official index.'}
+                  </p>
+                </>
+              )}
+              {teeless.length > 0 && (
+                <p className="tp-note">
+                  {teeless.length} {teeless.length === 1 ? 'round has' : 'rounds have'} no tee, so{' '}
+                  {teeless.length === 1 ? 'it does' : 'they do'} not count.{' '}
+                  <button
+                    className="linkish"
+                    onClick={() =>
+                      teeless.forEach(({ r, pick }) =>
+                        dispatch({
+                          t: 'applyCourse',
+                          roundId: r.id,
+                          course: r.course ?? pick.course.name,
+                          courseId: pick.course.id,
+                          tee: pick.tee.name,
+                          pars: pick.tee.pars,
+                        }),
+                      )
+                    }
+                  >
+                    Count them off the back tees
+                  </button>
+                </p>
+              )}
             </>
           )}
 

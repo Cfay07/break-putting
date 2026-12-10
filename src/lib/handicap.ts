@@ -152,3 +152,28 @@ export function indexMove(round: Round, rounds: Round[], courses: SavedCourse[])
   if (now === null || before === null) return null;
   return Math.round((now - before) * 10) / 10;
 }
+
+/** The last twenty scores, newest first, each marked if it is one of the lowest the index averages. */
+export function scoringWindow(diffs: Differential[]): (Differential & { counts: boolean })[] {
+  const last = diffs.slice(-WINDOW);
+  if (last.length < MIN_SCORES) return last.map((d) => ({ ...d, counts: false })).reverse();
+  const [, use] = TABLE.find(([upTo]) => last.length <= upTo)!;
+  const counting = new Set([...last].sort((a, b) => a.value - b.value).slice(0, use).map((d) => d.id));
+  return last.map((d) => ({ ...d, counts: counting.has(d.id) })).reverse();
+}
+
+/**
+ * Roughly what the next eighteen has to beat to pull the index down: a differential under the
+ * highest one that counts now, turned into a score off this round's tee (holes capped at double
+ * bogey). With twenty scores in, the one dropping off the back can move it too, so it is a guide.
+ */
+export function scoreToMove(diffs: Differential[], round: Round, courses: SavedCourse[]): number | null {
+  const window = scoringWindow(diffs);
+  const counting = window.filter((d) => d.counts);
+  if (!counting.length) return null;
+  const bar = Math.max(...counting.map((d) => d.value));
+  const tee = teeOf(round, courses);
+  if (!tee?.rating || !tee.slope || tee.pars.length !== 18) return null;
+  // Strictly under the bar: the highest whole score whose differential lands below it.
+  return Math.ceil(tee.rating + (bar * tee.slope) / 113) - 1;
+}
