@@ -15,7 +15,6 @@ import { liveRound, useApp } from '../lib/store';
 const SORTS = ['recent', 'best', 'worst'] as const;
 type Sort = (typeof SORTS)[number];
 const SORT_LABELS: Record<Sort, string> = { recent: 'Recent', best: 'Best', worst: 'Worst' };
-const BEST_WINDOW = 12;
 
 /** Round total relative to par when every played hole carries a par or vsPar, else null. */
 function roundVsPar(r: Round): number | null {
@@ -62,14 +61,6 @@ export function Rounds() {
     }
     return rows;
   }, [state.rounds, state.baseline, sort]);
-  // Copper claims only what it can back up: the best putting in the rounds on screen, not a season best.
-  const bestId = useMemo(() => {
-    if (sort !== 'recent') return null;
-    const recent = finished.slice(0, BEST_WINDOW);
-    if (recent.length < 3) return null;
-    const sg = (x: (typeof finished)[number]) => x.stats.sg * roundScale(x.round);
-    return recent.reduce((a, b) => (sg(b) > sg(a) ? b : a)).round.id;
-  }, [finished, sort]);
   const [open, setOpen] = useState(false);
   const currentPutter = state.putters.find((p) => p.active && !p.retired)?.id;
   const [showAll, setShowAll] = useState(false);
@@ -147,7 +138,6 @@ export function Rounds() {
 
       <div className="round-list">
         {shown.map(({ round: r, stats: s, mistakes, bled, form }, i) => {
-          const best = r.id === bestId;
           const sw = switchAt(i);
           const nHoles = holesPlayed(r) || r.holes.length;
           const vsPar = r.score !== undefined ? roundVsPar(r) : null;
@@ -170,7 +160,7 @@ export function Rounds() {
                   <em>By putter ›</em>
                 </a>
               )}
-            <button className={best ? 'round-card best' : 'round-card'} onClick={() => go(`/round/${r.id}`)}>
+            <button className="round-card" onClick={() => go(`/round/${r.id}`)}>
               <span className="score-badge">
                 <span className="score-badge-n num">{r.score ?? '--'}</span>
                 <span className="score-badge-holes num">
@@ -184,7 +174,7 @@ export function Rounds() {
                   {sort !== 'recent' && r.putterId !== currentPutter && <PutterTag putterId={r.putterId} />}
                 </span>
                 <span className="round-card-meta">
-                  {fmtDay(r.date)} · {s.totalPutts} putts{best ? ' · best putting lately' : ''}
+                  {fmtDay(r.date)} · {s.totalPutts} putts
                 </span>
               </span>
               <span className="round-card-right">

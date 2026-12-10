@@ -5173,3 +5173,12 @@ div.story-row { cursor: default; }
 .gb-what strong { font-family: var(--display); font-size: 19px; font-weight: 800; text-transform: uppercase; }
 .gb-what span { font-size: 15px; }
 .gb-what small { font-size: 12px; color: var(--ink-2); }
+
+/* Round page: how hard the course and the greens were, as a word, numbers a tap away */
+.rd-setup { cursor: pointer; }
+.setup-rows { display: flex; flex-direction: column; }
+.setup-rows > div { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); font-size: 16px; }
+.setup-rows > div > span { font-weight: 600; color: var(--ink); }
+.setup-rows b { font-family: var(--display); font-size: 22px; font-weight: 800; color: var(--ink); }
+.setup-rows b small { font-family: var(--body); font-size: 13px; font-weight: 500; color: var(--ink-2); }
+.setup-note { margin: 12px 0; }

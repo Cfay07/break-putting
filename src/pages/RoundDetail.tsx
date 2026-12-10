@@ -22,8 +22,11 @@ import { REVEAL_KEY } from './Track';
 import { Mark } from '../components/ScoreMark';
 import { teeOf } from '../lib/courses';
 import { useCourseRatings } from '../lib/useCourseRatings';
+import { loadGreens, roundGreensTilt, type GreenSet } from '../lib/greens';
+import { SetupPills } from '../components/SetupPills';
+import { GreensBook } from '../components/GreensBook';
 import { RoundStory } from '../components/RoundTrophies';
-import { greensWord, roundSummary, shortCourse } from '../lib/roundSummary';
+import { roundSummary, shortCourse } from '../lib/roundSummary';
 import { DistanceTab, LagTab, PracticeTab, ReadsTab } from '../components/RoundTabs';
 import { ReadPanel } from '../components/ReadPanel';
 import { PatternPanel } from '../components/PatternPanel';
@@ -66,6 +69,17 @@ export function RoundDetail({ id, openHole }: { id: string; openHole?: number })
   const courses = useCourseRatings();
   const round = findRound(state, id);
   const tee = round ? teeOf(round, courses) : undefined;
+  const [greenSet, setGreenSet] = useState<GreenSet | null>(null);
+  const [bookOpen, setBookOpen] = useState(false);
+  useEffect(() => {
+    if (!round || round.practice) return;
+    let live = true;
+    loadGreens(round).then((g) => live && setGreenSet(g));
+    return () => {
+      live = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [round?.courseId, round?.course]);
   const practice = !!round?.practice;
   // Back to wherever the round was opened from: Stats, a moment, a session. A reload has no
   // trail, so it falls back to the list the round lives in.
@@ -238,7 +252,16 @@ export function RoundDetail({ id, openHole }: { id: string; openHole?: number })
   const suspect = suspectHoles(round);
   const read = readError([round]);
   const summary = practice ? null : roundSummary(round, state.baseline);
-  const greens = greensWord(round);
+  // Rating and slope for the tee played, scaled to nine holes when a nine came off an eighteen.
+  const holesCount = holesPlayed(round) || round.holeCount;
+  const rated =
+    tee?.rating && tee.slope
+      ? {
+          rating: tee.pars.length === holesCount ? tee.rating : (tee.rating * holesCount) / tee.pars.length,
+          slope: tee.slope,
+        }
+      : null;
+  const greensTilt = greenSet ? roundGreensTilt(round, greenSet) : null;
   const form = round.practice ? null : formOf(round, state.baseline);
   const usualForm = (() => {
     const others = state.rounds
@@ -389,8 +412,13 @@ export function RoundDetail({ id, openHole }: { id: string; openHole?: number })
         {round.putterId && <PutterTag putterId={round.putterId} />}
         <span className="status-tag static">{holesPlayed(round) || round.holeCount} holes</span>
         {round.competitive && <span className="status-tag static on">Tournament</span>}
-        {greens && <span className="status-tag static">{greens[0].toUpperCase() + greens.slice(1)}</span>}
+        {!practice && (
+          <SetupPills round={round} rated={rated} tilt={greensTilt} onScout={() => setBookOpen(true)} />
+        )}
       </div>
+      {bookOpen && round.course && (
+        <GreensBook courseId={round.courseId} name={round.course} onClose={() => setBookOpen(false)} />
+      )}
 
       {!practice && (
         <>

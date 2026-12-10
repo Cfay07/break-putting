@@ -245,3 +245,22 @@ export function dirsFromPin(pin: MapPin): BreakDir[] {
   else if (pin.rise <= -1) dirs.push('downhill');
   return dirs;
 }
+
+/**
+ * How hard a course's greens are to putt, from the average whole-green tilt of the greens you
+ * played. Cut where the three mapped courses split: most modern greens sit near 1 to 2 percent,
+ * and an average past 3 means few flat putts anywhere.
+ */
+export function greensLevel(avgTilt: number): 'Gentle' | 'Moderate' | 'Hard' | 'Severe' {
+  return avgTilt < 1.8 ? 'Gentle' : avgTilt < 2.6 ? 'Moderate' : avgTilt < 3.2 ? 'Hard' : 'Severe';
+}
+
+/** Average tilt over the greens of the holes a round played, or null without maps for them. */
+export function roundGreensTilt(round: Round, set: GreenSet): number | null {
+  const keys = round.holes
+    .filter((h) => h.putts.length > 0 || (h.strokes ?? 0) > 0)
+    .map((h) => greenKey(round, h.hole))
+    .filter((k): k is string => !!k && !!set.greens[k]);
+  if (!keys.length) return null;
+  return keys.reduce((a, k) => a + greenTilt(set.greens[k]).pct, 0) / keys.length;
+}
