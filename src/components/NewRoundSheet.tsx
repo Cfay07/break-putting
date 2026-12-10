@@ -3,7 +3,7 @@ import { CoursePicker, fitPars, isNine, mergeCourses, teesFor, type CourseChoice
 import { Conditions } from './Conditions';
 import { GreenSpeedPick } from './GreenSpeedPick';
 import { Sheet } from './Sheet';
-import { ninesPart } from '../lib/builtInCourses';
+import { NAMED_NINES, NINES_SEP, ninesPart } from '../lib/builtInCourses';
 import { fmtDate, today } from '../lib/format';
 import { go } from '../lib/router';
 import { newId } from '../lib/storage';
@@ -83,6 +83,29 @@ export function NewRoundSheet({ onClose }: { onClose: () => void }) {
 
   const course = choice.courseId ? known.find((c) => c.id === choice.courseId) : undefined;
   const timesHere = course ? past.filter((r) => r.courseId === course.id) : [];
+
+  // A course with named nines stores each tee as "Red/White · Blue". Picking the nines and the
+  // box separately is three short rows instead of every pairing times every box.
+  const byNines = !!course && NAMED_NINES.has(course.id);
+  const courseTees = course ? teesFor(course, holeCount) : [];
+  const boxOf = (name?: string) => name?.split(NINES_SEP)[1];
+  const [frontNine, backNine] = byNines && choice.tee ? ninesPart(choice.tee).split('/') : [];
+  const ninesOnCourse = byNines ? [...new Set(courseTees.flatMap((t) => ninesPart(t.name).split('/')))] : [];
+  const pickNines = (front: string, back: string) => {
+    if (!course) return;
+    const pair = `${front}/${back}`;
+    const tee =
+      courseTees.find((t) => t.name === `${pair}${NINES_SEP}${boxOf(choice.tee)}`) ??
+      courseTees.find((t) => ninesPart(t.name) === pair);
+    if (tee) setChoice(choiceFrom(course, tee.name, holeCount));
+  };
+  /** Nine holes on one nine: any pairing that starts with it, played as its front half. */
+  const pickNine = (nine: string) => {
+    const other = ninesOnCourse.find((n) => n !== nine);
+    if (other) pickNines(nine, other);
+    setHalf('front');
+  };
+  const teeChips = byNines ? courseTees.filter((t) => ninesPart(t.name) === `${frontNine}/${backNine}`) : courseTees;
   const pickCourse = (c: SavedCourse) => {
     const holes = isNine(c) ? 9 : holeCount;
     if (holes !== holeCount) setHoleCount(holes);
@@ -177,17 +200,61 @@ export function NewRoundSheet({ onClose }: { onClose: () => void }) {
               .filter(Boolean)
               .join(' · ')}
           </span>
-          <div className="nr-tees">
-            {teesFor(course, holeCount).map((t) => (
-              <button
-                key={t.name}
-                type="button"
-                aria-pressed={choice.tee === t.name}
-                onClick={() => setChoice(choiceFrom(course, t.name, holeCount))}
-              >
-                {t.name}
-              </button>
+          {byNines &&
+            (holeCount === 9 ? (
+              <div className="nr-tee-row">
+                <span>Nine</span>
+                <div className="nr-tees">
+                  {ninesOnCourse.map((n) => (
+                    <button key={n} type="button" aria-pressed={frontNine === n} onClick={() => pickNine(n)}>
+                      {n}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ) : (
+              (['front', 'back'] as const).map((side) => (
+                <div key={side} className="nr-tee-row">
+                  <span>{side === 'front' ? 'Front' : 'Back'}</span>
+                  <div className="nr-tees">
+                    {ninesOnCourse.map((n) => {
+                      const other = side === 'front' ? backNine : frontNine;
+                      const on = (side === 'front' ? frontNine : backNine) === n;
+                      return (
+                        <button
+                          key={n}
+                          type="button"
+                          aria-pressed={on}
+                          onClick={() => {
+                            if (on) return;
+                            // Picking the nine already on the other side swaps them.
+                            const swap = n === other ? (side === 'front' ? frontNine : backNine) : other;
+                            if (side === 'front') pickNines(n, swap);
+                            else pickNines(swap, n);
+                          }}
+                        >
+                          {n}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              ))
             ))}
+          <div className={byNines ? 'nr-tee-row' : undefined}>
+            {byNines && <span>Tees</span>}
+            <div className="nr-tees">
+              {teeChips.map((t) => (
+                <button
+                  key={t.name}
+                  type="button"
+                  aria-pressed={choice.tee === t.name}
+                  onClick={() => setChoice(choiceFrom(course, t.name, holeCount))}
+                >
+                  {byNines ? boxOf(t.name) : t.name}
+                </button>
+              ))}
+            </div>
           </div>
         </div>
       ) : (
@@ -241,7 +308,7 @@ export function NewRoundSheet({ onClose }: { onClose: () => void }) {
             ))}
           </div>
         </div>
-        {holeCount === 9 && (choice.pars?.length ?? 0) > 9 && (
+        {holeCount === 9 && !byNines && (choice.pars?.length ?? 0) > 9 && (
           <div className="nr-row">
             <span>Nine</span>
             <div className="seg">
@@ -322,7 +389,13 @@ export function NewRoundSheet({ onClose }: { onClose: () => void }) {
           <span>Start round</span>
           {choice.name && (
             <small>
-              {[choice.name, choice.tee, holeCount === 9 ? '9 holes' : '18 holes'].filter(Boolean).join(' · ')}
+              {[
+                choice.name,
+                byNines && holeCount === 9 ? `${frontNine} nine · ${boxOf(choice.tee)}` : choice.tee,
+                holeCount === 9 ? '9 holes' : '18 holes',
+              ]
+                .filter(Boolean)
+                .join(' · ')}
             </small>
           )}
         </button>
