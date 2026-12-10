@@ -1,3 +1,4 @@
+import { CountMark } from './MomentMark';
 /**
  * The mark beside a record or streak on the round page, drawn from the app's own symbols: the
  * scorecard's birdie circle, the read curve, the three-putt dots, the cup and the putter face.
@@ -24,6 +25,7 @@ const KIND: Record<string, Kind> = {
 
 export function RecordMark({ metric, n }: { metric: string; n?: number }) {
   const kind = KIND[metric] ?? 'cup';
+  if (metric === 'birdies' && n !== undefined) return <CountMark kind="birdie" n={n} />;
   if (kind === 'birdie')
     return (
       <span className="rm-birdie num" aria-hidden="true">

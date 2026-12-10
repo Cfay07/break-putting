@@ -4379,7 +4379,7 @@ div.story-row { cursor: default; }
 /* Design 7 from Paper "NEW 4": mark, what it was, then the rank badge (T1, #1, or 8x for a streak). */
 .story-row { align-items: center; gap: 14px; min-height: 56px; padding: 8px 0; border-bottom: 1px solid rgb(var(--ink-rgb) / 0.12); }
 .story-row > i { display: none; }
-.story-row > .story-mark { flex: 0 0 30px; flex-direction: row; align-items: center; display: flex; justify-content: center; color: var(--ink); }
+.story-row > .story-mark { flex: 0 0 36px; flex-direction: row; align-items: center; display: flex; justify-content: center; color: var(--ink); }
 .rm-birdie { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border: 1.8px solid currentColor; border-radius: 50%; font-family: var(--display); font-size: 13px; font-weight: 800; }
 .story-what { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
 .story-badge { flex: 0 0 auto; min-width: 40px; height: 26px; padding: 0 10px; display: inline-flex; align-items: center; justify-content: center; gap: 1px; border-radius: 999px; background: rgb(var(--ink-rgb) / 0.07); font-style: normal; font-family: var(--display); font-size: 16px; font-weight: 800; color: var(--ink); }
@@ -5064,3 +5064,13 @@ div.story-row { cursor: default; }
 .lag-now .neg b { color: var(--red); }
 .lag-now small { font-size: 12px; line-height: 15px; color: var(--ink-2); }
 .lag-tag { paint-order: stroke; stroke: var(--card); stroke-width: 3px; }
+
+/* Bottom of a ranking sheet: the way into every record. */
+.rank-history { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 52px; margin-top: 12px; padding: 0 4px; border: 0; border-top: 1px solid var(--line); background: none; color: var(--ink); text-align: left; cursor: pointer; }
+.rank-history span { font-family: var(--label); font-size: 16px; font-weight: 700; }
+.rank-history small { flex: 1; font-size: 13px; color: var(--ink-2); }
+
+/* A mark with its count: the birdie head and a 3, an eagle and a 2. */
+.mark-count { display: inline-flex; align-items: center; gap: 2px; }
+.mark-count svg { width: 22px; height: auto; }
+.mark-count b { font-family: var(--display); font-size: 19px; font-weight: 800; line-height: 1; color: var(--ink); }

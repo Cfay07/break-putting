@@ -8,7 +8,8 @@ import { roundStreaks } from '../lib/streaks';
 import { holeVsPar, type Round } from '../lib/types';
 import { Sheet } from './Sheet';
 import { RecordMark } from './RecordMark';
-import { CrownHole, MomentMark } from './MomentMark';
+import { CountMark, CrownHole, MomentMark } from './MomentMark';
+import { formOf, type Form } from '../lib/form';
 import { Chevron } from './Chevron';
 import { fmtIndex, indexAt, indexMove } from '../lib/handicap';
 import { useCourseRatings } from '../lib/useCourseRatings';
@@ -55,7 +56,9 @@ export function RoundStory({
   const move = useMemo(() => indexMove(round, rounds, courses), [round, rounds, courses]);
 
   const stretch = useMemo(() => hotStretch(round), [round]);
+  const form = useMemo(() => formOf(round, baseline), [round, baseline]);
   const rows = highlightRows({
+    form,
     round,
     heads,
     runs,
@@ -152,6 +155,11 @@ export function RoundStory({
             Every round you have logged, best first. This round is marked.
           </p>
           <RankedList rows={list.rows} current={round.id} onPick={(id) => (setOpen(null), go(`/round/${id}`))} />
+          <button type="button" className="rank-history" onClick={() => (setOpen(null), go('/history'))}>
+            <span>Full history</span>
+            <small>Every record, streak and month</small>
+            <Chevron />
+          </button>
         </Sheet>
       )}
     </section>
@@ -210,6 +218,7 @@ function highlightRows({
   moments,
   stretch,
   onRank,
+  form,
 }: {
   round: Round;
   heads: RankLine[];
@@ -218,6 +227,7 @@ function highlightRows({
   moments: Moment[];
   stretch: Stretch | null;
   onRank: (key: string) => void;
+  form: Form | null;
 }): Row[] {
   const rows: Row[] = [];
   if (shot) {
@@ -225,10 +235,12 @@ function highlightRows({
   }
   for (const l of heads) {
     const top = l.rank === 1 && !l.since;
+    // Cleanest stroke is the round's Form, so it counts putts the way the Form page does.
+    const asForm = l.key === 'stroke' && form;
     rows.push({
       key: l.key,
       mark: <RecordMark metric={l.key} n={leadingNumber(l.value)} />,
-      title: `${l.label}, ${l.value}`,
+      title: asForm ? `${l.label}, ${form.clean} of ${form.judged}` : `${l.label}, ${l.value}`,
       sub: rankText(l),
       scores: [
         {
@@ -285,7 +297,7 @@ function highlightRows({
       const hardest = ms.reduce((a, m) => ((m.chance ?? 1) < (a.chance ?? 1) ? m : a));
       rows.push({
         key: `m-${kind}`,
-        mark: <MomentMark kind={kind} />,
+        mark: <CountMark kind={kind} n={ms.length} />,
         title: kind === 'chipin' ? `${ms.length} chip-ins` : `${ms.length} ${PLURAL[kind]}, ${list(ms.map((m) => m.d!))} ft`,
         sub: `On ${list(ms.map((m) => m.hole))}${hardest.chance !== null ? `. Hardest was ${chanceText(hardest.chance).replace(/^A/, 'a')}` : ''}`,
         scores: kind === 'chipin' ? [] : [{ value: signed(gained), label: 'Gained', tone: gained >= 0 ? 'good' : 'bad' }],

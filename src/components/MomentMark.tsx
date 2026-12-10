@@ -20,6 +20,16 @@ export function CrownHole({ size = 28, cup = INK }: { size?: number; cup?: strin
   );
 }
 
+/** A mark with how many: the birdie head and a 3 for three birdie putts. */
+export function CountMark({ kind, n }: { kind: MomentKind; n: number }) {
+  return (
+    <span className="mark-count">
+      <MomentMark kind={kind} />
+      <b className="num">{n}</b>
+    </span>
+  );
+}
+
 /** One ink mark per kind of moment, drawn on the 30 px slot the record icons use (Paper NEW 5, board D). */
 export function MomentMark({ kind }: { kind: MomentKind | 'oneputts' }) {
   switch (kind) {
@@ -40,14 +50,10 @@ export function MomentMark({ kind }: { kind: MomentKind | 'oneputts' }) {
       );
     case 'birdie':
       return (
-        <svg width="30" height="28" viewBox="0 0 34 32" aria-hidden="true">
-          <path d="M5 17 L1 13 L2 20 Z" fill={INK} />
-          <ellipse cx="14" cy="19" rx="10" ry="7.5" fill={INK} />
-          <circle cx="23" cy="11" r="5.5" fill={INK} />
-          <path d="M28 10 L32.5 11.5 L28 13 Z" fill={COPPER} />
-          <circle cx="24.5" cy="10" r="1.3" fill={PAPER} />
-          <path d="M8 18 C 11 22, 16 22, 19 18" fill="none" stroke={PAPER} strokeWidth="1.6" strokeLinecap="round" />
-          <path d="M12 26 V30 M16 26 V30" stroke={INK} strokeWidth="1.6" strokeLinecap="round" />
+        <svg width="28" height="23" viewBox="0 0 34 28" aria-hidden="true">
+          <circle cx="14" cy="15" r="11" fill={INK} />
+          <path d="M24 11.5 L33 15 L24 18.5 Z" fill={COPPER} />
+          <circle cx="17.5" cy="11.5" r="2" fill={PAPER} />
         </svg>
       );
     case 'eagle':
