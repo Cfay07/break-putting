@@ -1,5 +1,9 @@
-/** The par that stopped a bleed: a green bandaid where the scorecard used to put a check. */
-export function Bandaid({ size = 14, label }: { size?: number; label?: string }) {
+/**
+ * The par that stopped a bleed: a green bandaid where the scorecard used to put a check. A thin
+ * strip with a pale pad and two holes at each end, so it reads as a bandaid at 16px.
+ */
+export function Bandaid({ size = 16, label }: { size?: number; label?: string }) {
+  const holes = 'color-mix(in srgb, var(--good) 55%, black)';
   return (
     <svg
       className="bandaid"
@@ -11,8 +15,12 @@ export function Bandaid({ size = 14, label }: { size?: number; label?: string })
       aria-hidden={label ? undefined : true}
     >
       <g transform="rotate(-38 12 12)">
-        <rect x="1" y="7.6" width="22" height="8.8" rx="4.4" fill="var(--good)" />
-        <rect x="9" y="7.6" width="6" height="8.8" fill="color-mix(in srgb, var(--good) 40%, white)" />
+        <rect x="0.5" y="8" width="23" height="8" rx="4" fill="var(--good)" />
+        <rect x="8.6" y="8" width="6.8" height="8" fill="color-mix(in srgb, var(--good) 35%, white)" />
+        <circle cx="4.2" cy="10.6" r="1.05" fill={holes} />
+        <circle cx="4.2" cy="13.4" r="1.05" fill={holes} />
+        <circle cx="19.8" cy="10.6" r="1.05" fill={holes} />
+        <circle cx="19.8" cy="13.4" r="1.05" fill={holes} />
       </g>
     </svg>
   );
