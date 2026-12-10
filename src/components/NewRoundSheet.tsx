@@ -149,7 +149,7 @@ export function NewRoundSheet({ onClose }: { onClose: () => void }) {
         <div className="nr-course">
           <div className="nr-course-top">
             <span className="nr-eyebrow">
-              {favIds.includes(course.id) ? 'Favorite course' : course.id === last?.courseId ? 'Same as last time' : 'Course'}
+              {course.id === last?.courseId ? 'Last played' : favIds.includes(course.id) ? 'Favorite' : 'Course'}
             </span>
             <button
               type="button"
