@@ -4973,3 +4973,13 @@ div.story-row { cursor: default; }
 .trend-row { padding: 14px 0 10px; border-bottom: 1px solid var(--line); }
 .trend-row .tiny { font-family: var(--label); font-size: 14px; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--ink); }
 .trend-row .trend-now .num { font-family: var(--display); font-size: 22px; font-weight: 800; }
+
+/* Photo crop: the square you drag inside, the circle shows what the avatar keeps. */
+.crop-view { position: relative; margin: 4px auto 0; overflow: hidden; border-radius: 8px; background: var(--sunk); touch-action: none; cursor: grab; user-select: none; }
+.crop-view:active { cursor: grabbing; }
+.crop-view img { position: absolute; left: 0; top: 0; max-width: none; pointer-events: none; }
+.crop-ring { position: absolute; inset: 0; border-radius: 50%; box-shadow: 0 0 0 999px rgb(0 0 0 / 0.45); border: 2px solid rgb(255 255 255 / 0.9); pointer-events: none; }
+.crop-zoom { display: flex; align-items: center; gap: 12px; width: 280px; margin: 14px auto 0; font-family: var(--label); font-size: 13px; font-weight: 700; color: var(--ink); }
+.crop-zoom input { flex: 1; accent-color: var(--ink); }
+.crop-btns { display: flex; gap: 8px; margin-top: 14px; }
+.crop-btns .btn { flex: 1; }

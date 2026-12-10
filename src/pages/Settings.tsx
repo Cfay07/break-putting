@@ -1,5 +1,6 @@
 import { BUILT_IN_COURSES } from '../lib/builtInCourses';
-import { compressAvatar } from '../lib/avatar';
+import { loadImage } from '../lib/avatar';
+import { AvatarCrop } from '../components/AvatarCrop';
 import { canPromptInstall, isIOS, onHomeScreen, promptInstall, refreshApp } from '../lib/install';
 import { dedupeCourses } from '../lib/courses';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
@@ -665,12 +666,12 @@ function AvatarPicker() {
     .map((w) => w[0]!.toUpperCase())
     .join('');
 
+  const [cropping, setCropping] = useState<HTMLImageElement | null>(null);
   const onFile = async (file: File) => {
     setBusy(true);
     setErr('');
     try {
-      const dataUrl = await compressAvatar(file);
-      dispatch({ t: 'setAvatar', avatar: dataUrl });
+      setCropping(await loadImage(file));
     } catch (e) {
       setErr(e instanceof Error ? e.message : 'Could not use that photo.');
     } finally {
@@ -712,6 +713,16 @@ function AvatarPicker() {
           </p>
         )}
       </div>
+      {cropping && (
+        <AvatarCrop
+          img={cropping}
+          onClose={() => setCropping(null)}
+          onSave={(dataUrl) => {
+            dispatch({ t: 'setAvatar', avatar: dataUrl });
+            setCropping(null);
+          }}
+        />
+      )}
       <input
         ref={inputRef}
         type="file"
