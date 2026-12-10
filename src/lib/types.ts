@@ -97,9 +97,21 @@ export const GREEN_SPEED_STIMP: Record<GreenSpeed, string> = {
   glass: '13+',
 };
 
+/** Where the flag and the ball were on a green map, in that green's frame, and what the map read. */
+export interface MapPin {
+  flag: [number, number];
+  ball: [number, number];
+  /** Percent the hole sits above the ball along the line; negative is downhill. */
+  rise: number;
+  /** Average side slope across the line in percent; positive breaks left to right. */
+  side: number;
+}
+
 export interface Putt {
   d: number;
   made: boolean;
+  /** Set when the putt was pinned on a green map: casual rounds only, and only when you used it. */
+  map?: MapPin;
   missSide?: MissSide;
   speed?: Speed;
   /** Superseded by breakDirs; still read so older putts keep their tag. */
@@ -295,6 +307,8 @@ export interface TrackUI {
   phase: 'distance' | 'tags';
   distanceInput: string;
   draft: Partial<Putt> | null;
+  /** Flag and ball from the green map, kept until the putt is logged. */
+  pin?: MapPin;
 }
 
 export interface AppState {

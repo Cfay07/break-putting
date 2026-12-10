@@ -8,6 +8,8 @@ import { ReadBreak } from '../components/ReadBreak';
 import { StrokeTags } from '../components/StrokeTags';
 import { TrackCard } from '../components/TrackCard';
 import { Sheet } from '../components/Sheet';
+import { GreenOutline, GreenSheet } from '../components/GreenSheet';
+import { greenKey, loadGreens, type GreenSet } from '../lib/greens';
 import { go, replaceRoute } from '../lib/router';
 import { ZONE_RANGE } from '../lib/pinpoint';
 import { liveRound, useApp } from '../lib/store';
@@ -72,6 +74,19 @@ export function Track() {
   const [score, setScore] = useState('');
   const [moreFor, setMoreFor] = useState<string | null>(null);
   const [allOpen, setAllOpen] = useState(false);
+  const [greenOpen, setGreenOpen] = useState(false);
+  // Green maps are a casual-round extra: tournament rounds never load them (Rules of Golf 4.3).
+  const [greens, setGreens] = useState<GreenSet | null>(null);
+  const mapsAllowed = !!round && !round.competitive && !round.practice;
+  useEffect(() => {
+    if (!round || !mapsAllowed) return setGreens(null);
+    let live = true;
+    loadGreens(round).then((set) => live && setGreens(set));
+    return () => {
+      live = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [round?.courseId, round?.course, mapsAllowed]);
 
   // Every step lands in the same place. The window kept the last putt's scroll, so the next one
   // opened partway down with the keypad shifted and the hole header gone.
@@ -98,6 +113,9 @@ export function Track() {
 
   const { track } = state;
   const hole = round.holes.find((h) => h.hole === track.hole) ?? { hole: track.hole, putts: [] };
+  const greenName = greens ? greenKey(round, track.hole) : null;
+  const greenMap = greenName && greens ? greens.greens[greenName] : undefined;
+  const pinned = track.pin ? { map: track.pin } : {};
   const complete = holedOut(hole) || (hole.putts.length > 0 && hole.putts[hole.putts.length - 1].made);
   const roundComplete = round.holes.every((h) => holedOut(h) || h.putts.some((p) => p.made));
   const holesPlayed = round.holes.filter((h) => h.putts.length > 0 || holedOut(h)).length;
@@ -154,8 +172,9 @@ export function Track() {
     void syncQuietly(state, dispatch);
   };
 
-  const back = () => dispatch({ t: 'setTrack', patch: { phase: 'distance', distanceInput: '', draft: null } });
-  const goHole = (n: number) => dispatch({ t: 'setTrack', patch: { hole: n, phase: 'distance', distanceInput: '', draft: null } });
+  const back = () => dispatch({ t: 'setTrack', patch: { phase: 'distance', distanceInput: '', draft: null, pin: undefined } });
+  const goHole = (n: number) =>
+    dispatch({ t: 'setTrack', patch: { hole: n, phase: 'distance', distanceInput: '', draft: null, pin: undefined } });
   const tapIn = () => dispatch({ t: 'addPutt', putt: { d: 1, made: true } });
   const saveDraft = () => dispatch({ t: 'addPutt', putt: { ...draft, d: draft.d!, made: !!draft.made } });
   const puttNo = hole.putts.length + 1;
@@ -350,6 +369,12 @@ export function Track() {
                 Chipped in
               </button>
             )}
+            {greenMap && (
+              <button type="button" className={track.pin ? 'trk-chip trk-green on' : 'trk-chip trk-green'} onClick={() => setGreenOpen(true)}>
+                <GreenOutline map={greenMap} size={20} />
+                Green
+              </button>
+            )}
           </div>
           {hole.putts.length > 0 && (
             <div className="putt-log">
@@ -388,7 +413,7 @@ export function Track() {
             <button
               className="btn trk-missed"
               disabled={!canSubmit}
-              onClick={() => dispatch({ t: 'setTrack', patch: { phase: 'tags', draft: { d, made: false } } })}
+              onClick={() => dispatch({ t: 'setTrack', patch: { phase: 'tags', draft: { d, made: false, ...pinned } } })}
             >
               <svg width="26" height="16" viewBox="0 0 26 16" aria-hidden="true">
                 <circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" strokeWidth="2" />
@@ -401,8 +426,8 @@ export function Track() {
               disabled={!canSubmit}
               onClick={() =>
                 d >= BREAK_PROMPT_FROM && (!state.quickTags || inTarget(d))
-                  ? dispatch({ t: 'setTrack', patch: { phase: 'tags', draft: { d, made: true } } })
-                  : dispatch({ t: 'addPutt', putt: { d, made: true } })
+                  ? dispatch({ t: 'setTrack', patch: { phase: 'tags', draft: { d, made: true, ...pinned } } })
+                  : dispatch({ t: 'addPutt', putt: { d, made: true, ...pinned } })
               }
             >
               <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">
@@ -567,6 +592,23 @@ export function Track() {
             }}
           />
         </div>
+      )}
+
+      {greenOpen && greenMap && greens && (
+        <GreenSheet
+          map={greenMap}
+          title={`Hole ${track.hole}${greenName && /\D/.test(greenName) ? ` · ${greenName}` : ''}`}
+          source={greens.source}
+          onUse={
+            track.phase === 'distance'
+              ? (pin, feet) => {
+                  dispatch({ t: 'setTrack', patch: { distanceInput: String(feet), pin } });
+                  setGreenOpen(false);
+                }
+              : undefined
+          }
+          onClose={() => setGreenOpen(false)}
+        />
       )}
 
       {allOpen && (

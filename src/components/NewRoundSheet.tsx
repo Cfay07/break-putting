@@ -9,6 +9,8 @@ import { go } from '../lib/router';
 import { newId } from '../lib/storage';
 import { roundScale } from '../lib/stats';
 import { setStartingTheme } from '../lib/theme';
+import { hasGreens } from '../lib/greens';
+import { GreensBook } from './GreensBook';
 import { MAX_FAV_COURSES, makeRound, useApp } from '../lib/store';
 import { GREEN_SPEED_LABELS, GREEN_SPEED_STIMP, type GreenSpeed, type Round, type SavedCourse } from '../lib/types';
 
@@ -70,6 +72,7 @@ export function NewRoundSheet({ onClose }: { onClose: () => void }) {
   const [competitive, setCompetitive] = useState(false);
   const [greenSpeed, setGreenSpeed] = useState<GreenSpeed | undefined>(() => last?.greenSpeed);
   const [greensOpen, setGreensOpen] = useState(false);
+  const [bookOpen, setBookOpen] = useState(false);
   const [aerated, setAerated] = useState<boolean | undefined>();
   const [bumpy, setBumpy] = useState<number | undefined>();
   const [putterId, setPutterId] = useState(
@@ -241,6 +244,12 @@ export function NewRoundSheet({ onClose }: { onClose: () => void }) {
                 </div>
               ))
             ))}
+          {hasGreens(course.id, course.name) && (
+            <button type="button" className="nr-scout" onClick={() => setBookOpen(true)}>
+              Scout the greens ›
+            </button>
+          )}
+          {bookOpen && <GreensBook courseId={course.id} name={course.name} onClose={() => setBookOpen(false)} />}
           <div className={byNines ? 'nr-tee-row' : undefined}>
             {byNines && <span>Tees</span>}
             <div className="nr-tees">

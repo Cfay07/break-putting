@@ -5131,3 +5131,28 @@ div.story-row { cursor: default; }
 .fl-fix:active { background: rgb(var(--ink-rgb) / 0.14); }
 .fl-lock { height: 8px; margin: 14px 0 10px; border-radius: 4px; background: var(--sunk); overflow: hidden; }
 .fl-lock em { display: block; height: 100%; border-radius: 4px; background: var(--ink); }
+
+/* Green maps: casual rounds, from the Green button on the logging screen */
+.trk-green { display: inline-flex; align-items: center; gap: 6px; }
+.trk-green.on { border-color: var(--good); }
+.gm-wrap { position: relative; display: flex; justify-content: center; width: 100%; }
+.gm-canvas { display: block; touch-action: manipulation; border-radius: 10px; }
+.gm-front { position: absolute; left: 50%; bottom: -4px; transform: translate(-50%, 100%); font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-2); }
+.gm-prompt { margin: 26px 0 10px; text-align: center; font-size: 15px; font-weight: 600; color: var(--ink); }
+.gm-read { display: flex; flex-direction: column; padding: 12px 14px; border: 1.5px solid var(--ink); border-radius: 14px; background: var(--card); }
+.gm-feet { display: flex; align-items: baseline; gap: 6px; padding-bottom: 6px; }
+.gm-feet b { font-family: var(--display); font-size: 40px; font-weight: 800; line-height: 40px; }
+.gm-feet span { font-family: var(--display); font-size: 18px; font-weight: 800; text-transform: uppercase; }
+.gm-line { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding: 9px 0; border-top: 1px solid var(--line); font-size: 15px; }
+.gm-line strong { font-weight: 600; }
+.gm-line span { color: var(--ink); text-align: right; }
+.gm-actions { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+.gm-note { margin: 12px 0 0; }
+.nr-scout { justify-self: start; margin-top: 8px; padding: 0; border: 0; background: none; font: inherit; font-size: 13px; font-weight: 700; color: var(--good); cursor: pointer; }
+.gb-group + .gb-group { margin-top: 8px; }
+.gb-row { display: flex; align-items: center; gap: 14px; width: 100%; padding: 12px 0; border: 0; border-bottom: 1px solid var(--line); background: none; font: inherit; color: var(--ink); text-align: left; cursor: pointer; }
+.gb-shape { flex: 0 0 48px; display: flex; justify-content: center; color: var(--ink); }
+.gb-what { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.gb-what strong { font-family: var(--display); font-size: 19px; font-weight: 800; text-transform: uppercase; }
+.gb-what span { font-size: 15px; }
+.gb-what small { font-size: 12px; color: var(--ink-2); }
