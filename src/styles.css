@@ -10,6 +10,7 @@
   /* Was sage #8c9a92 at 2.6:1, which washes out in sun. Sage stays for rules and empty cells only. */
   --ink-3: #4d6558; /* was #5e6e65: faint grey text washed out in sunlight, so secondary text is moss everywhere */
   --sage: #8c9a92;
+  --on-sage: #0a1f17;
   --sunk: #e8e4d8;
   --press: #f4f1e8;
   --line: rgb(var(--ink-rgb) / 0.14);
@@ -25,6 +26,10 @@
   --bar: #14392b;
   --on-bar: #f2efe6;
   --fill: #14392b;
+  /* Accent for small text: the brand copper is too light under 13px on paper. */
+  --accent-text: #9a4d2c;
+  /* Accent that reads on the dark fill card. */
+  --fill-accent: #f0a47c;
   --fill-bd: #14392b;
   --on-fill: #f2efe6;
   --on-fill-muted: #b7cbc0;
@@ -33,7 +38,7 @@
   --sel-fg: #f2efe6;
   --card-bd: #14392b;
   --form-sharp: #15603b;
-  --form-solid: #2c8c54;
+  --form-solid: #23784a;
   --form-fair: #96690a;
   --form-loose: #a52a1f;
   --form-off: #6e1a12;
@@ -61,6 +66,7 @@
   --ink-2: #a9b8af;
   --ink-3: #a9b8af;
   --sage: #6a7d72;
+  --on-sage: #000000;
   --sunk: #172920;
   --press: #1e3529;
   --line: rgb(236 230 214 / 0.14);
@@ -73,6 +79,8 @@
   --good: #56cf8f;
   --good-rgb: 86 207 143;
   --fill: #1b4634;
+  --accent-text: #e09169;
+  --fill-accent: #f0a47c;
   --fill-bd: #347558;
   --on-fill: #f2efe6;
   --on-fill-muted: #b5c9bf;
@@ -340,7 +348,7 @@ p { line-height: 1.45; }
 .bar-row.wide .bar { grid-row: 2; grid-column: 1 / -1; }
 
 .split { display: flex; height: 26px; border-radius: var(--radius); overflow: hidden; border: 1px solid var(--line); }
-.split > div { display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; color: #f7f5ee; }
+.split > div { display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; color: var(--paper); }
 
 /* chips + segmented controls */
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -1239,7 +1247,7 @@ button.pick:active { background-color: var(--press); }
 }
 .beat-legend b { color: var(--ink); font-weight: 700; font-variant-numeric: tabular-nums; }
 .beat-jump {
-  background: none; border: none; padding: 0; font: inherit; color: var(--accent, var(--accent));
+  background: none; border: none; padding: 0; font: inherit; color: var(--accent-text);
   cursor: pointer; white-space: nowrap;
 }
 .beat-jump b { color: var(--ink); }
@@ -2719,7 +2727,7 @@ button.feed-live::after { content: '›'; margin-left: auto; font-size: 20px; co
 .lm-key span { display: inline-flex; align-items: center; }
 .lm-key i { display: inline-block; flex: none; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; }
 .lm-three { font-size: 7px; font-weight: 800; fill: #fff; text-anchor: middle; pointer-events: none; }
-.lm-three-key { display: inline-grid; place-items: center; width: 14px; height: 14px; margin-right: 5px; border-radius: 50%; background: var(--red); color: #fff; font-size: 9px; font-weight: 800; flex: none; line-height: 1; }
+.lm-three-key { display: inline-grid; place-items: center; width: 14px; height: 14px; margin-right: 5px; border-radius: 50%; background: var(--red); color: var(--paper); font-size: 9px; font-weight: 800; flex: none; line-height: 1; }
 .lm-avg { fill: none; stroke: var(--ink); stroke-width: 1.4; stroke-dasharray: 4 3; }
 .lm-avg-label { font-size: 8.5px; font-weight: 700; fill: var(--ink); paint-order: stroke; stroke: var(--card); stroke-width: 3px; }
 .lm-slopes { margin-bottom: 6px; }
@@ -2908,7 +2916,7 @@ span.dial-end { cursor: default; }
 .hole-card th:first-child, .hole-card td:first-child { text-align: left; }
 .hole-card th { font-size: 10px; }
 .hc-par { display: block; font-size: 10px; color: var(--ink-3); }
-.hole-card td.zero { color: var(--ink-3); opacity: 0.6; }
+.hole-card td.zero { color: var(--ink-3); opacity: 0.85; }
 .hole-card td.pos { color: var(--good); font-weight: 800; }
 .hole-card td.neg { color: var(--red); font-weight: 800; }
 .hole-card tr.hc-total td { border-top: 2px solid var(--ink); font-weight: 800; color: var(--ink); }
@@ -3490,7 +3498,7 @@ button.nr-row { width: 100%; background: none; border-left: 0; border-right: 0; 
 .putt-pill { font-family: var(--label); font-weight: 700; }
 .readout { display: flex; align-items: baseline; justify-content: center; gap: 6px; margin: 8px 0 4px; }
 .readout .d { font-family: var(--display); font-size: 68px; font-weight: 900; line-height: 1; color: var(--ink); }
-.readout .d.dim { color: rgb(var(--ink-rgb) / 0.25); }
+.readout .d.dim { color: rgb(var(--ink-rgb) / 0.3); }
 .readout .unit { font-family: var(--display); font-size: 28px; font-weight: 800; letter-spacing: 0; text-transform: uppercase; color: var(--ink-2); }
 .trk-quick { display: flex; gap: 6px; }
 .trk-quick button {
@@ -3775,6 +3783,9 @@ button.tile:active { filter: brightness(0.97); }
 .topic-page tbody td .small { font-family: var(--body); font-size: 12px; font-weight: 500; }
 .topic-page .topic-answer { position: relative; margin: 14px 0 0; padding: 14px 16px 14px 26px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); font-size: 16px; line-height: 1.45; }
 .topic-page .topic-answer::before { content: ''; position: absolute; left: 14px; top: 14px; bottom: 14px; width: 3px; border-radius: 2px; background: var(--accent); }
+/* A locked page's card already frames it: the callout inside drops its own box, so it is one card, not two. */
+.topic-page .locked-topic .topic-answer { margin: 0 0 10px; padding: 0 0 0 14px; border: 0; background: none; }
+.topic-page .locked-topic .topic-answer::before { left: 0; top: 2px; bottom: 2px; }
 .topic-page p.small.muted, .topic-page p.note { margin: 10px 0 0; font-size: 13px; line-height: 1.45; color: var(--ink-3); }
 .share-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px 10px; padding: 12px 0 0; }
 .share-k { font-family: var(--label); font-size: 16px; font-weight: 600; color: var(--ink); }
@@ -5049,7 +5060,7 @@ div.story-row { cursor: default; }
 .fp-row.leak .fp-k small, .fp-row.leak > b { color: var(--red); }
 .fp-row.leak .fp-bar em { background: var(--red); }
 .fp-leak { display: flex; flex-direction: column; gap: 10px; margin-top: 16px; padding: 16px; border-radius: 12px; background: var(--fill); border: 1px solid var(--fill-bd); color: var(--on-fill); }
-.fp-leak-k { font-family: var(--label); font-size: 11px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--accent); }
+.fp-leak-k { font-family: var(--label); font-size: 11px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--fill-accent); }
 .fp-leak strong { font-family: var(--display); font-size: 28px; font-weight: 800; line-height: 28px; text-transform: uppercase; }
 .fp-leak p { margin: 0; font-size: 14px; line-height: 20px; color: var(--on-fill-muted); }
 .fp-leak-go { height: 46px; border: 0; border-radius: 999px; background: var(--paper); font-family: var(--display); font-size: 18px; font-weight: 800; letter-spacing: 0.02em; text-transform: uppercase; color: var(--ink); cursor: pointer; }
@@ -5150,7 +5161,10 @@ div.story-row { cursor: default; }
 .gm-line strong { font-weight: 600; }
 .gm-line span { color: var(--ink); text-align: right; }
 .gm-actions { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
-.gm-note { margin: 12px 0 0; }
+.gm-note { margin: 8px 0 0; }
+.gm-key { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 12px; margin-top: 14px; font-family: var(--label); font-size: 12px; font-weight: 700; color: var(--ink); }
+.gm-key span { display: inline-flex; align-items: center; gap: 5px; }
+.gm-key i { width: 16px; height: 12px; border-radius: 3px; border: 1px solid rgb(var(--ink-rgb) / 0.25); }
 .nr-scout { justify-self: start; margin-top: 8px; padding: 0; border: 0; background: none; font: inherit; font-size: 13px; font-weight: 700; color: var(--good); cursor: pointer; }
 .gb-group + .gb-group { margin-top: 8px; }
 .gb-row { display: flex; align-items: center; gap: 14px; width: 100%; padding: 12px 0; border: 0; border-bottom: 1px solid var(--line); background: none; font: inherit; color: var(--ink); text-align: left; cursor: pointer; }

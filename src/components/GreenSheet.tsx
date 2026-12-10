@@ -191,6 +191,30 @@ export function GreenSheet({
         ctx.fill();
       }
 
+    // Slope in percent printed across the green like a green book: every four yards, set between
+    // the arrows, with a paper halo so it reads over the shading in sun.
+    const paper = css.getPropertyValue('--paper').trim() || '#f2efe6';
+    const numStep = 4 * YD;
+    ctx.font = `700 ${Math.max(11, Math.min(14, scale * 0.55))}px "Barlow Condensed", system-ui, sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.lineJoin = 'round';
+    for (let u = Math.ceil(umin / numStep) * numStep + YD; u < umax; u += numStep)
+      for (let v = Math.ceil(vmin / numStep) * numStep + YD; v < vmax; v += numStep) {
+        // Only where the whole number fits on the green, so none run over the outline.
+        const half = 14 / scale;
+        if (![[-half, 0], [half, 0], [0, half * 0.6], [0, -half * 0.6]].every(([du, dv]) => inside(map.outline, u + du, v + dv)))
+          continue;
+        const [gu, gv] = slopeAt(map, u, v);
+        const label = (Math.hypot(gu, gv) * 100).toFixed(1);
+        const [x, y] = toPx(u, v);
+        ctx.lineWidth = 3.5;
+        ctx.strokeStyle = paper;
+        ctx.strokeText(label, x, y);
+        ctx.fillStyle = ink;
+        ctx.fillText(label, x, y);
+      }
+
     ctx.strokeStyle = ink;
     ctx.lineWidth = 3.5;
     ctx.lineJoin = 'round';
@@ -361,9 +385,17 @@ export function GreenSheet({
           </button>
         )}
       </div>
+      <div className="gm-key" aria-label="Slope key">
+        {SHADES.map(([lim, col], i) => (
+          <span key={lim}>
+            <i style={{ background: col }} />
+            {i === SHADES.length - 1 ? `${SHADES[i - 1][0]}%+` : `${i === 0 ? 0 : SHADES[i - 1][0]}–${lim}%`}
+          </span>
+        ))}
+      </div>
       <p className="small muted gm-note">
-        Arrows run downhill; darker is steeper. From {source} and OpenStreetMap outlines. Not checked against this green
-        yet.
+        Numbers are the slope in percent. Arrows run downhill. Each square is 1 yard. From {source} and OpenStreetMap
+        outlines; not checked against this green yet.
       </p>
     </Sheet>
   );

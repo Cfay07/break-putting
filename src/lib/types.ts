@@ -571,7 +571,8 @@ const BLACK = '#141414';
 
 /** Putter pills take the brand's colour, so you can read the tag without reading the words. */
 const BRAND_PILLS: { match: RegExp; bg: string; ink: string }[] = [
-  { match: /scotty|cameron|phantom\s?x|titleist/i, bg: '#c8102e', ink: BLACK },
+  // White on Scotty red, as on the headcover; black on it read at 3:1.
+  { match: /scotty|cameron|phantom\s?x|titleist/i, bg: '#c8102e', ink: WHITE },
   // Before Odyssey, so a TRTL reads as its own dark green rather than Odyssey teal.
   { match: /\btrtl\b|turtle/i, bg: '#1e4632', ink: WHITE },
   { match: /odyssey|toulon|callaway/i, bg: '#0e9594', ink: BLACK },

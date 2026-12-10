@@ -26,6 +26,12 @@ export function Bar({
   );
 }
 
+/**
+ * The label colour that reads on a segment. Ink-family fills flip between themes, so the label is
+ * the paper colour, which flips the other way; sage is mid-toned in both, so it has its own.
+ */
+const labelOn = (fill: string) => (fill === 'var(--sage)' ? 'var(--on-sage)' : 'var(--paper)');
+
 export function Split({
   parts,
 }: {
@@ -40,7 +46,7 @@ export function Split({
           const share = (p.count / total) * 100;
           if (!p.count) return null;
           return (
-            <div key={p.label} style={{ width: `${share}%`, background: p.color }}>
+            <div key={p.label} style={{ width: `${share}%`, background: p.color, color: labelOn(p.color) }}>
               {share >= 24 ? `${p.label} ${Math.round(share)}%` : share >= 11 ? `${Math.round(share)}%` : ''}
             </div>
           );
