@@ -4304,12 +4304,14 @@ button.tile:active { filter: brightness(0.97); }
 .hs-head > span { font-family: var(--label); font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink); }
 .hs-head > button { padding: 0; border: 0; background: none; font-size: 13px; font-weight: 500; color: var(--ink-2); cursor: pointer; }
 .hs-tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
-.hs-tiles > button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; height: 76px; border: 1.5px solid rgb(var(--ink-rgb) / 0.16); border-radius: 14px; background: var(--card); color: var(--ink); cursor: pointer; }
+.hs-tiles > button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; height: 80px; border: 1.5px solid rgb(var(--ink-rgb) / 0.22); border-bottom-width: 2.5px; border-radius: 8px; background: var(--card); color: var(--ink); cursor: pointer; touch-action: manipulation; }
 .hs-tiles > button small { font-family: var(--label); font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-2); }
-.hs-tiles > button b { font-family: var(--display); font-size: 22px; font-weight: 800; }
+.hs-tiles > button b { font-family: var(--display); font-size: 24px; font-weight: 800; }
 .hs-tiles > button[aria-pressed='true'] { border-color: var(--sel-bd); background: var(--sel-bg); color: var(--sel-fg); }
 .hs-tiles > button[aria-pressed='true'] small { color: var(--on-fill-muted); }
-.hs-tiles .mk-n { font-family: var(--display); font-size: 22px; font-weight: 800; }
+.hs-tiles .mk-n { font-family: var(--display); font-size: 24px; font-weight: 800; }
+.hs-note { margin: 10px 0 0; font-size: 13px; color: var(--ink-2); }
+.hs-note strong { font-weight: 600; color: var(--ink); }
 .hs-more { margin-top: 8px; }
 
 /* App chrome: a dark green bar carries the wordmark, so the page title starts below a real app
@@ -4468,46 +4470,179 @@ div.story-row { cursor: default; }
 .story-row > .story-score { flex: 0 0 auto; }
 .story-score em { font-style: normal; font-family: var(--label); font-size: 13px; font-weight: 700; line-height: 16px; color: var(--ink); white-space: nowrap; }
 
-/* Hole close: the live card replaces the dot strip and the big putts count, and Next sits at the
-   bottom of the screen after every hole. Finish and Discard live on the putt screens. */
-.trk-close { min-height: calc(100dvh - 282px - env(safe-area-inset-bottom)); }
-.trk-close .trk-next { position: sticky; bottom: calc(8px + env(safe-area-inset-bottom)); margin-top: auto; z-index: 5; }
-.trk-close-putts span { border-width: 1px; }
+/* Hole close + Track header band */
+.trk-band {
+  margin: -14px -16px 0;
+  padding: 10px 16px 14px;
+  background: var(--sunk);
+  border-bottom: 1px solid rgb(var(--ink-rgb) / 0.18);
+}
+.trk-nav-btn,
+.trk-undo-btn {
+  min-width: 40px;
+  min-height: 40px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font-family: var(--body);
+  font-size: 15px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.trk-nav-btn { justify-content: flex-start; }
+.trk-undo-btn { justify-content: flex-end; }
+.trk-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 6px;
+}
+.trk-hole-pick { display: flex; align-items: center; gap: 4px; }
+.trk-step {
+  width: 32px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink-2);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.trk-step:disabled { opacity: 0.25; cursor: default; }
+.trk-hole-pick .trk-hole-name { display: flex; align-items: flex-end; gap: 8px; }
+.trk-hole-pick .trk-hole-name b { font-family: var(--display); font-size: 62px; font-weight: 900; line-height: 0.84; }
+.trk-hole-meta { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding-bottom: 3px; }
+.trk-hole-meta small { font-family: var(--label); font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-2); }
+.trk-hole-meta em { font-style: normal; font-family: var(--display); font-size: 24px; font-weight: 800; line-height: 1; text-transform: uppercase; color: var(--ink); }
+.trk-meta-right { display: flex; flex-direction: column; align-items: flex-end; gap: 5px; padding-bottom: 3px; }
+.trk-thru {
+  padding: 2px 8px;
+  border-radius: 4px;
+  background: rgb(var(--ink-rgb) / 0.08);
+  font-family: var(--label);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink);
+}
+.trk-thru.good { background: rgb(var(--good-rgb) / 0.16); color: var(--good); }
+.trk-nums { display: flex; align-items: center; gap: 10px; font-size: 13px; font-weight: 600; color: var(--ink); }
+.trk-nums .bled { display: inline-flex; align-items: center; gap: 3px; color: var(--red); }
+.trk-band .trk-strip { margin-top: 10px; }
+
+.trk-close { margin-top: 18px; min-height: calc(100dvh - 236px - env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 20px; }
+.trk-close .trk-next { position: sticky; bottom: calc(8px + env(safe-area-inset-bottom)); margin-top: auto; z-index: 5; border-radius: 8px; }
+.trk-putt-count { font-size: 13px; font-weight: 500; color: var(--ink-2); text-transform: none; letter-spacing: 0; font-family: var(--body); }
+.trk-close-putts {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  border: 1px solid rgb(var(--ink-rgb) / 0.18);
+  border-radius: 6px;
+  background: var(--sunk);
+  overflow: hidden;
+}
+.trk-putt-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 46px;
+  padding: 0 12px;
+  border-bottom: 1px solid var(--line);
+}
+.trk-putt-row:last-child { border-bottom: 0; }
+.trk-putt-dot { width: 10px; height: 10px; flex: 0 0 auto; border-radius: 50%; border: 2px solid var(--ink-2); }
+.trk-putt-row.made .trk-putt-dot { border-color: var(--good); background: var(--good); }
+.trk-putt-row b { font-family: var(--display); font-size: 22px; font-weight: 800; color: var(--ink); }
+.trk-putt-row small { flex: 1; font-size: 13px; font-weight: 500; color: var(--ink-2); }
+.trk-putt-row.made small { color: var(--good); font-weight: 600; }
+.trk-putt-row button {
+  position: static;
+  min-height: 36px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  font-family: var(--body);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-2);
+  cursor: pointer;
+}
 .trk-close .score-pick > button { border-width: 1px; }
-.tcard { display: flex; flex-direction: column; gap: 10px; padding-top: 14px; border-top: 1px solid var(--line); }
+
+.tcard { display: flex; flex-direction: column; gap: 8px; padding-top: 0; border-top: 0; }
 .tcard-head { display: flex; justify-content: space-between; align-items: baseline; }
-.tcard-head span { font-family: var(--label); font-size: 13px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
-.tcard-head small { font-size: 13px; color: var(--ink-2); }
-.tcard-row { display: flex; }
-.tcard-row > button,
+.tcard-head span { font-family: var(--label); font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink); }
+.tcard-head small { font-size: 12px; color: var(--ink-2); }
+.tcard-grid {
+  display: flex;
+  border: 1px solid rgb(var(--ink-rgb) / 0.22);
+  border-radius: 6px;
+  background: var(--card);
+  overflow: hidden;
+}
+.tcard-grid > button,
 .tcard-tot {
   flex: 1;
   min-width: 0;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: 6px;
-  padding: 8px 0;
+  align-items: stretch;
+  padding: 0;
   border: 0;
-  border-radius: 10px;
+  border-right: 1px solid var(--line);
+  border-radius: 0;
   background: none;
   color: var(--ink);
   cursor: pointer;
   touch-action: manipulation;
 }
-.tcard-tot { flex: 0 0 44px; border-left: 1px solid var(--line); border-radius: 0; cursor: default; }
-.tcard-row small { font-family: var(--body); font-size: 12px; font-weight: 600; line-height: 14px; color: var(--ink-2); }
-.tcard-row em { min-height: 14px; font-style: normal; font-size: 12px; line-height: 14px; color: var(--ink-2); }
-.tcard-row .sc { height: 32px; display: flex; align-items: center; justify-content: center; font-family: var(--display); font-weight: 800; }
-.tcard-row .mk-n { font-size: 20px; min-width: 14px; }
-.tcard-row .mk { padding: 2px 4px; min-width: 30px; min-height: 30px; border-width: 1.5px; }
-.tcard-row .mk .mk { min-width: 0; min-height: 0; padding: 1px; }
-.tcard-tot b { height: 32px; display: flex; align-items: center; font-family: var(--display); font-size: 22px; font-weight: 800; }
-.tcard-row > .now { background: rgb(var(--ink-rgb) / 0.06); }
-.tcard-row > .now small { color: var(--ink); font-weight: 700; }
-.tcard-row > .next small { color: var(--accent); font-weight: 700; }
-.tcard-row > .next i { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
-.tcard-row > .todo small { opacity: 0.78; }
+.tcard-tot { flex: 0 0 42px; border-right: 0; border-left: 1px solid rgb(var(--ink-rgb) / 0.22); background: var(--sunk); cursor: default; }
+.tcard-grid small {
+  height: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--sunk);
+  border-bottom: 1px solid var(--line);
+  font-family: var(--label);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ink-2);
+}
+.tcard-grid > .now small { background: var(--fill); color: var(--on-fill); }
+.tcard-grid > .next small { color: var(--accent-ink); font-weight: 800; }
+.tcard-grid .sc { height: 34px; display: flex; align-items: center; justify-content: center; font-family: var(--display); font-weight: 800; }
+.tcard-grid > .now .sc { background: rgb(var(--ink-rgb) / 0.04); }
+.tcard-grid .mk-n { font-size: 18px; min-width: 12px; }
+.tcard-grid .mk { padding: 1px 3px; min-width: 24px; min-height: 24px; border-width: 1.5px; }
+.tcard-grid .mk .mk { min-width: 0; min-height: 0; padding: 1px; }
+.tcard-dash { font-family: var(--display); font-size: 14px; font-weight: 600; color: var(--sage); }
+.tcard-tot b { height: 34px; display: flex; align-items: center; justify-content: center; font-family: var(--display); font-size: 19px; font-weight: 800; }
+.tcard-grid em {
+  height: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-top: 1px solid rgb(var(--ink-rgb) / 0.08);
+  font-style: normal;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+.tcard-grid > .next i { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+.tcard-grid > .todo small { opacity: 0.78; }
 /* A sheet's title row. It used the page's .topbar, which became the dark app bar and turned every
    sheet's title into ink on dark green. */
 .sheet-title { flex: 1; min-width: 0; margin: 0; font-family: var(--display); font-size: 26px; font-weight: 800; text-transform: uppercase; }

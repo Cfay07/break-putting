@@ -33,7 +33,7 @@ export function TrackCard({
         <span>{nineCount ? (back ? 'Back nine' : 'Front nine') : 'Your card'}</span>
         <small>Tap a hole to fix it</small>
       </div>
-      <div className="tcard-row">
+      <div className="tcard-grid">
         {holes.map((h) => {
           const done = holedOut(h) || h.putts.some((p) => p.made);
           const cls = h.hole === now ? 'now' : h.hole === next ? 'next' : done ? undefined : 'todo';
@@ -46,7 +46,9 @@ export function TrackCard({
                     <Mark strokes={h.strokes} vsPar={holeVsPar(h)} />
                   ) : h.hole === next ? (
                     <i />
-                  ) : null}
+                  ) : (
+                    <span className="tcard-dash">—</span>
+                  )}
                 </span>
               )}
               <em className="num">{done ? h.putts.length : ''}</em>
@@ -55,7 +57,7 @@ export function TrackCard({
         })}
         <div className="tcard-tot">
           <small>{nineCount ? (back ? 'In' : 'Out') : 'Tot'}</small>
-          {showScore && <b className="num">{allScored ? strokes : ''}</b>}
+          {showScore && <b className="num">{allScored ? strokes : '—'}</b>}
           <em className="num">{played.length ? putts : ''}</em>
         </div>
       </div>

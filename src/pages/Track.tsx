@@ -210,68 +210,72 @@ export function Track() {
 
   return (
     <>
-      <div className="trk-top">
-        <button type="button" className="pill-btn icon" aria-label="Back to rounds, the round keeps going" onClick={() => go('/')}>
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d="M6 9l6 6 6-6" />
-          </svg>
-        </button>
-        <span className="trk-course">
-          <i aria-hidden="true" />
-          {practice ? 'Practice round' : round.course || 'Round in progress'}
-        </span>
-        <button type="button" className="pill-btn" onClick={() => dispatch({ t: 'undoLast' })}>
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d="M9 14L4 9l5-5" />
-            <path d="M4 9h11a5 5 0 0 1 0 10h-3" />
-          </svg>
-          Undo
-        </button>
-      </div>
-
-      <div className="trk-hole">
-        <button type="button" className="trk-arrow" disabled={!prevHole} aria-label="Previous hole" onClick={() => prevHole && goHole(prevHole)}>
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d="M15 5l-7 7 7 7" />
-          </svg>
-        </button>
-        <button type="button" className="trk-hole-name" aria-label="All holes" onClick={() => setAllOpen(true)}>
-          <small>Hole</small>
-          <b className="num">{track.hole}</b>
-          {hole.par ? <em>Par {hole.par}</em> : null}
-        </button>
-        <button type="button" className="trk-arrow" disabled={!nextHole} aria-label="Next hole" onClick={() => nextHole && goHole(nextHole)}>
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d="M9 5l7 7-7 7" />
-          </svg>
-        </button>
-      </div>
-      {!complete && (
-        <div className="trk-strip" aria-hidden="true">
-          {round.holes.map((h) => (
-            <i
-              key={h.hole}
-              className={h.hole === track.hole ? 'now' : holedOut(h) || h.putts.some((p) => p.made) ? 'done' : undefined}
-            />
-          ))}
-        </div>
-      )}
-      <div className="trk-stats">
-        {!quiet && scored.length > 0 && (
-          <span>
-            <b className="num">{fmtVsPar(runningScore)}</b> thru {scored.length}
-          </span>
-        )}
-        <span>
-          <b className="num">{puttsSoFar}</b> putts
-        </span>
-        {!quiet && (
-          <span className={bleed.strokes > 0 ? 'bled' : undefined}>
-            <svg width="10" height="12" viewBox="0 0 16 18" aria-hidden="true">
-              <path d="M8 1c3.2 3.9 5.5 6.7 5.5 9.7a5.5 5.5 0 0 1-11 0C2.5 7.7 4.8 4.9 8 1z" fill="currentColor" />
+      <div className="trk-band">
+        <div className="trk-top">
+          <button type="button" className="trk-nav-btn" aria-label="Back to rounds, the round keeps going" onClick={() => go('/')}>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M6 9l6 6 6-6" />
             </svg>
-            <b className="num">{bleed.strokes}</b> bled
+          </button>
+          <span className="trk-course">
+            <i aria-hidden="true" />
+            {practice ? 'Practice round' : round.course || 'Round in progress'}
           </span>
+          <button type="button" className="trk-undo-btn" onClick={() => dispatch({ t: 'undoLast' })}>
+            Undo
+          </button>
+        </div>
+
+        <div className="trk-head">
+          <div className="trk-hole-pick">
+            <button type="button" className="trk-step" disabled={!prevHole} aria-label="Previous hole" onClick={() => prevHole && goHole(prevHole)}>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M15 5l-7 7 7 7" />
+              </svg>
+            </button>
+            <button type="button" className="trk-hole-name" aria-label="All holes" onClick={() => setAllOpen(true)}>
+              <b className="num">{track.hole}</b>
+              <span className="trk-hole-meta">
+                <small>Hole</small>
+                {hole.par ? <em>Par {hole.par}</em> : null}
+              </span>
+            </button>
+            <button type="button" className="trk-step" disabled={!nextHole} aria-label="Next hole" onClick={() => nextHole && goHole(nextHole)}>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M9 5l7 7-7 7" />
+              </svg>
+            </button>
+          </div>
+          <div className="trk-meta-right">
+            {!quiet && scored.length > 0 && (
+              <span className={runningScore <= 0 ? 'trk-thru good' : 'trk-thru'}>
+                <b className="num">{fmtVsPar(runningScore)}</b> thru {scored.length}
+              </span>
+            )}
+            <div className="trk-nums">
+              <span>
+                <b className="num">{puttsSoFar}</b> putts
+              </span>
+              {!quiet && (
+                <span className={bleed.strokes > 0 ? 'bled' : undefined}>
+                  <svg width="9" height="11" viewBox="0 0 16 18" aria-hidden="true">
+                    <path d="M8 1c3.2 3.9 5.5 6.7 5.5 9.7a5.5 5.5 0 0 1-11 0C2.5 7.7 4.8 4.9 8 1z" fill="currentColor" />
+                  </svg>
+                  <b className="num">{bleed.strokes}</b> bled
+                </span>
+              )}
+            </div>
+          </div>
+        </div>
+        {!complete && (
+          <div className="trk-strip" aria-hidden="true">
+            {round.holes.map((h) => (
+              <i
+                key={h.hole}
+                className={h.hole === track.hole ? 'now' : holedOut(h) || h.putts.some((p) => p.made) ? 'done' : undefined}
+              />
+            ))}
+          </div>
         )}
       </div>
 
@@ -285,32 +289,37 @@ export function Track() {
         <div className="trk-close">
           {holedOut(hole) && <p className="trk-close-note">Chipped in. No putts on this hole.</p>}
           {hole.putts.length > 0 && (
-            <div className="trk-close-putts">
-              {hole.putts.map((p, i) => (
-                <span key={i} className={p.made ? 'made' : undefined}>
-                  <b className="num">{p.d} ft</b>
-                  <small>{p.made ? (p.d <= 1 && i > 0 ? 'tap-in, holed' : 'holed') : missWords(p)}</small>
-                  <button
-                    type="button"
-                    aria-label={`remove putt ${i + 1}`}
-                    onClick={() => dispatch({ t: 'removePutt', roundId: round.id, hole: hole.hole, index: i })}
-                  >
-                    ×
-                  </button>
-                </span>
-              ))}
+            <div className="trk-putt-sec">
+              <div className="hs-head">
+                <span>Putts on this hole</span>
+                <span className="trk-putt-count">{hole.putts.length === 1 ? '1 putt' : `${hole.putts.length} putts`}</span>
+              </div>
+              <div className="trk-close-putts">
+                {hole.putts.map((p, i) => (
+                  <div key={i} className={p.made ? 'trk-putt-row made' : 'trk-putt-row'}>
+                    <i className="trk-putt-dot" aria-hidden="true" />
+                    <b className="num">{p.d} ft</b>
+                    <small>{p.made ? (p.d <= 1 && i > 0 ? 'Tap-in, holed' : 'Holed') : missWords(p)}</small>
+                    <button
+                      type="button"
+                      aria-label={`remove putt ${i + 1}`}
+                      onClick={() => dispatch({ t: 'removePutt', roundId: round.id, hole: hole.hole, index: i })}
+                    >
+                      Remove
+                    </button>
+                  </div>
+                ))}
+              </div>
             </div>
           )}
           {!practice && (
             <div className="trk-close-score">
               <HoleScore
                 hole={hole}
+                note={!quiet && ended ? `That ${(holeVsPar(hole) ?? 0) < 0 ? 'birdie' : 'par'} stopped the bleed` : undefined}
                 onChange={(patch) => dispatch({ t: 'setHoleScore', roundId: round.id, hole: hole.hole, patch })}
               />
             </div>
-          )}
-          {!quiet && ended && (
-            <p className="trk-close-note">Bleeding stopped. That {(holeVsPar(hole) ?? 0) < 0 ? 'birdie' : 'par'} ended it.</p>
           )}
           <TrackCard
             round={round}

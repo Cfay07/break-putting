@@ -17,9 +17,11 @@ function scoreRange(par: number): number[] {
 
 export function HoleScore({
   hole,
+  note,
   onChange,
 }: {
   hole: Hole;
+  note?: string;
   onChange: (patch: { par?: number; strokes?: number }) => void;
 }) {
   const [editPar, setEditPar] = useState(false);
@@ -119,9 +121,13 @@ export function HoleScore({
           )}
         </>
       )}
-      {vsPar !== undefined && (
-        <p className="small muted" style={{ margin: '10px 0 0' }}>
-          {hole.putts.length - vsPar >= 2 ? 'Green in regulation.' : 'Missed the green in regulation.'}
+      {(vsPar !== undefined || note) && (
+        <p className="hs-note">
+          {vsPar !== undefined && (
+            <span>{hole.putts.length - vsPar >= 2 ? 'Green in regulation' : 'Missed green'}</span>
+          )}
+          {vsPar !== undefined && note && ' · '}
+          {note && <strong>{note}</strong>}
         </p>
       )}
     </>
