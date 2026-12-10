@@ -1,4 +1,4 @@
-const CACHE = 'break-ce0f04eab498';
+const CACHE = 'break-d13e0146ec2d';
 
 // Cache the page and every file it loads before taking over. Without this, a phone that adds the
 // app to its home screen and goes straight to a course with no signal opens a blank page: the
