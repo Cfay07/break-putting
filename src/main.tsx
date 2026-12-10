@@ -5,10 +5,12 @@ import App from './App';
 import { AppProvider } from './lib/store';
 import { listenForInstall } from './lib/install';
 import { reloadWhenHidden } from './lib/swReload';
+import { followTheme } from './lib/theme';
 import './fonts';
 import './styles.css';
 
 listenForInstall();
+followTheme();
 
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {
   window.addEventListener('load', () => {

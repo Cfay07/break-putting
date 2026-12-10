@@ -326,7 +326,7 @@ export function CountLogger({ drill, history, onSave }: LoggerProps) {
           {mode === 'make' && (
             <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true">
               <circle cx="10" cy="10" r="8" fill="none" stroke="currentColor" strokeWidth="2" />
-              <circle cx="10" cy="10" r="4" fill="#d27a52" />
+              <circle cx="10" cy="10" r="4" fill="var(--accent)" />
             </svg>
           )}
           {MODE_WORDS[mode].yes}

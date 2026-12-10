@@ -21,11 +21,39 @@ import { lastSyncedAt } from '../lib/sync';
 import { useApp } from '../lib/store';
 import { planRestore } from '../lib/restore';
 import { DEFAULT_BASELINE, type AppState } from '../lib/types';
+import { setThemeChoice, themeChoice, type ThemeChoice } from '../lib/theme';
 
 type Open =
   | { k: 'name' | 'account' | 'addPutter' | 'practice' | 'oldRound' | 'baseline' }
   | { k: 'putter'; id: string }
   | { k: 'course'; id: string };
+
+const THEMES: { v: ThemeChoice; label: string; note: string }[] = [
+  { v: 'system', label: 'Match phone', note: 'Follows your phone. If it goes dark at night, so does BREAK!' },
+  { v: 'light', label: 'Light', note: 'Always light. Easiest to read in sun on the course.' },
+  { v: 'dark', label: 'Dark', note: 'Always dark.' },
+];
+
+function Appearance() {
+  const [choice, setChoice] = useState(themeChoice);
+  const pick = (v: ThemeChoice) => {
+    setThemeChoice(v);
+    setChoice(v);
+  };
+  return (
+    <>
+      <h2>Appearance</h2>
+      <div className="seg seg-quiet" role="group" aria-label="Appearance">
+        {THEMES.map((t) => (
+          <button key={t.v} type="button" aria-pressed={choice === t.v} onClick={() => pick(t.v)}>
+            {t.label}
+          </button>
+        ))}
+      </div>
+      <p className="small muted set-theme-note">{THEMES.find((t) => t.v === choice)!.note}</p>
+    </>
+  );
+}
 
 function Row({
   title,
@@ -347,6 +375,8 @@ export function Settings() {
         </>
       )}
 
+      <Appearance />
+
       <h2>Your bag</h2>
       <div className="list">
         {putters.map((p) => {
@@ -385,20 +415,6 @@ export function Settings() {
               aria-checked={!!state.quickTags}
               aria-label="Quick logging"
               onClick={() => dispatch({ t: 'setQuickTags', on: !state.quickTags })}
-            />
-          }
-        />
-        <Row
-          title="Hide score on the Track screen"
-          sub="For competitive rounds. Every stat still works out afterwards."
-          end={
-            <button
-              type="button"
-              role="switch"
-              className="switch"
-              aria-checked={!!state.quietTrack}
-              aria-label="Hide score on the Track screen"
-              onClick={() => dispatch({ t: 'setQuietTrack', on: !state.quietTrack })}
             />
           }
         />

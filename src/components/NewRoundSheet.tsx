@@ -258,6 +258,17 @@ export function NewRoundSheet({ onClose }: { onClose: () => void }) {
             ))}
           </div>
         </div>
+        <div className="nr-row">
+          <span>Hide my score while I log</span>
+          <button
+            type="button"
+            role="switch"
+            className="switch"
+            aria-checked={!!state.quietTrack}
+            aria-label="Hide my score while I log"
+            onClick={() => dispatch({ t: 'setQuietTrack', on: !state.quietTrack })}
+          />
+        </div>
         <button type="button" className="nr-row nr-greens" onClick={() => setGreensOpen((o) => !o)}>
           <span>Greens</span>
           <span className="nr-greens-v">

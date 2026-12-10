@@ -22,11 +22,11 @@ export function Trend({ values, invert, labels }: { values: number[]; invert?: b
   return (
     <>
       <svg viewBox={`0 0 ${w} ${h}`} className="trend" role="img" aria-label="trend by round">
-        <line x1={pad} x2={w - pad} y1={y(avg)} y2={y(avg)} stroke="#8c9a92" strokeWidth="1" strokeDasharray="4 4" />
+        <line x1={pad} x2={w - pad} y1={y(avg)} y2={y(avg)} stroke="var(--sage)" strokeWidth="1" strokeDasharray="4 4" />
         <polyline
           points={values.map((v, i) => `${x(i)},${y(v)}`).join(' ')}
           fill="none"
-          stroke="#14392b"
+          stroke="var(--ink)"
           strokeWidth="2"
         />
         {values.map((v, i) => {
@@ -38,12 +38,12 @@ export function Trend({ values, invert, labels }: { values: number[]; invert?: b
               cx={x(i)}
               cy={y(v)}
               r={last ? 4.5 : 3}
-              fill={last ? (better ? '#1f7a4d' : '#a52a1f') : '#14392b'}
+              fill={last ? (better ? 'var(--good)' : 'var(--red)') : 'var(--ink)'}
             />
           );
         })}
         {picked !== null && values[picked] !== undefined && (
-          <circle cx={x(picked)} cy={y(values[picked])} r={7} fill="none" stroke="#14392b" strokeWidth="1.5" />
+          <circle cx={x(picked)} cy={y(values[picked])} r={7} fill="none" stroke="var(--ink)" strokeWidth="1.5" />
         )}
         {labels &&
           values.map((v, i) => (

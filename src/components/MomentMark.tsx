@@ -1,8 +1,8 @@
 import type { MomentKind } from '../lib/highlights';
 
-const INK = '#14392B';
-const COPPER = '#B5603A';
-const PAPER = '#F2EFE6';
+const INK = 'var(--ink)';
+const COPPER = 'var(--accent)';
+const PAPER = 'var(--paper)';
 
 /** The shot of the round. A copper crown on the cup, and nothing else ever uses it. */
 export function CrownHole({ size = 28, cup = INK }: { size?: number; cup?: string }) {

@@ -3,7 +3,7 @@ import type { ShootSplit, Within } from '../lib/statsHome';
 
 /** The four biggest, like the mock. The bar above still carries every piece. */
 const LEGEND = 4;
-const SHADES = ['#14392b', '#4d6558', '#8c9a92', '#b8c1bb', '#d3d8d2', '#e2e5df', '#ebede8'];
+const SHADES = ['var(--ink)', 'var(--ink-2)', 'var(--sage)', 'color-mix(in srgb, var(--sage) 70%, var(--paper))', 'color-mix(in srgb, var(--sage) 45%, var(--paper))', 'color-mix(in srgb, var(--sage) 30%, var(--paper))', 'color-mix(in srgb, var(--sage) 18%, var(--paper))'];
 
 /**
  * What you would be shooting: your average, the same rounds with tour putting, and the gap between

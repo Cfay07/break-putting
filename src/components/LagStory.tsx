@@ -33,7 +33,7 @@ function TrendChart({ points, putters }: { points: TrendPoint[]; putters: Putter
     .filter(({ i, p }) => i > 0 && p.putterId !== points[i - 1].putterId)
     .map(({ i, p }) => {
       const name = putters.find((q) => q.id === p.putterId)?.name ?? '';
-      return { i, name: name.split(' ')[0], color: brandPill(name)?.bg ?? '#14392b' };
+      return { i, name: name.split(' ')[0], color: brandPill(name)?.bg ?? 'var(--ink)' };
     });
   return (
     <svg
@@ -65,8 +65,8 @@ function TrendChart({ points, putters }: { points: TrendPoint[]; putters: Putter
         strokeLinejoin="round"
         points={points.map((p, i) => `${x(i)},${y(p.rate)}`).join(' ')}
       />
-      {low !== last && <circle cx={x(low)} cy={y(points[low].rate)} r="4" fill="#a52a1f" />}
-      <circle cx={x(last)} cy={y(points[last].rate)} r="4" fill="#2e8a5c" />
+      {low !== last && <circle cx={x(low)} cy={y(points[low].rate)} r="4" fill="var(--red)" />}
+      <circle cx={x(last)} cy={y(points[last].rate)} r="4" fill="var(--good)" />
       <text x={PAD.l} y={H - 6} fontSize="10" fill="var(--ink-3)">
         {day(points[0].date)}
       </text>

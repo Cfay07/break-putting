@@ -141,7 +141,7 @@ export function Reveal({
         {shot && (
           <div className="rv-star">
             <span className="rv-label rv-crown">
-              <CrownHole size={20} cup="#F2EFE6" />
+              <CrownHole size={20} cup="var(--paper)" />
               Shot of the round
             </span>
             <p>

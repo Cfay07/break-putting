@@ -1,13 +1,22 @@
-/** BREAK in Barlow Condensed Medium and the drawn "!": a putt that breaks into the ball it ends on. */
+/** BREAK in Barlow Condensed Medium and the drawn "!": a putt that thins as it breaks into the ball. */
 export function Wordmark() {
   return (
     <h1 className="wordmark" aria-label="BREAK!">
       BREAK
-      <svg className="wordmark-mark" viewBox="0 0 40 92" aria-hidden="true">
-        <path d="M27 7 C 29 30, 25 46, 13 62" fill="none" stroke="currentColor" strokeWidth="14" strokeLinecap="round" />
-        <circle cx="13" cy="83" r="9" fill="currentColor" />
-      </svg>
+      <BreakMark className="wordmark-mark" />
     </h1>
+  );
+}
+
+export function BreakMark({ className }: { className?: string }) {
+  return (
+    <svg className={className} viewBox="0 0 40 92" aria-hidden="true">
+      <path
+        d="M20 7 A7 7 0 0 1 34 7 C 36 30, 29.6 47.6, 16.6 64.7 A4.5 4.5 0 0 1 9.4 59.3 C 20.4 44.4, 22 30, 20 7 Z"
+        fill="currentColor"
+      />
+      <circle cx="13" cy="83" r="8.5" fill="currentColor" />
+    </svg>
   );
 }
 

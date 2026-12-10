@@ -77,9 +77,9 @@ export function PatternPanel({
       </p>
       <Split
         parts={[
-          { label: 'High', count: p.high, color: '#14392b' },
-          { label: 'Low', count: p.low, color: '#4d6558' },
-          { label: 'On line', count: p.online, color: '#8c9a92' },
+          { label: 'High', count: p.high, color: 'var(--ink)' },
+          { label: 'Low', count: p.low, color: 'var(--ink-2)' },
+          { label: 'On line', count: p.online, color: 'var(--sage)' },
         ]}
       />
 
@@ -88,9 +88,9 @@ export function PatternPanel({
           <div className="field-label">Pace bias</div>
           <Split
             parts={[
-              { label: 'Short', count: p.short, color: '#14392b' },
-              { label: 'Good', count: p.good, color: '#1f7a4d' },
-              { label: 'Long', count: p.long, color: '#8c9a92' },
+              { label: 'Short', count: p.short, color: 'var(--ink)' },
+              { label: 'Good', count: p.good, color: 'var(--good)' },
+              { label: 'Long', count: p.long, color: 'var(--sage)' },
             ]}
           />
 

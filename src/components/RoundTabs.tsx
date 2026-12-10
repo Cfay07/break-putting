@@ -216,9 +216,9 @@ function ReadCurve({ readAs, brokeAs, rtl }: { readAs: number; brokeAs: number; 
   const bend = (n: number) => (rtl ? -1 : 1) * n * 11;
   return (
     <svg className="rt-curve" viewBox="0 0 60 90" aria-hidden="true">
-      <path d={`M30 82 Q ${30 + bend(readAs)} 45 30 10`} fill="none" stroke="#b5603a" strokeWidth="2" strokeDasharray="4 3" />
+      <path d={`M30 82 Q ${30 + bend(readAs)} 45 30 10`} fill="none" stroke="var(--accent)" strokeWidth="2" strokeDasharray="4 3" />
       <path d={`M30 82 Q ${30 + bend(brokeAs)} 45 30 10`} fill="none" stroke="currentColor" strokeWidth="2.5" />
-      <circle cx="30" cy="8" r="6" fill="#fbf9f3" stroke="currentColor" strokeWidth="2" />
+      <circle cx="30" cy="8" r="6" fill="var(--card)" stroke="currentColor" strokeWidth="2" />
       <circle cx="30" cy="82" r="3.5" fill="currentColor" />
     </svg>
   );

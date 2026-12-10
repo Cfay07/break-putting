@@ -11,10 +11,10 @@ export function ReadPanel({ read }: { read: ReadSummary }) {
   const pct = (n: number) => `${Math.round((n / read.judged) * 100)}%`;
   // Only a backwards read that happened gets a row. A zero row for the worst read available is noise.
   const parts = [
-    { key: 'right', label: 'Read it right', n: read.hadIt, color: '#1f7a4d' },
-    { key: 'under', label: 'Played too little break', n: read.under, color: '#14392b' },
-    { key: 'over', label: 'Played too much', n: read.over, color: '#8c9a92' },
-    { key: 'wrong', label: 'Read the turn backwards', n: read.wrong, color: '#d3d8d2' },
+    { key: 'right', label: 'Read it right', n: read.hadIt, color: 'var(--good)' },
+    { key: 'under', label: 'Played too little break', n: read.under, color: 'var(--ink)' },
+    { key: 'over', label: 'Played too much', n: read.over, color: 'var(--sage)' },
+    { key: 'wrong', label: 'Read the turn backwards', n: read.wrong, color: 'color-mix(in srgb, var(--sage) 45%, var(--paper))' },
   ].filter((p) => p.key !== 'wrong' || p.n > 0);
 
   return (

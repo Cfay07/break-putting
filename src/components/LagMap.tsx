@@ -23,7 +23,7 @@ const CAP = 12;
 /** How far a dot can sit from the hole before it would leave the card. */
 const EDGE_X = 122;
 const EDGE_Y = 100;
-const COLOR: Record<Result, string> = { good: '#2e8a5c', two: '#9aa79f', three: '#a52a1f' };
+const COLOR: Record<Result, string> = { good: 'var(--good)', two: 'var(--sage)', three: 'var(--red)' };
 const SLOPES: [Slope | 'all', string][] = [
   ['all', 'All'],
   ['up', 'Uphill'],

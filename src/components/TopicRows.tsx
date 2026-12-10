@@ -93,7 +93,7 @@ function Spark({ values }: { values: number[] }) {
   return (
     <svg className="tr-spark" width={w} height={h} viewBox={`0 0 ${w} ${h}`} aria-hidden="true">
       <polyline points={pts.map((p) => p.join(',')).join(' ')} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" />
-      <circle cx={last[0]} cy={last[1]} r="3.2" fill="#b5603a" />
+      <circle cx={last[0]} cy={last[1]} r="3.2" fill="var(--accent)" />
     </svg>
   );
 }

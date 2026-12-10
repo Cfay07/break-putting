@@ -11,7 +11,7 @@ export function TendencyDial({
 }) {
   const max = Math.max(high, low, short, long, 1);
   const len = (n: number) => (n / max) * 44;
-  const ink = '#14392b';
+  const ink = 'var(--ink)';
   const cx = 120;
   const cy = 95;
   const gap = 14;
@@ -30,7 +30,7 @@ export function TendencyDial({
         {bars.map((b) => (
           <g key={b.label}>
             {b.n > 0 && <rect x={b.x} y={b.y} width={b.bw} height={b.bh} fill={ink} opacity={0.85} rx="2" />}
-            <text x={b.tx} y={b.ty} fontSize="11" fontWeight="700" fill={b.n ? ink : '#8c9a92'} textAnchor={b.anchor}>
+            <text x={b.tx} y={b.ty} fontSize="11" fontWeight="700" fill={b.n ? ink : 'var(--sage)'} textAnchor={b.anchor}>
               {b.label} {b.n}
             </text>
           </g>
