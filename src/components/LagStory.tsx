@@ -38,13 +38,25 @@ function TrendChart({ points, putters }: { points: TrendPoint[]; putters: Putter
   const months = points
     .map((p, i) => ({ i, m: Number(p.date.slice(5, 7)) }))
     .filter(({ i, m }) => i > 0 && m !== Number(points[i - 1].date.slice(5, 7)));
+  // A putter only gets a line once it sticks: in play for two rounds running, or the one in the bag
+  // now. Swapping back and forth every round would otherwise draw a fence of lines.
   const switches = points
     .map((p, i) => ({ i, p }))
     .filter(({ i, p }) => i > 0 && p.putterId !== points[i - 1].putterId)
+    .filter(({ i, p }) => i === last || points[i + 1]?.putterId === p.putterId)
     .map(({ i, p }) => {
       const name = putters.find((q) => q.id === p.putterId)?.name ?? '';
       return { i, name: name.split(' ')[0], color: brandPill(name)?.bg ?? 'var(--ink)' };
     });
+  // Names only where there is room for them; the line still marks every switch.
+  let lastLabel = -Infinity;
+  const labelled = new Set<number>();
+  for (const sw of switches) {
+    if (x(sw.i) - lastLabel >= 52 && W - PAD.r - x(sw.i) >= 34) {
+      labelled.add(sw.i);
+      lastLabel = x(sw.i);
+    }
+  }
   const line = points.map((p, i) => `${x(i)},${y(p.rate)}`).join(' ');
   const tag = (i: number, color: string, below: boolean) => {
     const anchor = i === 0 ? 'start' : i === last ? 'end' : 'middle';
@@ -102,9 +114,11 @@ function TrendChart({ points, putters }: { points: TrendPoint[]; putters: Putter
         {switches.map((s) => (
           <g key={s.i}>
             <line x1={x(s.i)} x2={x(s.i)} y1={PAD.t - 14} y2={H - PAD.b} stroke={s.color} strokeDasharray="3 3" />
-            <text x={x(s.i) + 4} y={PAD.t - 6} fontSize="10" fontWeight="700" fill={s.color}>
-              {s.name} in
-            </text>
+            {labelled.has(s.i) && (
+              <text x={x(s.i) + 4} y={PAD.t - 6} fontSize="10" fontWeight="700" fill={s.color}>
+                {s.name} in
+              </text>
+            )}
           </g>
         ))}
         <polygon points={`${x(0)},${y(0)} ${line} ${x(last)},${y(0)}`} fill="var(--ink)" opacity="0.07" />

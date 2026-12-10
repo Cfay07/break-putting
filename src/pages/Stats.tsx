@@ -989,21 +989,40 @@ function RoundStats({ topic }: { topic?: Topic }) {
               {formByPutter.filter((x) => x.rounds >= 3).length > 1 && (
                 <>
                   <h2 className="fp-h">By putter</h2>
-                  <div className="fp-vs">
-                    {formByPutter
+                  {formByPutter.filter((x) => x.rounds >= 3).length === 2 ? (
+                    <div className="fp-vs">
+                      {formByPutter
+                        .filter((x) => x.rounds >= 3)
+                        .map((x) => (
+                          <span key={x.id}>
+                            <PutterTag putterId={x.id} />
+                            <b className="num" style={{ color: formBand(x.avg).ink }}>
+                              {x.avg.toFixed(1)}
+                            </b>
+                            <small>
+                              {x.rounds} rounds · {formBand(x.avg).word}
+                            </small>
+                          </span>
+                        ))}
+                    </div>
+                  ) : (
+                    formByPutter
                       .filter((x) => x.rounds >= 3)
+                      .sort((a, b) => b.avg - a.avg)
                       .map((x) => (
-                        <span key={x.id}>
-                          <PutterTag putterId={x.id} />
-                          <b className="num" style={{ color: formBand(x.avg).ink }}>
-                            {x.avg.toFixed(1)}
-                          </b>
-                          <small>
+                        <div key={x.id} className="tp-row">
+                          <span className="tp-k">
+                            <PutterTag putterId={x.id} />
+                          </span>
+                          <span className="tp-sub">
                             {x.rounds} rounds · {formBand(x.avg).word}
-                          </small>
-                        </span>
-                      ))}
-                  </div>
+                          </span>
+                          <span className="tp-v num" style={{ color: formBand(x.avg).ink }}>
+                            {x.avg.toFixed(1)}
+                          </span>
+                        </div>
+                      ))
+                  )}
                 </>
               )}
 
