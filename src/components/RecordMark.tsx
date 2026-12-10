@@ -23,6 +23,17 @@ const KIND: Record<string, Kind> = {
   saves: 'flag',
 };
 
+/** Cleanest stroke is the round's Form: a putter and ball, the ball in the round's Form colour. */
+export function FormMark({ ink }: { ink: string }) {
+  return (
+    <svg className="rm" width="28" height="26" viewBox="0 0 28 26" aria-hidden="true">
+      <path d="M8.6 1.8 11.2 17.6" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
+      <rect x="4.2" y="17" width="12.4" height="5.4" rx="1.8" fill="currentColor" />
+      <circle cx="22" cy="19" r="3.8" fill={ink} />
+    </svg>
+  );
+}
+
 export function RecordMark({ metric, n }: { metric: string; n?: number }) {
   const kind = KIND[metric] ?? 'cup';
   if (metric === 'birdies' && n !== undefined) return <CountMark kind="birdie" n={n} />;

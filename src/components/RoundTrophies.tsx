@@ -7,9 +7,9 @@ import { courseLabel, type Stats } from '../lib/stats';
 import { roundStreaks } from '../lib/streaks';
 import { holeVsPar, type Round } from '../lib/types';
 import { Sheet } from './Sheet';
-import { RecordMark } from './RecordMark';
+import { FormMark, RecordMark } from './RecordMark';
 import { CountMark, CrownHole, MomentMark } from './MomentMark';
-import { formOf, type Form } from '../lib/form';
+import { formBand, formOf, type Form } from '../lib/form';
 import { Chevron } from './Chevron';
 import { fmtIndex, indexAt, indexMove } from '../lib/handicap';
 import { useCourseRatings } from '../lib/useCourseRatings';
@@ -239,7 +239,7 @@ function highlightRows({
     const asForm = l.key === 'stroke' && form;
     rows.push({
       key: l.key,
-      mark: <RecordMark metric={l.key} n={leadingNumber(l.value)} />,
+      mark: asForm ? <FormMark ink={formBand(form.score).ink} /> : <RecordMark metric={l.key} n={leadingNumber(l.value)} />,
       title: asForm ? `${l.label}, ${form.clean} of ${form.judged}` : `${l.label}, ${l.value}`,
       sub: rankText(l),
       scores: [
