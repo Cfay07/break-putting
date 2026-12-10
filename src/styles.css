@@ -4996,3 +4996,61 @@ div.story-row { cursor: default; }
 .tp-callout span { font-family: var(--label); font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent-ink); }
 .tp-callout strong { font-family: var(--display); font-size: 26px; font-weight: 800; line-height: 28px; text-transform: uppercase; }
 .tp-callout small { font-size: 13px; color: var(--ink-2); }
+
+/* The bandaid on the par that stopped a bleed sits in the same cell the drop does. */
+.bandaid { display: block; flex: 0 0 auto; }
+.drop-cell .bandaid { margin: 0 auto; }
+.sc-legend .bandaid { display: inline-block; vertical-align: -2px; margin-right: 4px; }
+
+/* Form page, built off the post-round Form card: the card on top, then the stroke part by part. */
+.fp-card { display: flex; flex-direction: column; gap: 14px; margin-top: 14px; padding: 18px 16px 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); }
+.fp-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.fp-clean { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.fp-n { display: flex; align-items: baseline; gap: 8px; }
+.fp-n b { font-family: var(--display); font-size: 64px; font-weight: 800; line-height: 58px; }
+.fp-n em { font-style: normal; font-family: var(--display); font-size: 26px; font-weight: 800; }
+.fp-clean strong { font-family: var(--label); font-size: 16px; font-weight: 600; }
+.fp-clean small { font-size: 13px; color: var(--ink-2); }
+.fp-score { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; flex: 0 0 auto; }
+.fp-score-n { display: flex; align-items: center; gap: 8px; }
+.fp-score-n i { width: 12px; height: 12px; border-radius: 2px; }
+.fp-score-n b { font-family: var(--display); font-size: 44px; font-weight: 800; line-height: 42px; }
+.fp-score small { font-family: var(--label); font-size: 11px; font-weight: 700; letter-spacing: 0.1em; }
+.fp-score em { font-style: normal; font-size: 12px; color: var(--ink-2); }
+.fp-scale { display: flex; flex-direction: column; gap: 6px; }
+.fp-track { position: relative; height: 8px; border-radius: 4px; background: var(--sunk); }
+.fp-track em { position: absolute; left: 0; top: 0; height: 8px; border-radius: 4px; }
+.fp-track i { position: absolute; top: -5px; width: 2px; height: 18px; margin-left: -1px; background: var(--ink); }
+.fp-scale-k { display: flex; justify-content: space-between; font-size: 12px; color: var(--ink-2); }
+.fp-scale-k b { font-family: var(--display); font-size: 13px; font-weight: 700; }
+.fp-strip { display: flex; flex-direction: column; gap: 6px; padding-top: 4px; }
+.fp-cells { display: flex; gap: 4px; }
+.fp-cell { flex: 1; min-width: 0; height: 30px; padding: 0; border: 0; border-radius: 4px; font-family: var(--display); font-size: 13px; font-weight: 800; color: var(--paper); cursor: pointer; }
+:root[data-theme='dark'] .fp-cell { color: #0a130f; }
+.fp-cell.last { outline: 2px solid var(--ink); outline-offset: 2px; }
+.fp-strip-k { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; color: var(--ink-2); }
+.fp-h { display: flex; justify-content: space-between; align-items: baseline; }
+.fp-h small { font-family: var(--body, inherit); font-size: 12px; font-weight: 500; letter-spacing: 0; text-transform: none; color: var(--ink-2); }
+.fp-row { display: flex; align-items: center; gap: 14px; padding: 13px 0; border-bottom: 1px solid var(--line); }
+.fp-k { flex: 0 0 128px; display: flex; flex-direction: column; }
+.fp-k strong { font-family: var(--label); font-size: 16px; font-weight: 600; }
+.fp-k small { font-size: 12px; color: var(--ink-2); }
+.fp-bar { flex: 1; height: 8px; border-radius: 4px; background: var(--sunk); overflow: hidden; }
+.fp-bar em { display: block; height: 100%; border-radius: 4px; background: var(--ink); }
+.fp-row > b { flex: 0 0 52px; text-align: right; font-family: var(--display); font-size: 22px; font-weight: 800; }
+.fp-row.leak .fp-k small, .fp-row.leak > b { color: var(--red); }
+.fp-row.leak .fp-bar em { background: var(--red); }
+.fp-leak { display: flex; flex-direction: column; gap: 10px; margin-top: 16px; padding: 16px; border-radius: 12px; background: var(--fill); border: 1px solid var(--fill-bd); color: var(--on-fill); }
+.fp-leak-k { font-family: var(--label); font-size: 11px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--accent); }
+.fp-leak strong { font-family: var(--display); font-size: 28px; font-weight: 800; line-height: 28px; text-transform: uppercase; }
+.fp-leak p { margin: 0; font-size: 14px; line-height: 20px; color: var(--on-fill-muted); }
+.fp-leak-go { height: 46px; border: 0; border-radius: 999px; background: var(--paper); font-family: var(--display); font-size: 18px; font-weight: 800; letter-spacing: 0.02em; text-transform: uppercase; color: var(--ink); cursor: pointer; }
+:root[data-theme='dark'] .fp-leak-go { background: var(--ink); color: var(--paper); }
+.fp-vs { display: flex; padding: 16px 0 12px; }
+.fp-vs > span { flex: 1; display: flex; flex-direction: column; gap: 4px; }
+.fp-vs > span + span { padding-left: 14px; border-left: 1px solid var(--line); }
+.fp-vs > span:first-child { padding-right: 14px; }
+.fp-vs b { font-family: var(--display); font-size: 48px; font-weight: 800; line-height: 46px; }
+.fp-vs strong { font-family: var(--label); font-size: 15px; font-weight: 600; }
+.fp-vs small { font-size: 12px; color: var(--ink-2); }
+.fp-note { margin: 0; font-size: 13px; line-height: 19px; color: var(--ink-2); }

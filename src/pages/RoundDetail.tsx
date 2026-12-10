@@ -1,3 +1,4 @@
+import { Bandaid } from '../components/Bandaid';
 import { Fragment, useEffect, useMemo, useState } from 'react';
 import { bleedMarks, bleedsIn, bleedStory } from '../lib/bleed';
 import { holeSG } from '../lib/sg';
@@ -605,9 +606,7 @@ export function RoundDetail({ id, openHole }: { id: string; openHole?: number })
                               <path d="M8 1c3.2 3.9 5.5 6.7 5.5 9.7a5.5 5.5 0 0 1-11 0C2.5 7.7 4.8 4.9 8 1z" fill="currentColor" />
                             </svg>
                           ) : marks.ended.has(h.hole) ? (
-                            <span className="end-mark" aria-label="the par that ended it">
-                              ✓
-                            </span>
+                            <Bandaid label="the par that ended it" />
                           ) : marks.bled.has(h.hole) ? (
                             <span className="bled-dot" aria-label="over par after a mistake" />
                           ) : (
@@ -650,7 +649,7 @@ export function RoundDetail({ id, openHole }: { id: string; openHole?: number })
                   over par after it
                 </span>
                 <span>
-                  <b className="end-mark" aria-hidden="true">✓</b>
+                  <Bandaid />
                   the par that ended it
                 </span>
               </div>

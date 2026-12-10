@@ -174,7 +174,7 @@ export function Rounds() {
               <span className="score-badge">
                 <span className="score-badge-n num">{r.score ?? '--'}</span>
                 <span className="score-badge-holes num">
-                  {vsPar !== null ? `${fmtVsPar(vsPar)} · ${nHoles}H` : `${nHoles} holes`}
+                  {vsPar !== null ? (nHoles === 18 ? fmtVsPar(vsPar) : `${fmtVsPar(vsPar)} · ${nHoles}H`) : `${nHoles} holes`}
                 </span>
               </span>
               <span className="round-card-body">

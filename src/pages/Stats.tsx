@@ -7,7 +7,7 @@ import { useCourseRatings } from '../lib/useCourseRatings';
 import { afterMistake, bleedSummary, MAKEABLE, type AfterMistake, type BleedSummary } from '../lib/bleed';
 import { fitMakeModel } from '../lib/makeability';
 import { formTrial } from '../lib/formTrial';
-import { FORM_BANDS, formBand, formOf, strokeJudged } from '../lib/form';
+import { formBand, formOf, strokeJudged } from '../lib/form';
 import { readBias, beatSpread } from '../lib/xp';
 import { byStretch, byTrueness, conversion, tournamentVsCasual } from '../lib/situations';
 import { CompareRows, CompareTable } from '../components/CompareTable';
@@ -140,6 +140,9 @@ export const TOPICS = {
   handicap: 'Handicap',
 } as const;
 export type Topic = keyof typeof TOPICS;
+
+/** Checked putts each side needs before clean and faulty make rates are compared. */
+const CLEAN_MIN = 30;
 
 /** The filter outlives the page, so opening a topic and coming back keeps what you picked. */
 let keptFilter: RoundFilter = NO_FILTER;
@@ -288,17 +291,43 @@ function RoundStats({ topic }: { topic?: Topic }) {
         .sort((a, b) => a.r.date.localeCompare(b.r.date)),
     [rounds, state.baseline],
   );
-  const faults = useMemo(() => {
-    const counts = new Map<string, number>();
-    let judged = 0;
-    for (const x of formRounds)
-      for (const fp of x.f.putts) {
-        if (!strokeJudged(fp.p)) continue;
-        judged++;
-        for (const name of fp.faults) counts.set(name, (counts.get(name) ?? 0) + 1);
-      }
-    const rows = [...counts.entries()].map(([name, n]) => ({ name, n })).sort((a, b) => b.n - a.n);
-    return { judged, rows };
+  const formRecent = useMemo(() => {
+    if (formRounds.length < 6) return null;
+    const last = formRounds.slice(-5);
+    return last.reduce((a, x) => a + x.f.score, 0) / last.length;
+  }, [formRounds]);
+  const strokeParts = useMemo(() => {
+    const PARTS = [
+      { key: 'line', title: 'Start line', names: ['pushed', 'pulled'], fix: { label: 'Gate at 6 feet', to: '/practice/drill/gate-6', why: 'A gate drill holds the face square through the ball.' } },
+      { key: 'pace', title: 'Pace', names: ['decel', 'accel'], fix: { label: 'Metronome · your tempo', to: '/practice/tempo', why: 'The same tempo every stroke fixes both directions.' } },
+      { key: 'strike', title: 'Strike', names: ['toe', 'heel'], fix: { label: 'Practice', to: '/practice', why: 'A center strike keeps the pace you meant.' } },
+      { key: 'mind', title: 'Committed', names: ['not committed'], fix: { label: 'Practice', to: '/practice', why: 'Pick the line, then trust it.' } },
+    ];
+    const judged = formRounds.flatMap((x) => x.f.putts.filter((fp) => strokeJudged(fp.p)).map((fp) => ({ fp, round: x.r.id })));
+    const parts = PARTS.map((part) => {
+      const counts = part.names.map((n) => ({ n, c: judged.filter((j) => j.fp.faults.includes(n)).length }));
+      const offPutts = judged.filter((j) => j.fp.faults.some((f) => part.names.includes(f)));
+      return {
+        ...part,
+        off: offPutts.length,
+        clean: judged.length - offPutts.length,
+        holes: new Set(offPutts.map((j) => `${j.round}:${j.fp.hole}`)).size,
+        detail: counts
+          .filter((x) => x.c > 0)
+          .sort((a, b) => b.c - a.c)
+          .map((x) => `${x.c} ${x.n}`)
+          .join(', '),
+      };
+    });
+    const worst = [...parts].sort((a, b) => b.off - a.off)[0];
+    return { judged: judged.length, parts, leak: worst && worst.off > 0 ? worst : null };
+  }, [formRounds]);
+  const cleanGoesIn = useMemo(() => {
+    const putts = formRounds.flatMap((x) => x.f.putts).filter((fp) => strokeJudged(fp.p) && fp.p.d >= 3 && fp.p.d <= 10);
+    const side = (xs: typeof putts) => ({ n: xs.length, made: xs.filter((fp) => fp.p.made).length });
+    const clean = side(putts.filter((fp) => !fp.faults.length));
+    const off = side(putts.filter((fp) => fp.faults.length > 0));
+    return { clean, off, ready: clean.n >= CLEAN_MIN && off.n >= CLEAN_MIN };
   }, [formRounds]);
   const formByPutter = useMemo(() => {
     const by = new Map<string, number[]>();
@@ -831,84 +860,161 @@ function RoundStats({ topic }: { topic?: Topic }) {
                 </p>
               )}
               {form && (
-                <div className="tp-hero">
-                  <span className="tp-big num" style={{ color: formBand(form.avg).ink }}>
-                    {form.avg.toFixed(1)}
-                  </span>
-                  <span className="tp-hero-side">
-                    <b style={{ color: formBand(form.avg).ink }}>{formBand(form.avg).word}</b>
-                    <span>
-                      {form.clean} of {form.judged} strokes clean, {form.rounds} {form.rounds === 1 ? 'round' : 'rounds'}
+                <section className="fp-card">
+                  <div className="fp-top">
+                    <span className="fp-clean">
+                      <span className="fp-n">
+                        <b className="num">{form.clean}</b>
+                        <em className="num">of {form.judged}</em>
+                      </span>
+                      <strong>strokes struck clean</strong>
+                      <small>
+                        {form.rounds} {form.rounds === 1 ? 'round' : 'rounds'} since {fmtDate(formRounds[0].r.date)}
+                      </small>
                     </span>
-                  </span>
-                </div>
+                    <span className="fp-score" style={{ color: formBand(form.avg).ink }}>
+                      <span className="fp-score-n">
+                        <i style={{ background: formBand(form.avg).ink }} />
+                        <b className="num">{form.avg.toFixed(1)}</b>
+                      </span>
+                      <small>FORM · {formBand(form.avg).word.toUpperCase()}</small>
+                      {formRecent !== null && <em>Last 5 rounds {formRecent.toFixed(1)}</em>}
+                    </span>
+                  </div>
+                  <div className="fp-scale">
+                    <span className="fp-track">
+                      <em style={{ width: `${form.avg * 10}%`, background: formBand(form.avg).ink }} />
+                      {formRecent !== null && <i style={{ left: `${formRecent * 10}%` }} />}
+                    </span>
+                    <span className="fp-scale-k">
+                      <b className="num">0</b>
+                      {formRecent !== null && <span>line = last 5</span>}
+                      <b className="num">10</b>
+                    </span>
+                  </div>
+                  {formRounds.length >= 2 && (
+                    <div className="fp-strip">
+                      <span className="fp-cells">
+                        {formRounds.map((x, i) => (
+                          <button
+                            key={x.r.id}
+                            className={i === formRounds.length - 1 ? 'fp-cell last' : 'fp-cell'}
+                            style={{ background: formBand(x.f.score).ink }}
+                            onClick={() => go(`/round/${x.r.id}`)}
+                            aria-label={`${fmtDate(x.r.date)}, Form ${x.f.score.toFixed(1)}`}
+                          >
+                            {formRounds.length <= 16 ? x.f.score.toFixed(1) : ''}
+                          </button>
+                        ))}
+                      </span>
+                      <span className="fp-strip-k">
+                        <span>{fmtDate(formRounds[0].r.date)}</span>
+                        <span>Every round, tap one to open it</span>
+                        <span>{fmtDate(formRounds[formRounds.length - 1].r.date)}</span>
+                      </span>
+                    </div>
+                  )}
+                </section>
               )}
-              {formRounds.length >= 2 && (
+
+              {form && strokeParts.judged > 0 && (
                 <>
-                  <h2>Round by round</h2>
-                  <Trend
-                    values={formRounds.map((x) => x.f.score)}
-                    labels={formRounds.map((x) => `${fmtDate(x.r.date)} · ${courseLabel(x.r)} · Form ${x.f.score.toFixed(1)}`)}
-                  />
-                  <div className="tp-bands">
-                    {FORM_BANDS.slice()
-                      .reverse()
-                      .map((b) => (
-                        <span key={b.word}>
-                          <i style={{ background: b.ink }} />
-                          {b.word} {b.min}+
+                  <h2 className="fp-h">
+                    The stroke <small>clean, out of {strokeParts.judged}</small>
+                  </h2>
+                  {strokeParts.parts.map((x) => (
+                    <div key={x.key} className={x.key === strokeParts.leak?.key ? 'fp-row leak' : 'fp-row'}>
+                      <span className="fp-k">
+                        <strong>{x.title}</strong>
+                        <small>{x.detail || 'Nothing off'}</small>
+                      </span>
+                      <span className="fp-bar">
+                        <em style={{ width: `${(x.clean / strokeParts.judged) * 100}%` }} />
+                      </span>
+                      <b className="num">{x.clean}</b>
+                    </div>
+                  ))}
+                  {strokeParts.leak && (
+                    <div className="fp-leak">
+                      <span className="fp-leak-k">Your stroke's leak</span>
+                      <strong>
+                        {strokeParts.leak.title}: {strokeParts.leak.off} of {strokeParts.judged} strokes
+                      </strong>
+                      <p>
+                        {strokeParts.leak.detail}, on {strokeParts.leak.holes}{' '}
+                        {strokeParts.leak.holes === 1 ? 'hole' : 'different holes'}. {strokeParts.leak.fix.why}
+                      </p>
+                      <button className="fp-leak-go" onClick={() => go(strokeParts.leak!.fix.to)}>
+                        {strokeParts.leak.fix.label}
+                      </button>
+                    </div>
+                  )}
+                </>
+              )}
+
+              {form && (
+                <>
+                  <h2 className="fp-h">
+                    Does clean go in <small>3 to 10 ft</small>
+                  </h2>
+                  {cleanGoesIn.ready ? (
+                    <div className="fp-vs">
+                      <span>
+                        <b className="num pos">{Math.round((cleanGoesIn.clean.made / cleanGoesIn.clean.n) * 100)}%</b>
+                        <strong>Clean stroke</strong>
+                        <small>
+                          {cleanGoesIn.clean.made} of {cleanGoesIn.clean.n} holed
+                        </small>
+                      </span>
+                      <span>
+                        <b className="num neg">{Math.round((cleanGoesIn.off.made / cleanGoesIn.off.n) * 100)}%</b>
+                        <strong>Something off</strong>
+                        <small>
+                          {cleanGoesIn.off.made} of {cleanGoesIn.off.n} holed
+                        </small>
+                      </span>
+                    </div>
+                  ) : (
+                    <p className="fp-note" style={{ marginTop: 12 }}>
+                      Shows once each side has {CLEAN_MIN} checked putts from 3 to 10 ft, so a few lucky drops can't fake it.
+                      So far: {cleanGoesIn.clean.n} clean, {cleanGoesIn.off.n} with something off.
+                    </p>
+                  )}
+                  {cleanGoesIn.ready && (
+                    <p className="fp-note">Same lengths, same rounds, every checked putt from 3 to 10 ft.</p>
+                  )}
+                </>
+              )}
+
+              {formByPutter.filter((x) => x.rounds >= 3).length > 1 && (
+                <>
+                  <h2 className="fp-h">By putter</h2>
+                  <div className="fp-vs">
+                    {formByPutter
+                      .filter((x) => x.rounds >= 3)
+                      .map((x) => (
+                        <span key={x.id}>
+                          <PutterTag putterId={x.id} />
+                          <b className="num" style={{ color: formBand(x.avg).ink }}>
+                            {x.avg.toFixed(1)}
+                          </b>
+                          <small>
+                            {x.rounds} rounds · {formBand(x.avg).word}
+                          </small>
                         </span>
                       ))}
                   </div>
                 </>
               )}
-              {faults.judged > 0 && (
-                <>
-                  <h2>What breaks your stroke</h2>
-                  {faults.rows.length === 0 && (
-                    <p className="topic-answer">Every stroke you checked was clean. Nothing to fix yet.</p>
-                  )}
-                  {faults.rows.map((f) => (
-                    <div key={f.name} className="tp-row">
-                      <span className="tp-k">{f.name[0].toUpperCase() + f.name.slice(1)}</span>
-                      <span className="tp-bar">
-                        <em style={{ width: `${(f.n / faults.rows[0].n) * 100}%` }} />
-                      </span>
-                      <span className="tp-v num">
-                        {f.n}
-                        <small>{Math.round((f.n / faults.judged) * 100)}%</small>
-                      </span>
-                    </div>
-                  ))}
-                  <p className="tp-note">
-                    Out of {faults.judged} strokes you checked. One stroke can have more than one fault.
-                  </p>
-                </>
-              )}
-              {formByPutter.length > 1 && (
-                <>
-                  <h2>By putter</h2>
-                  {formByPutter.map((x) => (
-                    <div key={x.id} className="tp-row">
-                      <span className="tp-k">{x.name}</span>
-                      <span className="tp-sub">
-                        {x.rounds} {x.rounds === 1 ? 'round' : 'rounds'}
-                      </span>
-                      <span className="tp-v num" style={{ color: formBand(x.avg).ink }}>
-                        {x.avg.toFixed(1)}
-                      </span>
-                    </div>
-                  ))}
-                </>
-              )}
+
               {formRounds.length >= 2 && (
                 <>
-                  <h2>Best and worst</h2>
+                  <h2 className="fp-h">Best and worst</h2>
                   {[formEnds.best, formEnds.worst].map((x, i) => (
                     <button key={x.r.id} className="tp-row tp-link" onClick={() => go(`/round/${x.r.id}`)}>
                       <span className="tp-k">{i === 0 ? 'Best' : 'Worst'}</span>
                       <span className="tp-sub">
-                        {fmtDate(x.r.date)} · {courseLabel(x.r)}
+                        {fmtDate(x.r.date)} · {courseLabel(x.r)} · {x.f.clean} of {x.f.judged} clean
                       </span>
                       <span className="tp-v num" style={{ color: formBand(x.f.score).ink }}>
                         {x.f.score.toFixed(1)}
@@ -917,23 +1023,19 @@ function RoundStats({ topic }: { topic?: Topic }) {
                   ))}
                 </>
               )}
+
               {form && (
-                <>
-                  <h2>Does Form earn its place</h2>
-                  <p className="tp-note" style={{ marginTop: 10 }}>
-                    {trial.verdict === 'waiting'
-                      ? `Form only earns its place if it ranks rounds differently from strokes gained. The test needs ${trial.needed} rounds with enough tagged strokes, and ${trial.judged} have it so far.`
-                      : trial.verdict === 'keep'
-                        ? `Passed. r = ${trial.r?.toFixed(3)} across ${trial.judged} rounds, ${trial.moved} changing position. It measures something strokes gained does not.`
-                        : trial.verdict === 'retire'
-                          ? `Failed. r = ${trial.r?.toFixed(3)} across ${trial.judged} rounds. Form ranks rounds the same way strokes gained does.`
-                          : `Undecided. r = ${trial.r?.toFixed(3)} across ${trial.judged} rounds, between the two thresholds.`}
-                  </p>
-                  <p className="tp-note">
-                    Form is the share of your checked strokes that were clean, out of 10. Clean means no push, pull,
-                    decel, accel, toe or heel, and you were committed. A round needs 6 checked putts to get one.
-                  </p>
-                </>
+                <p className="fp-note" style={{ marginTop: 18 }}>
+                  Form is the share of checked strokes that were clean, out of 10. Clean: no push, pull, decel, accel, toe
+                  or heel, and committed. A round needs 6 checked putts.{' '}
+                  {trial.verdict === 'waiting'
+                    ? `Its test against strokes gained needs ${trial.needed} rounds; ${trial.judged} so far.`
+                    : trial.verdict === 'keep'
+                      ? `Its test against strokes gained: passed, ${trial.judged} rounds.`
+                      : trial.verdict === 'retire'
+                        ? `Its test against strokes gained: failed, it ranks rounds the same way.`
+                        : `Its test against strokes gained: undecided so far.`}
+                </p>
               )}
             </>
           )}

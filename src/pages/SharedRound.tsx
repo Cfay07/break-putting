@@ -1,3 +1,4 @@
+import { Bandaid } from '../components/Bandaid';
 import { useEffect, useMemo, useState } from 'react';
 import { DistanceTable } from '../components/DistanceTable';
 import { LagPanel } from '../components/LagPanel';
@@ -164,9 +165,7 @@ export function SharedRound({ token }: { token: string }) {
               {marks.triggers.has(h.hole) ? (
                 '🩸'
               ) : marks.ended.has(h.hole) ? (
-                <span className="end-mark" aria-label="the par that ended it">
-                  ✓
-                </span>
+                <Bandaid label="the par that ended it" />
               ) : marks.bled.has(h.hole) ? (
                 <span className="bled-dot" aria-label="over par after a mistake" />
               ) : (
