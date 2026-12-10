@@ -3,6 +3,7 @@ import {
   bestLags,
   lagByLength,
   lagBySlope,
+  lagSpread,
   lagsOf,
   lagTrend,
   TREND_MIN_LAGS,
@@ -10,6 +11,8 @@ import {
   worstLags,
   type Lag,
   type LagSplit,
+  type LagSpread,
+  PACE_MIN,
   type TrendPoint,
 } from '../lib/lagStory';
 import { brandPill, type Putter, type Round } from '../lib/types';
@@ -203,6 +206,132 @@ function LagList({ lags, bad }: { lags: Lag[]; bad?: boolean }) {
   );
 }
 
+const fmtFt = (v: number) => `${Number.isInteger(v) ? v : v.toFixed(1)} ft`;
+
+const SW = 358;
+const COLS = 16;
+const SPAD = 6;
+const BASE = 128;
+
+/**
+ * One dot per lag from 30 ft and out, stacked by how far it left you, coloured by whether it ran
+ * long or came up short. The green zone is inside 3 ft; the dashed line is the 1-in-10 worst leave.
+ */
+function WhereTheyStop({ lags, spread }: { lags: Lag[]; spread: LagSpread }) {
+  const cw = (SW - SPAD * 2) / COLS;
+  const cols: ('long' | 'short' | 'other')[][] = Array.from({ length: COLS }, () => []);
+  for (const l of lags) {
+    const kind = l.leave > 0 && l.speed === 'long' ? 'long' : l.leave > 0 && l.speed === 'short' ? 'short' : 'other';
+    cols[Math.min(COLS - 1, Math.round(l.leave))].push(kind);
+  }
+  const order = { long: 0, short: 1, other: 2 };
+  cols.forEach((c) => c.sort((a, b) => order[a] - order[b]));
+  const tallest = Math.max(...cols.map((c) => c.length), 1);
+  const perRow = Math.max(2, Math.ceil(tallest / 14));
+  const dot = Math.min(6.4, (cw - 3) / perRow - 1.2);
+  const step = dot + 1.2;
+  const fill = { long: 'var(--red)', short: 'var(--ink)', other: 'rgb(var(--ink-rgb) / 0.3)' };
+  const p90x = SPAD + cw * Math.min(COLS - 1, Math.round(spread.p90)) + cw / 2;
+  const labelLeft = p90x > SW - 90;
+
+  return (
+    <svg className="wts-svg" viewBox={`0 0 ${SW} 168`} role="img" aria-label={`${spread.inside3} of ${spread.total} lags finish inside 3 ft. One in ten leaves ${fmtFt(spread.p90)} or more.`}>
+      <rect x={SPAD} y={14} width={cw * 4} height={BASE - 10} rx={6} fill="var(--good)" opacity={0.1} />
+      <text x={SPAD + 6} y={10} className="wts-zone">
+        Inside 3 ft
+      </text>
+      <line x1={p90x} y1={20} x2={p90x} y2={BASE + 3} stroke="var(--ink)" strokeWidth={1.2} strokeDasharray="3 3" />
+      <text x={labelLeft ? p90x - 5 : p90x + 5} y={28} textAnchor={labelLeft ? 'end' : 'start'} className="wts-p90">
+        Worst 1 in 10
+      </text>
+      {cols.map((c, k) =>
+        c.map((kind, i) => {
+          const center = SPAD + cw * k + cw / 2;
+          const slot = i % perRow;
+          const x = center + (slot - (perRow - 1) / 2) * step;
+          const y = BASE - dot / 2 - Math.floor(i / perRow) * step;
+          return <circle key={`${k}-${i}`} cx={x} cy={y} r={dot / 2} fill={fill[kind]} />;
+        }),
+      )}
+      <line x1={SPAD} y1={BASE + 3} x2={SW - SPAD} y2={BASE + 3} stroke="rgb(var(--ink-rgb) / 0.35)" strokeWidth={1} />
+      {[0, 3, 6, 9, 12, 15].map((ft) => (
+        <text key={ft} x={SPAD + cw * ft + cw / 2} y={BASE + 19} textAnchor="middle">
+          {ft === 15 ? '15+' : ft}
+        </text>
+      ))}
+      <text x={SW - SPAD} y={BASE + 36} textAnchor="end">
+        feet left after the lag
+      </text>
+    </svg>
+  );
+}
+
+function damageLine(s: LagSpread): string | null {
+  if (!s.damage || !s.short || !s.long) return null;
+  const side = s.damage.side === 'long' ? s.long : s.short;
+  const counts = `${side.over5} of your ${s.over5} leaves over 5 ft ${
+    s.damage.side === 'long' ? 'went long' : 'came up short'
+  }, from only ${side.n} ${s.damage.side} lags.`;
+  if (!s.damage.clear)
+    return `Your ${s.damage.side} ones leave you further away: ${counts}`;
+  return s.damage.side === 'long'
+    ? `The bad leaves come from running it past: ${counts} Die it at the hole.`
+    : `The bad leaves come from leaving it short: ${counts} Get it to the hole.`;
+}
+
+function LagStops({ lags }: { lags: Lag[] }) {
+  const spread = lagSpread(lags);
+  if (!spread) return null;
+  const damage = damageLine(spread);
+  return (
+    <>
+      <h2 className="fp-h">
+        Where they stop <small>{spread.total} lags from 30 ft and out</small>
+      </h2>
+      <WhereTheyStop lags={lags} spread={spread} />
+      <div className="wts-key">
+        <span>
+          <i style={{ background: 'var(--red)' }} />
+          Ran long
+        </span>
+        <span>
+          <i style={{ background: 'var(--ink)' }} />
+          Came up short
+        </span>
+        <span className="muted">
+          <i style={{ background: 'rgb(var(--ink-rgb) / 0.3)' }} />
+          Holed, pace right, or not tagged
+        </span>
+      </div>
+      {spread.short && spread.long && (
+        <div className="fp-vs wts-vs">
+          <span>
+            <b className={spread.damage?.side === 'short' ? 'num neg' : 'num'}>{fmtFt(spread.short.median)}</b>
+            <strong>When you're short</strong>
+            <small>
+              typical leave, {spread.short.n} lags · {spread.short.over5} over 5 ft
+            </small>
+          </span>
+          <span>
+            <b className={spread.damage?.side === 'long' ? 'num neg' : 'num'}>{fmtFt(spread.long.median)}</b>
+            <strong>When you're long</strong>
+            <small>
+              typical leave, {spread.long.n} lags · {spread.long.over5} over 5 ft
+            </small>
+          </span>
+        </div>
+      )}
+      <p className="oc-story">
+        {spread.inside3} of your {spread.total} lags finish inside 3 ft.{damage ? ` ${damage}` : ''}
+      </p>
+      <p className="fp-note">
+        Worst 1 in 10 is {fmtFt(spread.p90)}: one lag in ten leaves you that far or further. The short and long split
+        needs {PACE_MIN} tagged lags each way.
+      </p>
+    </>
+  );
+}
+
 /** The rest of the lag page: how it moved, what it is made of, and the lags that tell the story. */
 export function LagStory({
   rounds,
@@ -235,6 +364,8 @@ export function LagStory({
           Shows once {TREND_MIN_LAGS} lags sit inside {TREND_ROUNDS} rounds, twice. You have {lags.length} lags.
         </p>
       )}
+
+      <LagStops lags={lags} />
 
       {length.length > 0 && (
         <>

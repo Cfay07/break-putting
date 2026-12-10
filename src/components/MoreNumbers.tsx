@@ -1,6 +1,7 @@
 import { usual } from '../lib/roundRanks';
 import { pct, type Stats } from '../lib/stats';
 import type { Round } from '../lib/types';
+import type { RoundXpRange } from '../lib/xp';
 
 interface Row {
   label: string;
@@ -20,6 +21,7 @@ export function MoreNumbers({
   baseline,
   stats: s,
   xp,
+  xpRange,
   xpot,
   nineHoles,
 }: {
@@ -28,6 +30,7 @@ export function MoreNumbers({
   baseline: [number, number][];
   stats: Stats;
   xp: number | null;
+  xpRange?: RoundXpRange | null;
   xpot: number | null;
   nineHoles: boolean;
 }) {
@@ -73,7 +76,7 @@ export function MoreNumbers({
 
   return (
     <div className="more-nums">
-      {xp !== null && <PuttsWorth xp={xp} xpot={xpot} took={s.totalPutts} />}
+      {xp !== null && <PuttsWorth xp={xp} xpRange={xpRange ?? null} xpot={xpot} took={s.totalPutts} />}
 
       <section>
         <div className="mn-head">
@@ -113,17 +116,39 @@ export function MoreNumbers({
   );
 }
 
-function PuttsWorth({ xp, xpot, took }: { xp: number; xpot: number | null; took: number }) {
+function PuttsWorth({
+  xp,
+  xpRange,
+  xpot,
+  took,
+}: {
+  xp: number;
+  xpRange: RoundXpRange | null;
+  xpot: number | null;
+  took: number;
+}) {
   const points = [
     ...(xpot !== null ? [{ key: 'stroke', v: xpot, label: 'What your strokes were worth' }] : []),
     { key: 'tour', v: xp, label: 'What tour takes from your putts' },
     { key: 'took', v: took, label: 'What you took' },
   ];
-  const lo = Math.min(...points.map((p) => p.v)) - 0.4;
-  const hi = Math.max(...points.map((p) => p.v)) + 0.4;
+  const allVals = [
+    ...points.map((p) => p.v),
+    ...(xpRange ? [xpRange.low, xpRange.high] : []),
+  ];
+  const lo = Math.min(...allVals) - 0.6;
+  const hi = Math.max(...allVals) + 0.6;
   const at = (v: number) => ((v - lo) / (hi - lo)) * 100;
   const base = xpot ?? xp;
   const gap = took - base;
+  const band = xpRange && xpRange.high > xpRange.low ? xpRange : null;
+  const rangeNote = band
+    ? took < band.low
+      ? 'That beats a normal day: tour takes more than that 9 rounds in 10 from these putts.'
+      : took > band.high
+        ? 'That is past a normal day: tour takes fewer than that 9 rounds in 10 from these putts. Worth a look.'
+        : "That's inside a normal day, so one round says nothing about your stroke."
+    : null;
   const sentence = [
     'Fewer is better.',
     xpot !== null
@@ -136,6 +161,7 @@ function PuttsWorth({ xp, xpot, took }: { xp: number; xpot: number | null; took:
       : gap < -0.05
         ? `You took ${Math.abs(gap).toFixed(1)} fewer than that, so putts dropped for you.`
         : 'You took about what that was worth.',
+    rangeNote,
   ]
     .filter(Boolean)
     .join(' ');
@@ -146,7 +172,18 @@ function PuttsWorth({ xp, xpot, took }: { xp: number; xpot: number | null; took:
         <span>What your putts were worth</span>
       </div>
       <div className="mn-card">
-        <div className="mn-line" aria-hidden="true">
+        <div className={band ? 'mn-line has-range' : 'mn-line'} aria-hidden="true">
+          {band && (
+            <>
+              <span className="mn-band" style={{ left: `${at(band.low)}%`, width: `${at(band.high) - at(band.low)}%` }} />
+              <span className="mn-bound num" style={{ left: `${at(band.low)}%` }}>
+                {band.low}
+              </span>
+              <span className="mn-bound num" style={{ left: `${at(band.high)}%` }}>
+                {band.high}
+              </span>
+            </>
+          )}
           {points.map((p) => (
             <span key={p.key} className={`mn-point ${p.key}`} style={{ left: `${at(p.v)}%` }}>
               <b className="num">{p.key === 'took' ? p.v : p.v.toFixed(1)}</b>
@@ -162,8 +199,23 @@ function PuttsWorth({ xp, xpot, took }: { xp: number; xpot: number | null; took:
               <b className="num">{p.key === 'took' ? p.v : p.v.toFixed(1)}</b>
             </span>
           ))}
+          {band && (
+            <span className="mn-key-row range">
+              <i />
+              Normal tour day from these putts
+              <b className="num">
+                {band.low} to {band.high}
+              </b>
+            </span>
+          )}
         </div>
         <p>{sentence}</p>
+        {band && (
+          <p className="small muted">
+            A normal day is where 8 tour rounds in 10 land from these exact first putts. Under {band.low}, putts were
+            dropping for you. Over {band.high} is a day worth looking into.
+          </p>
+        )}
       </div>
     </section>
   );

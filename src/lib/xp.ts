@@ -69,6 +69,96 @@ export function xpOf(model: MakeModel, baseline: [number, number][], p: Putt): n
   return Math.max(1, expectedPutts(baseline, p.d) + (plain - shaped));
 }
 
+export interface RoundXpRange {
+  /** Fewer putts than this is a hot day: tour takes this many or more 9 rounds in 10. */
+  low: number;
+  /** More putts than this is a cold day: tour takes this many or fewer 9 rounds in 10. */
+  high: number;
+  expected: number;
+}
+
+/** Standard normal CDF, Abramowitz and Stegun 7.1.26. Good to about seven decimal places. */
+function phi(x: number): number {
+  const t = 1 / (1 + 0.3275911 * (Math.abs(x) / Math.SQRT2));
+  const erf =
+    1 - ((((1.061405429 * t - 1.453152027) * t + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-(x * x) / 2);
+  return x >= 0 ? (1 + erf) / 2 : (1 - erf) / 2;
+}
+
+/**
+ * Tour one-putt chance from a putt's length, Broadie, "Assessing Golfer Performance on the PGA
+ * TOUR" (Interfaces, 2011), equation 5 with his fitted ShotLink parameters: aim error 1.46 degrees,
+ * distance error 5.7% of the roll, aiming 1.5 ft past and holing anything up to 2 ft past. It reads
+ * 50% at 8 ft and about 20% at 16 ft, the two numbers his paper gives.
+ */
+export function tourOnePutt(feet: number): number {
+  const d = feet / 3;
+  const r = 2.125 / 36;
+  const t = 0.5;
+  const h = 2 / 3;
+  const angle = (Math.atan(r / d) * 180) / Math.PI;
+  const spread = 0.057 * (d + t);
+  return (2 * phi(angle / 1.46) - 1) * (phi((h - t) / spread) - phi(-t / spread));
+}
+
+/**
+ * Where a tour player's putts land, 10th to 90th percentile, from this round's exact first putts.
+ *
+ * Each hole is one, two or three putts. The one-putt chance is Broadie's tour model above. The
+ * three-putt chance is whatever makes the hole average the tour expected-putts table, since
+ * expected = 2 - one-putt + three-putt (his equation 7). That puts the three-putt chance near zero
+ * inside 16 ft and at 10% from 40 ft, both as his paper reports, without a second table to trust.
+ * Break moves the make chance the same way xP does, so the band sits around xP itself. The player's
+ * own make odds stay out of it, or the band would stop being a tour day.
+ */
+export function roundXpRange(
+  holes: { putts: Putt[] }[],
+  model: MakeModel,
+  baseline: [number, number][],
+): RoundXpRange | null {
+  const firsts = holes.map((h) => h.putts[0]).filter((p): p is Putt => !!p);
+  if (firsts.length < 3) return null;
+
+  let dist = [1];
+  let expected = 0;
+  for (const p of firsts) {
+    const table = expectedPutts(baseline, p.d);
+    const mu = xpOf(model, baseline, p) ?? table;
+    expected += mu;
+    const one = tourOnePutt(p.d);
+    let p3 = Math.max(0, table - 2 + one);
+    let p1 = 2 + p3 - mu;
+    if (p1 < 0) {
+      p3 -= p1;
+      p1 = 0;
+    }
+    p1 = Math.min(1, p1);
+    const p2 = Math.max(0, 1 - p1 - p3);
+
+    const next = new Array<number>(dist.length + 3).fill(0);
+    for (let k = 0; k < dist.length; k++) {
+      if (!dist[k]) continue;
+      next[k + 1] += dist[k] * p1;
+      next[k + 2] += dist[k] * p2;
+      next[k + 3] += dist[k] * p3;
+    }
+    dist = next;
+  }
+
+  let cdf = 0;
+  let low = -1;
+  let high = dist.length - 1;
+  for (let k = 0; k < dist.length; k++) {
+    cdf += dist[k];
+    if (low < 0 && cdf >= 0.1) low = k;
+    if (cdf >= 0.9) {
+      high = k;
+      break;
+    }
+  }
+  return { low: Math.max(0, low), high: Math.max(low, high), expected };
+}
+
 /**
  * How much harder the shape of this putt makes it than its distance alone says.
  *

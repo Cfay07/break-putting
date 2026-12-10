@@ -1,5 +1,5 @@
 import { LAG_FROM, LEAVE_STANDARD } from './stats';
-import { breakDirsOf, byPlayed, type Round } from './types';
+import { breakDirsOf, byPlayed, type Round, type Speed } from './types';
 
 /** One lag: the first putt on a hole from LAG_FROM feet or more, and where it left you. */
 export interface Lag {
@@ -15,6 +15,7 @@ export interface Lag {
   putts: number;
   uphill: boolean;
   downhill: boolean;
+  speed?: Speed;
 }
 
 const real = (rounds: Round[]) =>
@@ -41,6 +42,7 @@ export function lagsOf(rounds: Round[]): Lag[] {
         putts: h.putts.length,
         uphill: dirs.includes('uphill'),
         downhill: dirs.includes('downhill'),
+        speed: first.speed,
       });
     }
   return out;
@@ -157,4 +159,72 @@ export function worstLags(lags: Lag[], n = 3): Lag[] {
     .filter((l) => !l.good)
     .sort((a, b) => b.leave / b.d - a.leave / a.d)
     .slice(0, n);
+}
+
+export interface LagPaceSide {
+  n: number;
+  median: number;
+  over5: number;
+}
+
+export interface LagSpread {
+  total: number;
+  /** 1 in 10 lags leave you this far or further. */
+  p90: number;
+  inside3: number;
+  over5: number;
+  /** Tagged short and long lags, only when both sides have PACE_MIN. */
+  short: LagPaceSide | null;
+  long: LagPaceSide | null;
+  /** Which side the leaves over 5 ft lean to, once the gap clears a two-proportion test. */
+  damage: { side: 'short' | 'long'; clear: boolean } | null;
+}
+
+const SPREAD_MIN = 10;
+export const PACE_MIN = 5;
+/** Each side needs this many tagged lags before the page says which one does the damage. */
+const DAMAGE_MIN = 10;
+
+function medianOf(sorted: number[]): number {
+  const m = Math.floor(sorted.length / 2);
+  return sorted.length % 2 ? sorted[m] : (sorted[m - 1] + sorted[m]) / 2;
+}
+
+function paceSide(ls: Lag[]): LagPaceSide | null {
+  if (ls.length < PACE_MIN) return null;
+  const sorted = ls.map((l) => l.leave).sort((a, b) => a - b);
+  return { n: ls.length, median: medianOf(sorted), over5: sorted.filter((x) => x > 5).length };
+}
+
+function damageOf(short: LagPaceSide, long: LagPaceSide): LagSpread['damage'] {
+  if (short.n < DAMAGE_MIN || long.n < DAMAGE_MIN) return null;
+  const a = long.over5 / long.n;
+  const b = short.over5 / short.n;
+  const p = (long.over5 + short.over5) / (long.n + short.n);
+  if (p === 0 || p === 1) return null;
+  const z = (a - b) / Math.sqrt(p * (1 - p) * (1 / long.n + 1 / short.n));
+  if (Math.abs(z) < 1) return null;
+  return { side: z > 0 ? 'long' : 'short', clear: Math.abs(z) >= 1.96 };
+}
+
+/**
+ * Where lags from LAG_FROM ft and out stop: how many finish inside 3 ft, the 1-in-10 worst leave,
+ * and whether running it past or coming up short leaves the longer second putts.
+ */
+export function lagSpread(lags: Lag[]): LagSpread | null {
+  if (lags.length < SPREAD_MIN) return null;
+  const sorted = lags.map((l) => l.leave).sort((a, b) => a - b);
+  const p90 = sorted[Math.min(sorted.length - 1, Math.ceil(0.9 * sorted.length) - 1)];
+  const short = paceSide(lags.filter((l) => l.leave > 0 && l.speed === 'short'));
+  const long = paceSide(lags.filter((l) => l.leave > 0 && l.speed === 'long'));
+  const both = short && long;
+  return {
+    total: lags.length,
+    p90,
+    inside3: sorted.filter((x) => x <= 3).length,
+    over5: sorted.filter((x) => x > 5).length,
+    short: both ? short : null,
+    long: both ? long : null,
+    damage: both ? damageOf(short, long) : null,
+  };
 }

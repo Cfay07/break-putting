@@ -32,6 +32,15 @@ import { Dial } from '../components/Dial';
 import { HoleCard } from '../components/HoleCard';
 import { holeCard } from '../lib/dial';
 import { LagStory } from '../components/LagStory';
+import { OvercorrectPanel } from '../components/OvercorrectPanel';
+import {
+  FORM_SPLIT_MIN,
+  formAfterBad,
+  formByLength,
+  formByLengthStory,
+  formByNine,
+  formByPressure,
+} from '../lib/formStats';
 import { TargetLine } from '../components/TargetLine';
 import { lagTrend, lagTrendStory } from '../lib/lagStory';
 import { levelOf } from '../lib/level';
@@ -343,6 +352,40 @@ function RoundStats({ topic }: { topic?: Topic }) {
     const sorted = [...formRounds].sort((a, b) => b.f.score - a.f.score);
     return { best: sorted[0], worst: sorted[sorted.length - 1] };
   }, [formRounds]);
+  const formLengths = useMemo(() => formByLength(rounds), [rounds]);
+  const formAfter = useMemo(() => formAfterBad(rounds), [rounds]);
+  const formNines = useMemo(() => formByNine(rounds), [rounds]);
+  const formPressure = useMemo(() => formByPressure(rounds), [rounds]);
+  const formLengthStory = useMemo(() => formByLengthStory(formLengths), [formLengths]);
+  const formAfterStory = formAfter.ready
+    ? compareRates(
+          { made: formAfter.afterFault.clean, tried: formAfter.afterFault.n },
+          { made: formAfter.afterClean.clean, tried: formAfter.afterClean.n },
+        ).verdict === 'clear' && formAfter.afterFault.rate! < formAfter.afterClean.rate!
+      ? 'A bad stroke follows you: the next one is less often clean.'
+      : "A bad stroke doesn't follow you to the next putt."
+    : null;
+  /** Calls a gap only when the test is clear; a small gap the wrong way says so instead of "same". */
+  const formSplitStory = (p: typeof formNines, worseA: string, worseB: string, same: string, close: string) => {
+    if (!p.ready) return null;
+    const cmp = compareRates({ made: p.a.clean, tried: p.a.judged }, { made: p.b.clean, tried: p.b.judged });
+    if (cmp.verdict === 'clear') return cmp.better ? worseB : worseA;
+    return p.b.score! >= p.a.score! ? same : close;
+  };
+  const formNineStory = formSplitStory(
+    formNines,
+    'Your stroke loosens on the front nine and settles in late.',
+    'Your stroke loosens on the back nine.',
+    'No fade. Your back nine is as clean as your front.',
+    'No clear fade yet. The back nine is a touch lower, too little to call.',
+  );
+  const formPressureStory = formSplitStory(
+    formPressure,
+    'Your stroke tightens up in tournaments.',
+    'Your stroke is cleaner in tournaments than in casual rounds.',
+    'Same stroke in tournaments and casual rounds.',
+    'Tournaments run a touch cleaner, too little to call.',
+  );
   const miss = useMemo(() => missAnatomy(rounds), [rounds]);
   const grid = useMemo(() => missGrid(rounds), [rounds]);
   const shapes = useMemo(() => missShapes(rounds), [rounds]);
@@ -986,6 +1029,151 @@ function RoundStats({ topic }: { topic?: Topic }) {
                 </>
               )}
 
+              {form && formLengths.filter((x) => x.ready).length >= 2 && (
+                <>
+                  <h2 className="fp-h">
+                    By length <small>Form, and what goes wrong</small>
+                  </h2>
+                  {formLengths
+                    .filter((x) => x.ready)
+                    .map((x) => (
+                      <div key={x.key} className="fl-row">
+                        <span className="fl-len">
+                          <strong>{x.label}</strong>
+                          <small>{x.judged} putts</small>
+                        </span>
+                        <span className="fl-miss">
+                          {x.miss ? (
+                            <>
+                              <strong className={x.miss.key === 'pace' ? 'neg' : undefined}>{x.miss.title}</strong>
+                              <small>{x.miss.detail}</small>
+                            </>
+                          ) : (
+                            <strong>All clean</strong>
+                          )}
+                        </span>
+                        <b className="num" style={{ color: formBand(x.score).ink }}>
+                          {x.score.toFixed(1)}
+                        </b>
+                      </div>
+                    ))}
+                  {formLengthStory && (
+                    <>
+                      <p className="oc-story">{formLengthStory.text}</p>
+                      <div className="fl-fixes">
+                        {formLengthStory.fixes.map((f) => (
+                          <button key={f.to} type="button" className="fl-fix" onClick={() => go(f.to)}>
+                            {f.label}
+                          </button>
+                        ))}
+                      </div>
+                    </>
+                  )}
+                </>
+              )}
+
+              {form && formAfter.ready && (
+                <>
+                  <h2 className="fp-h">
+                    After a bad one <small>your next checked stroke</small>
+                  </h2>
+                  <div className="fp-vs">
+                    <span>
+                      <b className="num">{Math.round(formAfter.afterFault.rate! * 100)}%</b>
+                      <strong>Clean after a bad one</strong>
+                      <small>
+                        {formAfter.afterFault.clean} of {formAfter.afterFault.n}
+                      </small>
+                    </span>
+                    <span>
+                      <b className="num muted">{Math.round(formAfter.afterClean.rate! * 100)}%</b>
+                      <strong>After a clean one</strong>
+                      <small>
+                        {formAfter.afterClean.clean} of {formAfter.afterClean.n}
+                      </small>
+                    </span>
+                  </div>
+                  <p className="oc-story">{formAfterStory}</p>
+                </>
+              )}
+
+              {form && formNines.ready && (
+                <>
+                  <h2 className="fp-h">
+                    Front nine vs back nine <small>18-hole rounds</small>
+                  </h2>
+                  <div className="fp-vs">
+                    <span>
+                      <b className="num" style={{ color: formBand(formNines.a.score!).ink }}>
+                        {formNines.a.score!.toFixed(1)}
+                      </b>
+                      <strong>Front nine</strong>
+                      <small>
+                        {formNines.a.clean} of {formNines.a.judged} clean
+                      </small>
+                    </span>
+                    <span>
+                      <b className="num" style={{ color: formBand(formNines.b.score!).ink }}>
+                        {formNines.b.score!.toFixed(1)}
+                      </b>
+                      <strong>Back nine</strong>
+                      <small>
+                        {formNines.b.clean} of {formNines.b.judged} clean
+                      </small>
+                    </span>
+                  </div>
+                  <p className="oc-story">{formNineStory}</p>
+                </>
+              )}
+
+              {form && (
+                <>
+                  <h2 className="fp-h">
+                    Tournament vs casual{' '}
+                    {!formPressure.ready && (
+                      <small>
+                        {Math.min(formPressure.a.judged, FORM_SPLIT_MIN)} of {FORM_SPLIT_MIN} tournament putts
+                      </small>
+                    )}
+                  </h2>
+                  {formPressure.ready ? (
+                    <>
+                      <div className="fp-vs">
+                        <span>
+                          <b className="num" style={{ color: formBand(formPressure.a.score!).ink }}>
+                            {formPressure.a.score!.toFixed(1)}
+                          </b>
+                          <strong>Tournament</strong>
+                          <small>
+                            {formPressure.a.clean} of {formPressure.a.judged} clean
+                          </small>
+                        </span>
+                        <span>
+                          <b className="num" style={{ color: formBand(formPressure.b.score!).ink }}>
+                            {formPressure.b.score!.toFixed(1)}
+                          </b>
+                          <strong>Casual</strong>
+                          <small>
+                            {formPressure.b.clean} of {formPressure.b.judged} clean
+                          </small>
+                        </span>
+                      </div>
+                      <p className="oc-story">{formPressureStory}</p>
+                    </>
+                  ) : (
+                    <>
+                      <div className="fl-lock">
+                        <em style={{ width: `${Math.max(2, (formPressure.a.judged / FORM_SPLIT_MIN) * 100)}%` }} />
+                      </div>
+                      <p className="fp-note">
+                        Does your stroke hold up when it counts? Check your strokes in a tournament round and this fills
+                        in at {FORM_SPLIT_MIN} putts.
+                      </p>
+                    </>
+                  )}
+                </>
+              )}
+
               {formByPutter.filter((x) => x.rounds >= 3).length > 1 && (
                 <>
                   <h2 className="fp-h">By putter</h2>
@@ -1046,7 +1234,8 @@ function RoundStats({ topic }: { topic?: Topic }) {
               {form && (
                 <p className="fp-note" style={{ marginTop: 18 }}>
                   Form is the share of checked strokes that were clean, out of 10. Clean: no push, pull, decel, accel, toe
-                  or heel, and committed. A round needs 6 checked putts.{' '}
+                  or heel, and committed. A round needs 6 checked putts. Each split shows once every side has{' '}
+                  {FORM_SPLIT_MIN} checked putts, so a couple of good holes can't fake it.{' '}
                   {trial.verdict === 'waiting'
                     ? `Its test against strokes gained needs ${trial.needed} rounds; ${trial.judged} so far.`
                     : trial.verdict === 'keep'
@@ -1241,6 +1430,7 @@ function RoundStats({ topic }: { topic?: Topic }) {
 
               <h2>Where they finish</h2>
               <FinishGrid judged={grid.judged} cells={grid.cells} />
+              <OvercorrectPanel rounds={rounds} />
               <PatternPanel stats={o.pooled} taggedRounds={taggedRounds} dial={grid.judged === 0} />
             </>
           )}

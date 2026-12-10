@@ -3,7 +3,7 @@ import { Fragment, useEffect, useMemo, useState } from 'react';
 import { bleedMarks, bleedsIn, bleedStory } from '../lib/bleed';
 import { holeSG } from '../lib/sg';
 import { modelForPutter, putterRounds } from '../lib/makeability';
-import { fitExecModel, xpotStatus, beatSpread, xpOf, makeChanceOf } from '../lib/xp';
+import { fitExecModel, xpotStatus, beatSpread, xpOf, makeChanceOf, roundXpRange } from '../lib/xp';
 import { roundHighlights } from '../lib/highlights';
 import { drawRoundSheet, pngFile, warmCardFonts } from '../lib/shareCard';
 import { publishRound, shareUrl } from '../lib/shareLink';
@@ -99,6 +99,10 @@ export function RoundDetail({ id, openHole }: { id: string; openHole?: number })
     }
     return sum;
   }, [makeModel, state.baseline, round]);
+  const roundXpRangeVal = useMemo(() => {
+    if (!round || roundXp === null) return null;
+    return roundXpRange(round.holes, makeModel, state.baseline);
+  }, [round, roundXp, makeModel, state.baseline]);
   const roundXpot = useMemo(() => {
     if (!round || !makeModel.ready) return null;
     let sum = 0;
@@ -665,6 +669,7 @@ export function RoundDetail({ id, openHole }: { id: string; openHole?: number })
                 baseline={state.baseline}
                 stats={s}
                 xp={roundXp}
+                xpRange={roundXpRangeVal}
                 xpot={roundXpot}
                 nineHoles={holesPlayed(round) <= 9}
               />
