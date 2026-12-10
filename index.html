@@ -11,9 +11,17 @@
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="BREAK!" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-    <title>BREAK! Putting Tracker</title>
-    <script type="module" crossorigin src="./assets/index-DmC9A0jk.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-Cy_vRulY.css">
+    <title>BREAK!</title>
+    <script>
+      (function () {
+        var t = localStorage.getItem('break.theme');
+        var forceLight = location.hash === '#/track' && localStorage.getItem('break.lightTrack') !== '0';
+        var dark = !forceLight && (t === 'dark' || (t !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches));
+        document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+      })();
+    </script>
+    <script type="module" crossorigin src="./assets/index-DYrs_nRE.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-DOd7MQKU.css">
   </head>
   <body>
     <div id="root"></div>
