@@ -4,6 +4,7 @@ import { Conditions } from './Conditions';
 import { GreenSpeedPick } from './GreenSpeedPick';
 import { Sheet } from './Sheet';
 import { ninesPart } from '../lib/builtInCourses';
+import { favoriteCourseIds, toggleFavoriteCourse } from '../lib/favoriteCourses';
 import { fmtDate, today } from '../lib/format';
 import { go } from '../lib/router';
 import { newId } from '../lib/storage';
@@ -31,12 +32,16 @@ export function NewRoundSheet({ onClose }: { onClose: () => void }) {
         .sort((a, b) => b.date.localeCompare(a.date)),
     [state.rounds, known],
   );
+  const [favIds, setFavIds] = useState<string[]>(favoriteCourseIds);
   const last = past[0];
-  const recentCourses = useMemo(() => {
-    const ids: string[] = [];
-    for (const r of past) if (!ids.includes(r.courseId!)) ids.push(r.courseId!);
-    return ids.slice(0, 4).map((id) => known.find((c) => c.id === id)!);
-  }, [past, known]);
+  const favCourses = useMemo(
+    () => favIds.map((id) => known.find((c) => c.id === id)).filter((c): c is SavedCourse => !!c),
+    [favIds, known],
+  );
+  const defaultCourse = useMemo(() => {
+    if (last) return known.find((k) => k.id === last.courseId);
+    return favCourses[0];
+  }, [last, known, favCourses]);
 
   const choiceFrom = (course: SavedCourse, teeName: string | undefined, holes: number): CourseChoice => {
     const tees = teesFor(course, holes);
@@ -53,11 +58,10 @@ export function NewRoundSheet({ onClose }: { onClose: () => void }) {
 
   const [date, setDate] = useState(today);
   const [holeCount, setHoleCount] = useState(() => (last && roundScale(last) > 1 ? 9 : 18));
-  const [choice, setChoice] = useState<CourseChoice>(() => {
-    const c = last && known.find((k) => k.id === last.courseId);
-    return c ? choiceFrom(c, last.tee, roundScale(last) > 1 ? 9 : 18) : { name: '' };
-  });
-  const [searching, setSearching] = useState(!last);
+  const [choice, setChoice] = useState<CourseChoice>(() =>
+    defaultCourse ? choiceFrom(defaultCourse, last?.courseId === defaultCourse.id ? last.tee : undefined, roundScale(last ?? ({ holeCount: 18, holes: [] } as unknown as Round)) > 1 ? 9 : 18) : { name: '' },
+  );
+  const [searching, setSearching] = useState(!defaultCourse);
   const [half, setHalf] = useState<'front' | 'back'>('front');
   const [competitive, setCompetitive] = useState(false);
   const [greenSpeed, setGreenSpeed] = useState<GreenSpeed | undefined>(() => last?.greenSpeed);
@@ -143,7 +147,20 @@ export function NewRoundSheet({ onClose }: { onClose: () => void }) {
 
       {course && !searching ? (
         <div className="nr-course">
-          <span className="nr-eyebrow">{course.id === last?.courseId ? 'Same as last time' : 'Course'}</span>
+          <div className="nr-course-top">
+            <span className="nr-eyebrow">
+              {favIds.includes(course.id) ? 'Favorite course' : course.id === last?.courseId ? 'Same as last time' : 'Course'}
+            </span>
+            <button
+              type="button"
+              className={favIds.includes(course.id) ? 'nr-star on' : 'nr-star'}
+              aria-label={favIds.includes(course.id) ? 'Remove from favorite courses' : 'Star as favorite course'}
+              aria-pressed={favIds.includes(course.id)}
+              onClick={() => setFavIds(toggleFavoriteCourse(course.id))}
+            >
+              {favIds.includes(course.id) ? '★' : '☆'}
+            </button>
+          </div>
           <strong className="nr-name">{course.name}</strong>
           <span className="nr-sub">
             {[
@@ -180,22 +197,25 @@ export function NewRoundSheet({ onClose }: { onClose: () => void }) {
               setChoice(choiceFrom(picked, c.tee, holes));
             } else setChoice(c);
             setSearching(false);
+            setFavIds(favoriteCourseIds());
           }}
         />
       )}
 
       {!searching && (
         <div className="nr-others">
-          {recentCourses
+          {favCourses
             .filter((c) => c.id !== course?.id)
-            .slice(0, 3)
             .map((c) => (
               <button key={c.id} type="button" onClick={() => pickCourse(c)}>
+                <span className="nr-fav-star" aria-hidden="true">
+                  ★
+                </span>{' '}
                 {c.name}
               </button>
             ))}
           <button type="button" className="nr-search" onClick={() => setSearching(true)}>
-            Another course
+            Change course
           </button>
         </div>
       )}

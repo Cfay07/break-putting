@@ -198,6 +198,7 @@ export function Rounds() {
       <CompareRounds
         rounds={finished.map((x) => x.round).sort((a, b) => byPlayed(b, a))}
         baseline={state.baseline}
+        putters={state.putters}
       />
 
       {open && <NewRoundSheet onClose={() => setOpen(false)} />}

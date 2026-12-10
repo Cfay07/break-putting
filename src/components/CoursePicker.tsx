@@ -3,6 +3,7 @@ import { BUILT_IN_COURSES, NAMED_NINES, NINES_SEP, ninesPart } from '../lib/buil
 import { dedupeCourses, dedupeHits } from '../lib/courses';
 import { loadCourse, searchCourses, type CourseHit } from '../lib/courseApi';
 import { openDirectoryCourse, searchDirectory } from '../lib/courseDirectory';
+import { favoriteCourseIds, toggleFavoriteCourse } from '../lib/favoriteCourses';
 import { newId } from '../lib/storage';
 import { shareCourse, useSharedCourses } from '../lib/sharedCourses';
 import { useApp } from '../lib/store';
@@ -80,10 +81,14 @@ export function CoursePicker({
   const [mName, setMName] = useState('');
   const [mTee, setMTee] = useState('');
   const [mPars, setMPars] = useState<number[]>(() => Array(18).fill(4));
+  const [favIds, setFavIds] = useState<string[]>(favoriteCourseIds);
 
-  // The courses already on the phone are nearly always the one you want, and they used to be
-  // invisible until you thought to run a search.
-  const known = useMemo(() => mergeCourses(state.courses), [state.courses]);
+  // The courses already on the phone are nearly always the one you want, starred favorites first.
+  const known = useMemo(() => {
+    const all = mergeCourses(state.courses);
+    const favSet = new Set(favIds);
+    return [...all].sort((a, b) => Number(favSet.has(b.id)) - Number(favSet.has(a.id)));
+  }, [state.courses, favIds]);
 
   const pick = (course: SavedCourse, tee: SavedTee) => {
     onChange({
@@ -282,38 +287,68 @@ export function CoursePicker({
       {!hits && known.length > 0 && (
         <>
           <div className="field-label">On your phone</div>
-          {known.map((c) => (
-            <button key={c.id} className="round-row" style={{ marginTop: 8 }} onClick={() => openCourse(c)}>
-              <span className="round-date" style={{ fontSize: 15 }}>
-                {c.name}
-              </span>
-              <span className="small muted" style={{ display: 'block' }}>
-                {[
-                  c.place,
-                  isNine(c) ? '9 holes' : '',
-                  NAMED_NINES.has(c.id) ? '27 holes' : `${c.tees.length} tee${c.tees.length === 1 ? '' : 's'}`,
-                ]
-                  .filter(Boolean)
-                  .join(' · ')}
-              </span>
-            </button>
-          ))}
+          {known.map((c) => {
+            const starred = favIds.includes(c.id);
+            return (
+              <div key={c.id} className="cp-row">
+                <button type="button" className="round-row" onClick={() => openCourse(c)}>
+                  <span className="round-date" style={{ fontSize: 15 }}>
+                    {c.name}
+                  </span>
+                  <span className="small muted" style={{ display: 'block' }}>
+                    {[
+                      c.place,
+                      isNine(c) ? '9 holes' : '',
+                      NAMED_NINES.has(c.id) ? '27 holes' : `${c.tees.length} tee${c.tees.length === 1 ? '' : 's'}`,
+                    ]
+                      .filter(Boolean)
+                      .join(' · ')}
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  className={starred ? 'cp-star on' : 'cp-star'}
+                  aria-label={starred ? `Unstar ${c.name}` : `Star ${c.name} as favorite`}
+                  aria-pressed={starred}
+                  onClick={() => setFavIds(toggleFavoriteCourse(c.id))}
+                >
+                  {starred ? '★' : '☆'}
+                </button>
+              </div>
+            );
+          })}
           <p className="small muted" style={{ margin: '10px 0 0' }}>
-            Search above for anywhere else.
+            Star your home courses so they show up on New round.
           </p>
         </>
       )}
 
-      {hits?.map((h) => (
-        <button key={h.id} className="round-row" style={{ marginTop: 8 }} onClick={() => openHit(h)}>
-          <span className="round-date" style={{ fontSize: 15 }}>
-            {h.name}
-          </span>
-          <span className="small muted" style={{ display: 'block' }}>
-            {[h.saved ? 'Already on your phone' : '', h.place, h.nine ? '9 holes' : ''].filter(Boolean).join(' · ')}
-          </span>
-        </button>
-      ))}
+      {hits?.map((h) => {
+        const starred = favIds.includes(h.id);
+        return (
+          <div key={h.id} className="cp-row">
+            <button type="button" className="round-row" onClick={() => openHit(h)}>
+              <span className="round-date" style={{ fontSize: 15 }}>
+                {h.name}
+              </span>
+              <span className="small muted" style={{ display: 'block' }}>
+                {[h.saved ? 'Already on your phone' : '', h.place, h.nine ? '9 holes' : ''].filter(Boolean).join(' · ')}
+              </span>
+            </button>
+            {h.saved && (
+              <button
+                type="button"
+                className={starred ? 'cp-star on' : 'cp-star'}
+                aria-label={starred ? `Unstar ${h.name}` : `Star ${h.name} as favorite`}
+                aria-pressed={starred}
+                onClick={() => setFavIds(toggleFavoriteCourse(h.id))}
+              >
+                {starred ? '★' : '☆'}
+              </button>
+            )}
+          </div>
+        );
+      })}
 
       {error && <p className="small neg">{error}</p>}
 
