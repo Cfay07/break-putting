@@ -15,7 +15,8 @@
     <script>
       (function () {
         var t = localStorage.getItem('break.theme');
-        var dark = t === 'dark' || (t !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
+        var forceLight = location.hash === '#/track' && localStorage.getItem('break.lightTrack') !== '0';
+        var dark = !forceLight && (t === 'dark' || (t !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches));
         document.documentElement.dataset.theme = dark ? 'dark' : 'light';
       })();
     </script>

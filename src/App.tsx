@@ -27,6 +27,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { runLapsed } from './lib/practice';
 import { remember } from './lib/lastLoaded';
 import { go, useRoute } from './lib/router';
+import { setLoggingTheme } from './lib/theme';
 import { courseLabel, roundStats } from './lib/stats';
 import {
   joinTeam,
@@ -187,6 +188,11 @@ export default function App() {
   useLayoutEffect(() => {
     window.scrollTo(0, 0);
   }, [route]);
+
+  useLayoutEffect(() => {
+    setLoggingTheme(route === '/track' && !!live);
+    return () => setLoggingTheme(false);
+  }, [route, live]);
 
   const hasRun = !!state.run;
   useEffect(() => {

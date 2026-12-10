@@ -21,7 +21,7 @@ import { lastSyncedAt } from '../lib/sync';
 import { useApp } from '../lib/store';
 import { planRestore } from '../lib/restore';
 import { DEFAULT_BASELINE, type AppState } from '../lib/types';
-import { setThemeChoice, themeChoice, type ThemeChoice } from '../lib/theme';
+import { lightWhileLogging, setLightWhileLogging, setThemeChoice, themeChoice, type ThemeChoice } from '../lib/theme';
 
 type Open =
   | { k: 'name' | 'account' | 'addPutter' | 'practice' | 'oldRound' | 'baseline' }
@@ -36,9 +36,15 @@ const THEMES: { v: ThemeChoice; label: string; note: string }[] = [
 
 function Appearance() {
   const [choice, setChoice] = useState(themeChoice);
+  const [lightTrack, setLightTrack] = useState(lightWhileLogging);
   const pick = (v: ThemeChoice) => {
     setThemeChoice(v);
     setChoice(v);
+  };
+  const toggleLightTrack = () => {
+    const next = !lightTrack;
+    setLightWhileLogging(next);
+    setLightTrack(next);
   };
   return (
     <>
@@ -51,6 +57,24 @@ function Appearance() {
         ))}
       </div>
       <p className="small muted set-theme-note">{THEMES.find((t) => t.v === choice)!.note}</p>
+      {choice !== 'light' && (
+        <div className="list" style={{ marginTop: 10 }}>
+          <Row
+            title="Light while logging"
+            sub="Switches to Light on the logging screen so you can read it in direct sun."
+            end={
+              <button
+                type="button"
+                role="switch"
+                aria-checked={lightTrack}
+                aria-label="Light while logging"
+                className="switch"
+                onClick={toggleLightTrack}
+              />
+            }
+          />
+        </div>
+      )}
     </>
   );
 }
