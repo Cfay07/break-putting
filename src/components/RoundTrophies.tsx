@@ -20,6 +20,9 @@ const leadingNumber = (v: string) => {
   return m ? Number(m[1]) : undefined;
 };
 
+/** What goes inside the record's circle: the count, or the score to par for Lowest score. */
+const markValue = (key: string, v: string) => (key === 'score' ? (v === 'Even par' ? 'E' : v) : leadingNumber(v));
+
 const parText = (v: number) => (v === 0 ? 'E' : v > 0 ? `+${v}` : String(v));
 
 /**
@@ -239,7 +242,7 @@ function highlightRows({
     const asForm = l.key === 'stroke' && form;
     rows.push({
       key: l.key,
-      mark: asForm ? <FormMark ink={formBand(form.score).ink} /> : <RecordMark metric={l.key} n={leadingNumber(l.value)} />,
+      mark: asForm ? <FormMark ink={formBand(form.score).ink} /> : <RecordMark metric={l.key} n={markValue(l.key, l.value)} />,
       title: asForm ? `${l.label}, ${form.clean} of ${form.judged}` : `${l.label}, ${l.value}`,
       sub: rankText(l),
       scores: [

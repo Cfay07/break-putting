@@ -1,9 +1,10 @@
-import { CountMark } from './MomentMark';
+import { CountMark, MomentMark } from './MomentMark';
 /**
- * The mark beside a record or streak on the round page, drawn from the app's own symbols: the
- * scorecard's birdie circle, the read curve, the three-putt dots, the cup and the putter face.
+ * The mark beside a record or streak on the round page. Each kind of number gets its own, so three
+ * records in one round never wear the same icon, and a record about lag or par saves borrows the
+ * mark its moment already uses.
  */
-type Kind = 'birdie' | 'read' | 'three' | 'cup' | 'face' | 'flag';
+type Kind = 'birdie' | 'read' | 'three' | 'cup' | 'face' | 'flag' | 'gained' | 'tally' | 'ruler' | 'longest' | 'gate' | 'pace';
 
 const KIND: Record<string, Kind> = {
   birdies: 'birdie',
@@ -14,14 +15,24 @@ const KIND: Record<string, Kind> = {
   reads: 'read',
   threes: 'three',
   nothree: 'three',
+  ones: 'cup',
+  sg: 'gained',
+  gained: 'gained',
+  putts: 'tally',
+  putts30: 'tally',
+  feet: 'ruler',
+  longest: 'longest',
   stroke: 'face',
   centre: 'face',
-  line: 'face',
-  pace: 'face',
+  line: 'gate',
+  pace: 'pace',
   greens: 'flag',
-  convert: 'flag',
-  saves: 'flag',
 };
+
+/** Records about a length of putt show the length itself. */
+const DISTANCE: Record<string, string> = { short: '<5', inside3: '<3', scoring: '3-10', mid: '10-20' };
+
+const MOMENT: Record<string, 'lag' | 'save' | 'birdie'> = { lag: 'lag', saves: 'save', convert: 'birdie' };
 
 /** Cleanest stroke is the round's Form: a putter and ball, the ball in the round's Form colour. */
 export function FormMark({ ink }: { ink: string }) {
@@ -34,9 +45,21 @@ export function FormMark({ ink }: { ink: string }) {
   );
 }
 
-export function RecordMark({ metric, n }: { metric: string; n?: number }) {
+const LINE = { fill: 'none', stroke: 'currentColor', strokeWidth: 1.8, strokeLinecap: 'round', strokeLinejoin: 'round' } as const;
+
+export function RecordMark({ metric, n }: { metric: string; n?: number | string }) {
   const kind = KIND[metric] ?? 'cup';
-  if (metric === 'birdies' && n !== undefined) return <CountMark kind="birdie" n={n} />;
+  if (metric === 'birdies' && typeof n === 'number') return <CountMark kind="birdie" n={n} />;
+  if (MOMENT[metric]) return <MomentMark kind={MOMENT[metric]} />;
+  if (DISTANCE[metric])
+    return (
+      <svg className="rm" width="28" height="24" viewBox="0 0 28 24" aria-hidden="true">
+        <rect x="1" y="4.5" width="26" height="15" rx="7.5" fill="none" stroke="currentColor" strokeWidth="1.6" />
+        <text className="rm-dist" x="14" y="15.6" textAnchor="middle">
+          {DISTANCE[metric]}
+        </text>
+      </svg>
+    );
   if (kind === 'birdie')
     return (
       <span className="rm-birdie num" aria-hidden="true">
@@ -73,6 +96,40 @@ export function RecordMark({ metric, n }: { metric: string; n?: number }) {
         </>
       )}
       {kind === 'flag' && <path d="M9 21V3M9 4h11l-3 4 3 4H9" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" />}
+      {kind === 'gained' && (
+        <>
+          <path d="M3 19 L10 12.5 L15 15.5 L23 6.5" {...LINE} strokeWidth="2" />
+          <circle cx="23.5" cy="6" r="2.8" fill="currentColor" />
+        </>
+      )}
+      {kind === 'tally' && <path d="M6 5v14 M11 5v14 M16 5v14 M21 5v14 M3 16.5 L24 7.5" {...LINE} />}
+      {kind === 'ruler' && (
+        <>
+          <rect x="2" y="7.5" width="24" height="9" rx="1.6" {...LINE} />
+          <path d="M7 7.5v4 M12 7.5v2.6 M17 7.5v4 M22 7.5v2.6" {...LINE} strokeWidth="1.5" />
+        </>
+      )}
+      {kind === 'longest' && (
+        <>
+          <circle cx="4.5" cy="12" r="2.6" fill="currentColor" />
+          <path d="M9.5 12h9" {...LINE} strokeWidth="2" strokeDasharray="0.1 3.2" />
+          <circle cx="23" cy="12" r="3.8" {...LINE} />
+        </>
+      )}
+      {kind === 'gate' && (
+        <>
+          <circle cx="4.6" cy="8" r="2.3" fill="currentColor" />
+          <circle cx="23.4" cy="8" r="2.3" fill="currentColor" />
+          <circle cx="14" cy="8" r="3.6" {...LINE} />
+          <path d="M14 14.5v7.5" {...LINE} strokeWidth="2" strokeDasharray="2 2.6" />
+        </>
+      )}
+      {kind === 'pace' && (
+        <>
+          <path d="M2.5 8h9 M2.5 12h11 M2.5 16h9" {...LINE} />
+          <circle cx="20.5" cy="12" r="4" fill="currentColor" />
+        </>
+      )}
     </svg>
   );
 }
