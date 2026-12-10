@@ -22,7 +22,7 @@ import { REVEAL_KEY } from './Track';
 import { Mark } from '../components/ScoreMark';
 import { teeOf } from '../lib/courses';
 import { useCourseRatings } from '../lib/useCourseRatings';
-import { loadGreens, roundGreensTilt, type GreenSet } from '../lib/greens';
+import { loadGreens, roundGreensShape, type GreenSet } from '../lib/greens';
 import { SetupPills } from '../components/SetupPills';
 import { GreensBook } from '../components/GreensBook';
 import { RoundStory } from '../components/RoundTrophies';
@@ -262,7 +262,7 @@ export function RoundDetail({ id, openHole }: { id: string; openHole?: number })
           slope: tee.slope,
         }
       : null;
-  const greensTilt = greenSet ? roundGreensTilt(round, greenSet) : null;
+  const greensShape = greenSet ? roundGreensShape(round, greenSet) : null;
   const form = round.practice ? null : formOf(round, state.baseline);
   const usualForm = (() => {
     const others = state.rounds
@@ -414,7 +414,7 @@ export function RoundDetail({ id, openHole }: { id: string; openHole?: number })
         <span className="status-tag static">{holesPlayed(round) || round.holeCount} holes</span>
         {round.competitive && <span className="status-tag static on">Tournament</span>}
         {!practice && (
-          <SetupPills round={round} rated={rated} tilt={greensTilt} onScout={() => setBookOpen(true)} />
+          <SetupPills round={round} rated={rated} shape={greensShape} onScout={() => setBookOpen(true)} />
         )}
       </div>
       {bookOpen && round.course && (

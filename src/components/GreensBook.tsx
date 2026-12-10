@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
-import { greenSize, greenTilt, loadGreens, type GreenSet } from '../lib/greens';
+import { greenShape, greenSize, loadGreens, ROLLING_CM, type GreenSet } from '../lib/greens';
 import { GreenOutline, GreenSheet } from './GreenSheet';
 import { Sheet } from './Sheet';
+import { shortCourse } from '../lib/roundSummary';
 
 /** Every green on a course, for scouting before you play. Tap one for the full map and a read. */
 export function GreensBook({ courseId, name, onClose }: { courseId?: string; name: string; onClose: () => void }) {
@@ -21,7 +22,7 @@ export function GreensBook({ courseId, name, onClose }: { courseId?: string; nam
         ? Object.entries(set.greens).map(([key, map]) => ({
             key,
             map,
-            tilt: greenTilt(map),
+            shape: greenShape(map),
             size: greenSize(map),
           }))
         : [],
@@ -40,7 +41,7 @@ export function GreensBook({ courseId, name, onClose }: { courseId?: string; nam
   const shown = open && set ? set.greens[open] : null;
   return (
     <>
-      <Sheet title={`${name} greens`} onClose={onClose}>
+      <Sheet title={`${shortCourse(name) || name} greens`} onClose={onClose}>
         {set === undefined && <p className="small muted">Loading the greens…</p>}
         {set === null && <p className="small muted">No green maps for this course yet.</p>}
         {groups.map(([nine, list]) => (
@@ -56,12 +57,12 @@ export function GreensBook({ courseId, name, onClose }: { courseId?: string; nam
                     {r.key.replace(/^\D+\s/, '')} · par {r.map.par}
                   </strong>
                   <span>
-                    {r.tilt.words === 'nearly flat'
-                      ? 'Nearly flat'
-                      : `Falls ${r.tilt.words}, ${r.tilt.pct.toFixed(1)}%`}
+                    {r.shape.lean < 0.8 ? 'No one way it falls' : `Falls ${r.shape.leanWords}`}
+                    {r.shape.humps >= ROLLING_CM ? ', rolling' : ''}
                   </span>
                   <small>
-                    {Math.round(r.size.deep)} deep, {Math.round(r.size.wide)} wide
+                    {r.shape.typical.toFixed(1)}% typical slope · {Math.round(r.size.deep)} deep, {Math.round(r.size.wide)}{' '}
+                    wide
                   </small>
                 </span>
               </button>

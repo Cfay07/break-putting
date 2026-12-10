@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dirsFromPin, greenKey, greenTilt, readLine, type GreenMap } from './greens';
+import { dirsFromPin, greenKey, greenShape, greenTilt, readLine, type GreenMap } from './greens';
 import { howMuch } from '../components/GreenSheet';
 
 /** A square green on a plane: z (metres) = a * u + b * v, u across, v away from you. */
@@ -76,5 +76,14 @@ describe('howMuch', () => {
     expect(howMuch(12)).toBe('1 foot');
     expect(howMuch(19)).toBe('1½ feet');
     expect(howMuch(31)).toBe('2½ feet');
+  });
+});
+
+describe('greenShape', () => {
+  it('separates a green that leans from one that only rolls', () => {
+    const leaning = greenShape(plane(0, 0.025));
+    expect(leaning.lean).toBeCloseTo(2.5, 1);
+    expect(leaning.typical).toBeCloseTo(2.5, 1);
+    expect(leaning.humps).toBeLessThan(1);
   });
 });

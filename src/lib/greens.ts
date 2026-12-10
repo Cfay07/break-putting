@@ -247,20 +247,69 @@ export function dirsFromPin(pin: MapPin): BreakDir[] {
 }
 
 /**
- * How hard a course's greens are to putt, from the average whole-green tilt of the greens you
- * played. Cut where the three mapped courses split: most modern greens sit near 1 to 2 percent,
- * and an average past 3 means few flat putts anywhere.
+ * What a green is like to putt on. Its lean (one plane through the whole green) says which way it
+ * falls overall; the typical slope (the median slope under a putt, anywhere on it) says how much
+ * every putt moves; humps (how far the surface sits off that plane, in cm) says how much it rolls.
+ * A green can barely lean and still break everywhere, so the words come from typical slope, not lean.
  */
-export function greensLevel(avgTilt: number): 'Gentle' | 'Moderate' | 'Steep' | 'Severe' {
-  return avgTilt < 1.8 ? 'Gentle' : avgTilt < 2.6 ? 'Moderate' : avgTilt < 3.2 ? 'Steep' : 'Severe';
+export interface GreenShape {
+  lean: number;
+  leanWords: string;
+  typical: number;
+  humps: number;
 }
 
-/** Average tilt over the greens of the holes a round played, or null without maps for them. */
-export function roundGreensTilt(round: Round, set: GreenSet): number | null {
+export function greenShape(g: GreenMap): GreenShape {
+  const t = greenTilt(g);
+  const { u0, v0, step, cols, rows } = g.grid;
+  const slopes: number[] = [];
+  const pts: [number, number, number][] = [];
+  for (let r = 0; r < rows; r++)
+    for (let c = 0; c < cols; c++) {
+      const u = u0 + c * step;
+      const v = v0 + r * step;
+      if (!inside(g.outline, u, v)) continue;
+      const [gu, gv] = slopeAt(g, u, v);
+      slopes.push(Math.hypot(gu, gv) * 100);
+      pts.push([u, v, g.grid.cm[r * cols + c]]);
+    }
+  if (!slopes.length) return { lean: 0, leanWords: 'flat', typical: 0, humps: 0 };
+  slopes.sort((a, b) => a - b);
+  const typical = slopes[Math.floor(slopes.length / 2)];
+  // Off-plane spread in cm, using the same plane the lean came from.
+  const n = pts.length;
+  const mu = pts.reduce((a, p) => a + p[0], 0) / n;
+  const mv = pts.reduce((a, p) => a + p[1], 0) / n;
+  const mz = pts.reduce((a, p) => a + p[2], 0) / n;
+  let cuu = 0, cvv = 0, cuv = 0, cuz = 0, cvz = 0;
+  for (const [u, v, z] of pts) {
+    cuu += (u - mu) ** 2; cvv += (v - mv) ** 2; cuv += (u - mu) * (v - mv);
+    cuz += (u - mu) * (z - mz); cvz += (v - mv) * (z - mz);
+  }
+  const det = cuu * cvv - cuv * cuv || 1;
+  const a = (cuz * cvv - cvz * cuv) / det;
+  const b = (cvz * cuu - cuz * cuv) / det;
+  const res = pts.map(([u, v, z]) => z - (mz + a * (u - mu) + b * (v - mv)));
+  const humps = Math.sqrt(res.reduce((s2, x) => s2 + x * x, 0) / n);
+  return { lean: t.pct, leanWords: t.words, typical, humps };
+}
+
+/** Typical slope in words. Rolling is added for greens that sit 8 cm or more off flat on average. */
+export function greensLevel(typical: number): 'Gentle' | 'Moderate' | 'Steep' | 'Severe' {
+  return typical < 2.2 ? 'Gentle' : typical < 3 ? 'Moderate' : typical < 3.5 ? 'Steep' : 'Severe';
+}
+export const ROLLING_CM = 8;
+
+/** The greens of the holes a round played, averaged: typical slope and humps. */
+export function roundGreensShape(round: Round, set: GreenSet): { typical: number; humps: number } | null {
   const keys = round.holes
     .filter((h) => h.putts.length > 0 || (h.strokes ?? 0) > 0)
     .map((h) => greenKey(round, h.hole))
     .filter((k): k is string => !!k && !!set.greens[k]);
   if (!keys.length) return null;
-  return keys.reduce((a, k) => a + greenTilt(set.greens[k]).pct, 0) / keys.length;
+  const shapes = keys.map((k) => greenShape(set.greens[k]));
+  return {
+    typical: shapes.reduce((a, x) => a + x.typical, 0) / shapes.length,
+    humps: shapes.reduce((a, x) => a + x.humps, 0) / shapes.length,
+  };
 }
