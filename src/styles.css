@@ -37,6 +37,11 @@
   --form-fair: #96690a;
   --form-loose: #a52a1f;
   --form-off: #6e1a12;
+  --ss-1: #14392b;
+  --ss-2: #4d6558;
+  --ss-3: #8c9a92;
+  --ss-4: #b2bcb6;
+  --ss-5: #ced5d0;
 }
 
 :root {
@@ -80,6 +85,11 @@
   --form-fair: #e5b75a;
   --form-loose: #eb7365;
   --form-off: #f29185;
+  --ss-1: #56cf8f;
+  --ss-2: #3b996b;
+  --ss-3: #2a6e4e;
+  --ss-4: #20523a;
+  --ss-5: #173d2b;
   color-scheme: dark;
 }
 
@@ -364,13 +374,13 @@ p { line-height: 1.45; }
 .seg > button:disabled { opacity: 0.35; cursor: not-allowed; }
 .seg > button[aria-pressed='true'] { background: var(--sel-bg); border-color: var(--sel-bd); color: var(--sel-fg); }
 /* A switch between views, so it reads as one control rather than two big buttons. */
-.seg-quiet { gap: 0; padding: 3px; background: rgb(var(--ink-rgb) / 0.07); border-radius: 10px; }
+.seg-quiet { gap: 2px; padding: 3px; background: var(--sunk); border: 1px solid var(--line); border-radius: 10px; }
 .seg-quiet > button, .seg-quiet > .seg-link {
-  min-height: 36px; font-size: 14px; font-weight: 600; border: 0; border-radius: 10px;
+  min-height: 36px; font-size: 14px; font-weight: 600; border: 1.5px solid transparent; border-radius: 8px;
   background: transparent; color: var(--ink-2);
 }
 .seg-quiet > button[aria-pressed='true'], .seg-quiet > .seg-link[aria-current='true'] {
-  background: var(--card); color: var(--ink); box-shadow: 0 1px 2px rgb(var(--ink-rgb) / 0.16);
+  background: var(--sel-bg); border-color: var(--sel-bd); color: var(--sel-fg); box-shadow: none;
 }
 .field-label { font-size: 12px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink-3); margin: 14px 0 6px; }
 
@@ -1711,7 +1721,7 @@ button.list-row:active { background: rgb(var(--ink-rgb) / 0.05); }
 }
 .switch::after {
   content: ''; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%;
-  background: var(--card); transition: transform 0.15s;
+  background: var(--on-fill); transition: transform 0.15s;
 }
 .switch[aria-checked='true'] { background: var(--good); }
 .switch[aria-checked='true']::after { transform: translateX(18px); }
@@ -2765,7 +2775,7 @@ button.feed-live::after { content: '›'; margin-left: auto; font-size: 20px; co
 .tr-name b { display: flex; align-items: center; gap: 6px; font-family: var(--label); font-size: 18px; font-weight: 700; color: var(--ink); }
 .tr-drop { color: var(--red); flex: none; }
 .tr-name small { display: block; margin-top: 3px; font-size: 13px; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.tr-bar { position: relative; height: 6px; border-radius: 4px; background: var(--sunk); overflow: hidden; }
+.tr-bar { position: relative; height: 6px; border-radius: 4px; background: rgb(var(--ink-rgb) / 0.14); overflow: hidden; }
 .tr-bar i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 4px; background: var(--ink); }
 .tr-spark { color: var(--ink); justify-self: end; grid-column: span 1; }
 .tr-val { text-align: right; font-family: var(--display); font-weight: 800; font-size: 30px; line-height: 1; color: var(--ink); white-space: nowrap; }
@@ -3119,6 +3129,15 @@ button.nr-row { width: 100%; background: none; border-left: 0; border-right: 0; 
   line-height: 0.95;
   text-transform: uppercase;
 }
+.rd-nines {
+  margin: 4px 0 0;
+  font-family: var(--label);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-2);
+}
 .rd-place { margin: 4px 0 0; font-size: 14px; color: var(--ink-2); }
 .status-tags .tag { font-family: var(--label); font-size: 13px; font-weight: 700; }
 .status-tag { font-family: var(--label); }
@@ -3198,6 +3217,7 @@ button.nr-row { width: 100%; background: none; border-left: 0; border-right: 0; 
   color: var(--ink-2);
 }
 .sc-total, .sc-grand { background: transparent; }
+.sc-out { background: var(--sunk); border-top: 1px solid var(--line); border-bottom: 1.5px solid var(--line); }
 .sc-grand { border-top: 1.5px solid var(--ink); }
 .sc-row .seq.band { font-family: var(--label); }
 .drop-cell { color: var(--red); }
@@ -3603,15 +3623,12 @@ button.nr-row { width: 100%; background: none; border-left: 0; border-right: 0; 
   background: var(--card);
 }
 .trk-close-putts span.made { background: rgb(var(--good-rgb) / 0.1); }
-.trk-close-putts span.crowned { display: grid; grid-template-columns: auto 1fr; column-gap: 10px; align-items: center; }
-.trk-close-putts span.crowned > svg { grid-row: span 2; }
-.trk-close-putts span.crowned small { color: var(--accent-ink); font-weight: 700; }
 .trk-close-putts b { font-family: var(--display); font-size: 22px; font-weight: 800; }
 .trk-close-putts small { font-size: 13px; color: var(--ink-2); }
 .trk-close-putts button { position: absolute; top: 4px; right: 6px; border: 0; background: none; font-size: 18px; color: var(--ink-2); cursor: pointer; }
 .trk-close-note { margin: 0; font-size: 14px; color: var(--ink-2); }
 .trk-next { min-height: 64px; justify-content: space-between; padding: 0 20px; font-family: var(--display); font-size: 26px; font-weight: 800; letter-spacing: 0.02em; text-transform: uppercase; }
-.trk-next small { margin-right: 6px; font-family: var(--label); font-size: 13px; letter-spacing: 0.08em; color: var(--accent); }
+.trk-next small { margin-right: 6px; font-family: var(--label); font-size: 13px; letter-spacing: 0.08em; color: var(--on-fill-muted); }
 .trk-short { margin: 20px 0 -14px; }
 .trk-end { margin-top: 26px; }
 .all-holes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
@@ -3824,7 +3841,7 @@ button.tile:active { filter: brightness(0.97); }
 .today-note { color: var(--ink-3) !important; }
 .today-card .today-start { display: flex; align-items: center; justify-content: center; gap: 12px; min-height: 60px; margin-top: 4px; border: 1.5px solid var(--fill-bd); border-radius: 14px; background: var(--fill); font-family: var(--display); font-size: 24px; font-weight: 800; letter-spacing: 0.02em; text-transform: uppercase; color: var(--on-fill); }
 .today-check { display: flex; align-items: center; gap: 10px; }
-.today-bar { flex: 1; height: 4px; border-radius: 2px; background: var(--sunk); overflow: hidden; }
+.today-bar { flex: 1; height: 4px; border-radius: 2px; background: rgb(var(--ink-rgb) / 0.14); overflow: hidden; }
 .today-bar i { display: block; height: 100%; background: var(--accent); }
 .today-check small { font-size: 12.5px; color: var(--ink-2); }
 .prac-h2 { display: flex; align-items: baseline; justify-content: space-between; margin: 28px 0 0; padding-bottom: 10px; border-bottom: 1.5px solid var(--ink); }
@@ -4059,8 +4076,7 @@ button.tile:active { filter: brightness(0.97); }
 .hist-jump > button { flex: 0 0 auto; height: 32px; padding: 0 12px; border: 1.5px solid rgb(var(--ink-rgb) / 0.2); border-radius: 999px; background: none; font-family: var(--label); font-size: 13px; font-weight: 600; color: var(--ink); cursor: pointer; }
 .hist-jump > button[aria-pressed='true'] { border-color: var(--sel-bd); background: var(--sel-bg); color: var(--sel-fg); }
 .hist-longest { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; width: 100%; padding: 14px 16px; border: 1.5px solid var(--accent); border-radius: 14px; background: var(--card); color: var(--ink); text-align: left; cursor: pointer; }
-.hist-longest-main { display: flex; align-items: center; gap: 12px; }
-.hist-longest-main > span { display: flex; flex-direction: column; }
+.hist-longest > span:first-child { display: flex; flex-direction: column; }
 .hist-longest small { font-family: var(--label); font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
 .hist-longest b { white-space: nowrap; font-family: var(--display); font-size: 64px; font-weight: 900; line-height: 58px; text-transform: uppercase; }
 .hist-longest-where { font-size: 13px; font-weight: 500; line-height: 17px; color: var(--ink-2); text-align: right; }
@@ -4501,4 +4517,5 @@ div.story-row { cursor: default; }
 .stk-faults { display: flex; gap: 6px; }
 .stk-faults > button { flex: 1; height: 42px; border: 0; border-radius: 12px; background: var(--sunk); font-family: var(--label); font-size: 15px; font-weight: 600; color: var(--ink); cursor: pointer; touch-action: manipulation; }
 .stk-faults > button[aria-pressed='true'] { background: var(--sel-bg); border: 1.5px solid var(--sel-bd); color: var(--sel-fg); font-weight: 700; }
+:root[data-theme='dark'] .tag { box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.24); }
 .stk-saved { margin: 10px 0 0; font-size: 13px; color: var(--ink); }

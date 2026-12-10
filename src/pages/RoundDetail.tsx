@@ -1,10 +1,9 @@
-import { useEffect, useMemo, useState } from 'react';
+import { Fragment, useEffect, useMemo, useState } from 'react';
 import { bleedMarks, bleedsIn, bleedStory } from '../lib/bleed';
 import { holeSG } from '../lib/sg';
 import { modelForPutter, putterRounds } from '../lib/makeability';
 import { fitExecModel, xpotStatus, beatSpread, xpOf, makeChanceOf } from '../lib/xp';
 import { roundHighlights } from '../lib/highlights';
-import { CrownHole } from '../components/MomentMark';
 import { drawRoundSheet, pngFile, warmCardFonts } from '../lib/shareCard';
 import { publishRound, shareUrl } from '../lib/shareLink';
 import { currentSession } from '../lib/cloud';
@@ -30,7 +29,7 @@ import { PatternPanel } from '../components/PatternPanel';
 import { BeatBar } from '../components/BeatBar';
 import { formBand, formOf } from '../lib/form';
 import { readError } from '../lib/readError';
-import { swingHoles, usual } from '../lib/roundRanks';
+import { usual } from '../lib/roundRanks';
 import { GreenSpeedPick } from '../components/GreenSpeedPick';
 import { Conditions } from '../components/Conditions';
 import { CoursePicker } from '../components/CoursePicker';
@@ -232,12 +231,6 @@ export function RoundDetail({ id, openHole }: { id: string; openHole?: number })
   const bleeds = bleedsIn(round);
   const bledShots = bleeds.reduce((n, b) => n + b.shots, 0);
   const suspect = suspectHoles(round);
-  // The hole that made the round and the one that cost it, marked on the card.
-  const swing = swingHoles(round, state.baseline);
-  const tags = new Map<number, { text: string; fix: boolean }>();
-  // The crown takes the Best tag's place: one mark for the hole that made the round, not two.
-  if (swing && swing.best.sg > 0 && !highlights.shot) tags.set(swing.best.hole, { text: 'Best', fix: false });
-  if (swing && swing.worst.sg < 0) tags.set(swing.worst.hole, { text: 'Worst', fix: true });
   const read = readError([round]);
   const summary = practice ? null : roundSummary(round, state.baseline);
   const greens = greensWord(round);
@@ -380,8 +373,8 @@ export function RoundDetail({ id, openHole }: { id: string; openHole?: number })
       <p className="rd-date">{fmtWeekdayLong(round.date)}</p>
       <h2 className="rd-course">
         {shortCourse(round.course) || (practice ? 'Practice round' : 'Course not named')}
-        {nines ? ` · ${nines}` : ''}
       </h2>
+      {nines && <p className="rd-nines">{nines}</p>}
       {practice && (
         <p className="small muted" style={{ margin: '2px 0 0' }}>
           Practice round · {SURFACE_LABELS[round.practice!.surface]}. Never counted in your round stats.
@@ -562,93 +555,78 @@ export function RoundDetail({ id, openHole }: { id: string; openHole?: number })
               <span className="sg">Gained</span>
               <span className="rel">Total</span>
             </div>
-            {playedHoles.map((h) => (
-              <button
-                key={h.hole}
-                className={[
-                  'sc-row',
-                  h.putts.length >= 3 ? 'three' : '',
-                  tags.get(h.hole) && !tags.get(h.hole)!.fix ? 'tagged' : '',
-                ]
-                  .filter(Boolean)
-                  .join(' ')}
-                onClick={() => {
-                  setEditPutt(null);
-                  setScoreOpen(false);
-                  setEditHole(h.hole);
-                }}
-              >
-                <span className="h">{h.hole}</span>
-                <span className="par-cell">{h.par ?? ''}</span>
-                <span className="seq">
-                  <span className="seq-t">
-                    {h.putts.length ? h.putts.map((p) => p.d).join(' · ') : holedOut(h) ? 'chipped in' : '--'}
-                  </span>
-                  {tags.get(h.hole) && (
-                    <span className={tags.get(h.hole)!.fix ? 'sc-tag fix' : 'sc-tag'}>{tags.get(h.hole)!.text}</span>
-                  )}
-                  {highlights.shot?.hole === h.hole && (
-                    <span className="sc-crown">
-                      <CrownHole size={18} />
-                    </span>
-                  )}
-                </span>
-                <span className="drop-cell">
-                  {marks.triggers.has(h.hole) ? (
-                    <svg className="drop-mark" width="10" height="12" viewBox="0 0 16 18" aria-label="a putting mistake">
-                      <path d="M8 1c3.2 3.9 5.5 6.7 5.5 9.7a5.5 5.5 0 0 1-11 0C2.5 7.7 4.8 4.9 8 1z" fill="currentColor" />
-                    </svg>
-                  ) : marks.ended.has(h.hole) ? (
-                    <span className="end-mark" aria-label="the par that ended it">
-                      ✓
-                    </span>
-                  ) : marks.bled.has(h.hole) ? (
-                    <span className="bled-dot" aria-label="over par after a mistake" />
-                  ) : (
-                    ''
-                  )}
-                </span>
-                <ScoreMark strokes={h.strokes} vsPar={holeVsPar(h)} />
-                <span className="n num">{h.putts.length || ''}</span>
-                <SgCell value={sgOf(h)} />
-                <span className="rel num">{running.has(h.hole) ? fmtVsPar(running.get(h.hole)!) : ''}</span>
-              </button>
-            ))}
-
-            {(playedHoles.some((h) => h.hole <= 9) && playedHoles.some((h) => h.hole >= 10)
-              ? [
-                  { label: 'Out', from: 1, to: 9 },
-                  { label: 'In', from: 10, to: 18 },
-                  { label: 'Total', from: 1, to: round.holeCount },
-                ]
-              : [{ label: 'Total', from: 1, to: round.holeCount }]
-            ).map((band) => {
-              const inBand = round.holes.filter((h) => h.hole >= band.from && h.hole <= band.to);
-              // Par only counts holes actually played, so a round finished early doesn't show
-              // a full nine's par next to a partial score.
-              const par = inBand.reduce((n, h) => n + (h.strokes !== undefined ? (h.par ?? 0) : 0), 0);
-              const strokes = inBand.reduce((n, h) => n + (h.strokes ?? 0), 0);
-              const putts = inBand.reduce((n, h) => n + h.putts.length, 0);
-              const rel = inBand.reduce((n, h) => n + (holeVsPar(h) ?? 0), 0);
-              const scored = inBand.some((h) => h.strokes !== undefined);
+            {(() => {
+              const splitNine = playedHoles.some((h) => h.hole <= 9) && playedHoles.some((h) => h.hole >= 10);
+              const lastFront = splitNine ? playedHoles.filter((h) => h.hole <= 9).slice(-1)[0]?.hole : null;
+              const bandRow = (label: string, from: number, to: number, extra = '') => {
+                const inBand = round.holes.filter((h) => h.hole >= from && h.hole <= to);
+                const par = inBand.reduce((n, h) => n + (h.strokes !== undefined ? (h.par ?? 0) : 0), 0);
+                const strokes = inBand.reduce((n, h) => n + (h.strokes ?? 0), 0);
+                const putts = inBand.reduce((n, h) => n + h.putts.length, 0);
+                const rel = inBand.reduce((n, h) => n + (holeVsPar(h) ?? 0), 0);
+                const scored = inBand.some((h) => h.strokes !== undefined);
+                return (
+                  <div key={label} className={`sc-row sc-total${extra ? ` ${extra}` : ''}`}>
+                    <span className="h" />
+                    <span className="par-cell">{par || ''}</span>
+                    <span className="seq band">{label}</span>
+                    <span className="drop-cell" />
+                    <span className="sc num">{scored ? strokes : ''}</span>
+                    <span className="n num">{putts || ''}</span>
+                    <SgCell
+                      value={inBand.some((h) => h.putts.length) ? inBand.reduce((n, h) => n + (sgOf(h) ?? 0), 0) : null}
+                    />
+                    <span className="rel num">{scored ? fmtVsPar(rel) : ''}</span>
+                  </div>
+                );
+              };
               return (
-                <div
-                  key={band.label}
-                  className={band.label === 'Total' ? 'sc-row sc-total sc-grand' : 'sc-row sc-total'}
-                >
-                  <span className="h" />
-                  <span className="par-cell">{par || ''}</span>
-                  <span className="seq band">{band.label}</span>
-                  <span className="drop-cell" />
-                  <span className="sc num">{scored ? strokes : ''}</span>
-                  <span className="n num">{putts || ''}</span>
-                  <SgCell
-                    value={inBand.some((h) => h.putts.length) ? inBand.reduce((n, h) => n + (sgOf(h) ?? 0), 0) : null}
-                  />
-                  <span className="rel num">{scored ? fmtVsPar(rel) : ''}</span>
-                </div>
+                <>
+                  {playedHoles.map((h) => (
+                    <Fragment key={h.hole}>
+                      <button
+                        className={h.putts.length >= 3 ? 'sc-row three' : 'sc-row'}
+                        onClick={() => {
+                          setEditPutt(null);
+                          setScoreOpen(false);
+                          setEditHole(h.hole);
+                        }}
+                      >
+                        <span className="h">{h.hole}</span>
+                        <span className="par-cell">{h.par ?? ''}</span>
+                        <span className="seq">
+                          <span className="seq-t">
+                            {h.putts.length ? h.putts.map((p) => p.d).join(' · ') : holedOut(h) ? 'chipped in' : '--'}
+                          </span>
+                        </span>
+                        <span className="drop-cell">
+                          {marks.triggers.has(h.hole) ? (
+                            <svg className="drop-mark" width="10" height="12" viewBox="0 0 16 18" aria-label="a putting mistake">
+                              <path d="M8 1c3.2 3.9 5.5 6.7 5.5 9.7a5.5 5.5 0 0 1-11 0C2.5 7.7 4.8 4.9 8 1z" fill="currentColor" />
+                            </svg>
+                          ) : marks.ended.has(h.hole) ? (
+                            <span className="end-mark" aria-label="the par that ended it">
+                              ✓
+                            </span>
+                          ) : marks.bled.has(h.hole) ? (
+                            <span className="bled-dot" aria-label="over par after a mistake" />
+                          ) : (
+                            ''
+                          )}
+                        </span>
+                        <ScoreMark strokes={h.strokes} vsPar={holeVsPar(h)} />
+                        <span className="n num">{h.putts.length || ''}</span>
+                        <SgCell value={sgOf(h)} />
+                        <span className="rel num">{running.has(h.hole) ? fmtVsPar(running.get(h.hole)!) : ''}</span>
+                      </button>
+                      {h.hole === lastFront && bandRow('Out', 1, 9, 'sc-out')}
+                    </Fragment>
+                  ))}
+                  {splitNine && bandRow('In', 10, 18)}
+                  {bandRow('Total', 1, round.holeCount, 'sc-grand')}
+                </>
               );
-            })}
+            })()}
           </div>
 
           <p className="sc-note">
@@ -657,34 +635,24 @@ export function RoundDetail({ id, openHole }: { id: string; openHole?: number })
 
           {beats.n >= 6 && <BeatBar spread={beats} compact />}
 
-          {(bleeds.length > 0 || highlights.shot) && (
+          {bleeds.length > 0 && (
             <div className="sc-bleeds">
-              {bleeds.length > 0 && <p>{bleeds.map(bleedStory).join(' ')}</p>}
+              <p>{bleeds.map(bleedStory).join(' ')}</p>
               <div className="sc-legend">
-                {bleeds.length > 0 && (
-                  <>
-                    <span>
-                      <svg width="9" height="11" viewBox="0 0 16 18" aria-hidden="true">
-                        <path d="M8 1c3.2 3.9 5.5 6.7 5.5 9.7a5.5 5.5 0 0 1-11 0C2.5 7.7 4.8 4.9 8 1z" fill="var(--red)" />
-                      </svg>
-                      a putting mistake
-                    </span>
-                    <span>
-                      <i className="bled-dot" aria-hidden="true" />
-                      over par after it
-                    </span>
-                    <span>
-                      <b className="end-mark" aria-hidden="true">✓</b>
-                      the par that ended it
-                    </span>
-                  </>
-                )}
-                {highlights.shot && (
-                  <span>
-                    <CrownHole size={14} />
-                    shot of the round
-                  </span>
-                )}
+                <span>
+                  <svg width="9" height="11" viewBox="0 0 16 18" aria-hidden="true">
+                    <path d="M8 1c3.2 3.9 5.5 6.7 5.5 9.7a5.5 5.5 0 0 1-11 0C2.5 7.7 4.8 4.9 8 1z" fill="var(--red)" />
+                  </svg>
+                  a putting mistake
+                </span>
+                <span>
+                  <i className="bled-dot" aria-hidden="true" />
+                  over par after it
+                </span>
+                <span>
+                  <b className="end-mark" aria-hidden="true">✓</b>
+                  the par that ended it
+                </span>
               </div>
             </div>
           )}

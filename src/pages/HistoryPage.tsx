@@ -2,7 +2,6 @@ import { useMemo, useState, type ReactNode } from 'react';
 import { RankedList } from '../components/RoundTrophies';
 import { Sheet } from '../components/Sheet';
 import { fmtDate } from '../lib/format';
-import { CrownHole } from '../components/MomentMark';
 import { go } from '../lib/router';
 import { headlineRanks, rankedBy, rankText, roundRanks } from '../lib/roundRanks';
 import { byMonth, holesWithoutThree, shortHoled, type Run } from '../lib/runs';
@@ -51,6 +50,7 @@ type Pick = { key: string; length?: number };
 export function HistoryPage() {
   const { state } = useApp();
   const [list, setList] = useState<Pick | null>(null);
+  const [activeSec, setActiveSec] = useState<string>(SECTIONS[0][0]);
   const { rounds: all, baseline } = state;
 
   const rounds = useMemo(() => all.filter((r) => r.finished && !r.practice && played(r) > 0), [all]);
@@ -101,7 +101,19 @@ export function HistoryPage() {
     return pool.length ? { v: pool.filter((r) => !r.holes.some((h) => h.putts.length >= 3)).length, of: pool.length } : null;
   };
 
-  const pair = (key: string, title: string) => <PairRow title={title} a={best(key, 18)} b={best(key, 9)} onOpen={(length) => setList({ key, length })} />;
+  const has18 = rounds.some((r) => played(r) === 18);
+  const has9 = rounds.some((r) => played(r) === 9);
+  const lengths = has18 && has9 ? [18, 9] : has18 ? [18] : has9 ? [9] : [18];
+  const pairCols = lengths.map((n) => `${n} holes`);
+  const pair = (key: string, title: string) => (
+    <PairRow
+      title={title}
+      lengths={lengths}
+      a={best(key, 18)}
+      b={best(key, 9)}
+      onOpen={(length) => setList({ key, length })}
+    />
+  );
   const single = (key: string, title?: string) => {
     const b = best(key);
     const ranked = rankedBy(all, baseline, key);
@@ -128,11 +140,14 @@ export function HistoryPage() {
       </p>
 
       <nav className="hist-jump" aria-label="Jump to">
-        {SECTIONS.map(([id, label], i) => (
+        {SECTIONS.map(([id, label]) => (
           <button
             key={id}
-            aria-pressed={i === 0}
-            onClick={() => document.getElementById(`hist-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+            aria-pressed={activeSec === id}
+            onClick={() => {
+              setActiveSec(id);
+              document.getElementById(`hist-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }}
           >
             {label}
           </button>
@@ -141,12 +156,9 @@ export function HistoryPage() {
 
       {longest && (
         <button className="hist-longest" onClick={() => go(`/round/${longest.roundId}${longest.hole ? `/hole/${longest.hole}` : ''}`)}>
-          <span className="hist-longest-main">
-            <CrownHole size={36} />
-            <span>
-              <small>Longest make</small>
-              <b className="num">{longest.value}</b>
-            </span>
+          <span>
+            <small>Longest make</small>
+            <b className="num">{longest.value}</b>
           </span>
           <span className="hist-longest-where">
             {longestRound ? course(longestRound) : ''}
@@ -198,20 +210,20 @@ export function HistoryPage() {
         {!runs.length && noThree.current < 9 && <p className="hist-empty">Nothing running right now.</p>}
       </Section>
 
-      <Section id="score" title="Score" cols={['18 holes', '9 holes']}>
+      <Section id="score" title="Score" cols={pairCols}>
         {pair('score', 'Lowest score')}
         {pair('birdies', 'Most birdies or better')}
         {pair('pars', 'Most pars or better')}
         {pair('greens', 'Most greens hit')}
       </Section>
 
-      <Section id="putts" title="Putts" cols={['18 holes', '9 holes']}>
+      <Section id="putts" title="Putts" cols={pairCols}>
         {pair('putts', 'Fewest putts')}
         {pair('ones', 'Most one-putts')}
         {pair('feet', 'Most feet holed')}
         <div className="hist-pair">
           <span className="hist-pair-k">Rounds with no three-putt</span>
-          {[18, 9].map((n) => {
+          {lengths.map((n) => {
             const c = noThreeCount(n);
             return (
               <span key={n} className="hist-cell">
@@ -420,11 +432,23 @@ function Row({
 
 type Best = { round: Round; value: string; n: number } | null;
 
-function PairRow({ title, a, b, onOpen }: { title: string; a: Best; b: Best; onOpen: (length: number) => void }) {
+function PairRow({
+  title,
+  lengths,
+  a,
+  b,
+  onOpen,
+}: {
+  title: string;
+  lengths: number[];
+  a: Best;
+  b: Best;
+  onOpen: (length: number) => void;
+}) {
   if (!a && !b) return null;
   const cell = (x: Best, length: number) =>
     x ? (
-      <button className="hist-cell" onClick={() => onOpen(length)}>
+      <button key={length} className="hist-cell" onClick={() => onOpen(length)}>
         <b className="num">{split(x.value).n}</b>
         <small>
           {course(x.round)}
@@ -433,15 +457,14 @@ function PairRow({ title, a, b, onOpen }: { title: string; a: Best; b: Best; onO
         </small>
       </button>
     ) : (
-      <span className="hist-cell">
+      <span key={length} className="hist-cell">
         <b className="num">·</b>
       </span>
     );
   return (
     <div className="hist-pair">
       <span className="hist-pair-k">{title}</span>
-      {cell(a, 18)}
-      {cell(b, 9)}
+      {lengths.map((n) => cell(n === 18 ? a : b, n))}
     </div>
   );
 }

@@ -26,10 +26,6 @@ import {
   type Round,
 } from '../lib/types';
 import { dirsWords } from '../components/PuttCard';
-import { CrownHole } from '../components/MomentMark';
-import { roundHighlights } from '../lib/highlights';
-import { modelForPutter } from '../lib/makeability';
-import { makeChanceOf } from '../lib/xp';
 
 export const REVEAL_KEY = 'break.reveal';
 
@@ -56,13 +52,6 @@ function missWords(p: Putt): string {
 
 /** Below this a made putt is a tap-in, and asking which way it broke is just friction. */
 const BREAK_PROMPT_FROM = 4;
-
-/** The hole the shot of the round so far was holed on, when it was a putt. */
-function crownedHole(round: Round, all: Round[], baseline: [number, number][]): number | null {
-  const model = modelForPutter(all, round.putterId);
-  const { shot } = roundHighlights(round, all, baseline, (p) => makeChanceOf(model, p));
-  return shot && shot.kind !== 'chipin' ? shot.hole : null;
-}
 
 function played(round: Round, hole: number): boolean {
   const h = round.holes.find((x) => x.hole === hole);
@@ -144,7 +133,6 @@ export function Track() {
   const showMore = !quick || moreFor === puttKey;
   // A practice round is only putts: no course, no par, no score on the hole.
   const practice = !!round.practice;
-  const crownAt = complete && !practice && !quiet ? crownedHole(round, state.rounds, state.baseline) : null;
 
   const setDraft = (patch: Record<string, unknown>) =>
     dispatch({ t: 'setTrack', patch: { draft: { ...draft, ...patch } } });
@@ -298,23 +286,19 @@ export function Track() {
           {holedOut(hole) && <p className="trk-close-note">Chipped in. No putts on this hole.</p>}
           {hole.putts.length > 0 && (
             <div className="trk-close-putts">
-              {hole.putts.map((p, i) => {
-                const crowned = p.made && crownAt === hole.hole;
-                return (
-                  <span key={i} className={crowned ? 'made crowned' : p.made ? 'made' : undefined}>
-                    {crowned && <CrownHole size={22} />}
-                    <b className="num">{p.d} ft</b>
-                    <small>{crowned ? 'Shot of the round so far' : p.made ? (p.d <= 1 && i > 0 ? 'tap-in, holed' : 'holed') : missWords(p)}</small>
-                    <button
-                      type="button"
-                      aria-label={`remove putt ${i + 1}`}
-                      onClick={() => dispatch({ t: 'removePutt', roundId: round.id, hole: hole.hole, index: i })}
-                    >
-                      ×
-                    </button>
-                  </span>
-                );
-              })}
+              {hole.putts.map((p, i) => (
+                <span key={i} className={p.made ? 'made' : undefined}>
+                  <b className="num">{p.d} ft</b>
+                  <small>{p.made ? (p.d <= 1 && i > 0 ? 'tap-in, holed' : 'holed') : missWords(p)}</small>
+                  <button
+                    type="button"
+                    aria-label={`remove putt ${i + 1}`}
+                    onClick={() => dispatch({ t: 'removePutt', roundId: round.id, hole: hole.hole, index: i })}
+                  >
+                    ×
+                  </button>
+                </span>
+              ))}
             </div>
           )}
           {!practice && (

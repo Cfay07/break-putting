@@ -2,26 +2,20 @@ import { Fragment, useMemo, useState } from 'react';
 import { CompareRounds } from '../components/CompareRounds';
 import { ConfirmButton } from '../components/ConfirmButton';
 import { NewRoundSheet } from '../components/NewRoundSheet';
-import { CrownHole } from '../components/MomentMark';
-import { NoThreeMark } from '../components/NoThreeMark';
 import { shortCourse } from '../lib/roundSummary';
 import { PutterTag } from '../components/PutterTag';
 import { fmtDate, fmtDay, signed } from '../lib/format';
 import { go } from '../lib/router';
 import { bleedsIn } from '../lib/bleed';
 import { formOf } from '../lib/form';
-import { roundHighlights, type ChanceOf } from '../lib/highlights';
-import { modelForPutter } from '../lib/makeability';
-import { makeChanceOf } from '../lib/xp';
 import { holesPlayed, roundScale, roundStats } from '../lib/stats';
-import { byPlayed, type Round } from '../lib/types';
+import { byPlayed } from '../lib/types';
 import { liveRound, useApp } from '../lib/store';
 
 const SORTS = ['recent', 'best', 'worst'] as const;
 type Sort = (typeof SORTS)[number];
 const SORT_LABELS: Record<Sort, string> = { recent: 'Recent', best: 'Best', worst: 'Worst' };
 const BEST_WINDOW = 12;
-const LONG_SHOT = 0.05;
 
 export function Rounds() {
   const { state, dispatch } = useApp();
@@ -60,7 +54,6 @@ export function Rounds() {
   const [open, setOpen] = useState(false);
   const currentPutter = state.putters.find((p) => p.active && !p.retired)?.id;
   const [showAll, setShowAll] = useState(false);
-  const marks = useMemo(() => roundMarks(state.rounds, state.baseline), [state.rounds, state.baseline]);
   const putterName = (id?: string) => state.putters.find((p) => p.id === id)?.name ?? 'Unknown putter';
   const shown = showAll ? finished : finished.slice(0, 20);
   // Where the putter changed, a line in the list says so. Only in date order, where above and below mean newer and older.
@@ -137,7 +130,6 @@ export function Rounds() {
         {shown.map(({ round: r, stats: s, mistakes, bled, form }, i) => {
           const best = r.id === bestId;
           const sw = switchAt(i);
-          const mark = marks.get(r.id);
           return (
             <Fragment key={r.id}>
               {sw && (
@@ -165,14 +157,11 @@ export function Rounds() {
               <span className="round-card-body">
                 <span className="round-card-course">
                   <span className="round-card-name">{shortCourse(r.course) || 'Course not named'}</span>
-                  {mark === 'crown' && <CrownHole size={18} />}
-                  {mark === 'clean' && <NoThreeMark />}
                   {r.competitive && <TrophyMark />}
                   {sort !== 'recent' && r.putterId !== currentPutter && <PutterTag putterId={r.putterId} />}
                 </span>
                 <span className="round-card-meta">
-                  {fmtDay(r.date)}
-                  {best ? ` · best of last ${BEST_WINDOW}` : ` · ${s.totalPutts} putts`}
+                  {fmtDay(r.date)} · {s.totalPutts} putts{best ? ` · best of ${BEST_WINDOW}` : ''}
                 </span>
               </span>
               <span className="round-card-right">
@@ -214,29 +203,6 @@ export function Rounds() {
       {open && <NewRoundSheet onClose={() => setOpen(false)} />}
     </>
   );
-}
-
-/**
- * One mark per round at most, and only for putting: the crown when the shot of the round was a
- * putt under a 5% chance, else the no-three-putt mark for a full nine or more without one. Every
- * round has a shot of the round, so the list only crowns the long ones or the crown means nothing.
- */
-function roundMarks(rounds: Round[], baseline: [number, number][]): Map<string, 'crown' | 'clean'> {
-  const chances = new Map<string, ChanceOf>();
-  const out = new Map<string, 'crown' | 'clean'>();
-  for (const r of rounds) {
-    if (!r.finished || r.practice) continue;
-    let chanceOf = chances.get(r.putterId);
-    if (!chanceOf) {
-      const model = modelForPutter(rounds, r.putterId);
-      chanceOf = (p) => makeChanceOf(model, p);
-      chances.set(r.putterId, chanceOf);
-    }
-    const { shot } = roundHighlights(r, rounds, baseline, chanceOf);
-    if (shot && shot.kind !== 'chipin' && shot.chance !== null && shot.chance < LONG_SHOT) out.set(r.id, 'crown');
-    else if (holesPlayed(r) >= 9 && r.holes.every((h) => h.putts.length < 3)) out.set(r.id, 'clean');
-  }
-  return out;
 }
 
 /** A putting mistake. Drawn, so it reads the same on every phone, unlike the emoji it replaces. */
