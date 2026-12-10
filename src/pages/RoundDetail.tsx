@@ -26,7 +26,8 @@ import { loadGreens, roundGreensTilt, type GreenSet } from '../lib/greens';
 import { SetupPills } from '../components/SetupPills';
 import { GreensBook } from '../components/GreensBook';
 import { RoundStory } from '../components/RoundTrophies';
-import { roundSummary, shortCourse } from '../lib/roundSummary';
+import { summaryParts, shortCourse } from '../lib/roundSummary';
+import { RoundSummaryCard } from '../components/RoundSummaryCard';
 import { DistanceTab, LagTab, PracticeTab, ReadsTab } from '../components/RoundTabs';
 import { ReadPanel } from '../components/ReadPanel';
 import { PatternPanel } from '../components/PatternPanel';
@@ -251,7 +252,7 @@ export function RoundDetail({ id, openHole }: { id: string; openHole?: number })
   const bledShots = bleeds.reduce((n, b) => n + b.shots, 0);
   const suspect = suspectHoles(round);
   const read = readError([round]);
-  const summary = practice ? null : roundSummary(round, state.baseline);
+  const summary = practice ? null : summaryParts(round, state.baseline);
   // Rating and slope for the tee played, scaled to nine holes when a nine came off an eighteen.
   const holesCount = holesPlayed(round) || round.holeCount;
   const rated =
@@ -472,7 +473,7 @@ export function RoundDetail({ id, openHole }: { id: string; openHole?: number })
               <small>Bled</small>
             </span>
           </div>
-          {summary && <p className="rt-answer rd-summary">{summary}</p>}
+          {summary && <RoundSummaryCard parts={summary} />}
         </>
       )}
 
