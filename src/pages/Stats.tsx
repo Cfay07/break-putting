@@ -434,6 +434,15 @@ function RoundStats({ topic }: { topic?: Topic }) {
       }),
   ].filter((r): r is TopicRow => !!r);
   const why: TopicRow[] = [
+    row({
+      key: 'form',
+      title: 'Form',
+      sub: form ? `Clean strokes out of 10, ${form.rounds} ${form.rounds === 1 ? 'round' : 'rounds'}` : 'Tag the stroke on your putts',
+      num: nums.form ?? null,
+      fmt: (v: number) => v.toFixed(1),
+      better: 'up',
+      spark: formRounds.length >= 3 ? formRounds.map((x) => x.f.score) : undefined,
+    }),
     locked('reads', 'Reads') ||
       (nums.reads &&
         row({
@@ -514,15 +523,6 @@ function RoundStats({ topic }: { topic?: Topic }) {
       fmt: (v: number) => signed(v, 1),
       better: 'up',
       spark: o.points.length >= 3 ? o.points.map((p) => p.stats.sg * p.scale) : undefined,
-    }),
-    row({
-      key: 'form',
-      title: 'Form',
-      sub: form ? `Clean strokes out of 10, ${form.rounds} ${form.rounds === 1 ? 'round' : 'rounds'}` : 'Tag the stroke on your putts',
-      num: nums.form ?? null,
-      fmt: (v: number) => v.toFixed(1),
-      better: 'up',
-      spark: formRounds.length >= 3 ? formRounds.map((x) => x.f.score) : undefined,
     }),
     row({
       key: 'handicap',
