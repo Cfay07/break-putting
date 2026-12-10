@@ -1,5 +1,5 @@
 import { ninesPart } from './builtInCourses';
-import type { MapPin, Round } from './types';
+import type { BreakDir, MapPin, Round } from './types';
 
 export type { MapPin };
 
@@ -232,4 +232,16 @@ export function greenSize(g: GreenMap): { deep: number; wide: number } {
     deep: (Math.max(...vs) - Math.min(...vs)) / 0.9144,
     wide: (Math.max(...us) - Math.min(...us)) / 0.9144,
   };
+}
+
+/**
+ * How the map says the putt breaks, in the logging screen's own words, so a putt pinned on the map
+ * opens with its break already picked. Side slope under half a percent reads straight; a climb or
+ * drop under one percent is left off.
+ */
+export function dirsFromPin(pin: MapPin): BreakDir[] {
+  const dirs: BreakDir[] = [Math.abs(pin.side) < 0.5 ? 'straight' : pin.side > 0 ? 'L→R' : 'R→L'];
+  if (pin.rise >= 1) dirs.push('uphill');
+  else if (pin.rise <= -1) dirs.push('downhill');
+  return dirs;
 }

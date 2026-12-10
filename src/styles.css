@@ -5136,9 +5136,12 @@ div.story-row { cursor: default; }
 .trk-green { display: inline-flex; align-items: center; gap: 6px; }
 .trk-green.on { border-color: var(--good); }
 .gm-wrap { position: relative; display: flex; justify-content: center; width: 100%; }
-.gm-canvas { display: block; touch-action: manipulation; border-radius: 10px; }
+.gm-canvas { display: block; touch-action: none; border-radius: 10px; }
 .gm-front { position: absolute; left: 50%; bottom: -4px; transform: translate(-50%, 100%); font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-2); }
-.gm-prompt { margin: 26px 0 10px; text-align: center; font-size: 15px; font-weight: 600; color: var(--ink); }
+.gm-pick { display: flex; justify-content: center; gap: 8px; margin-top: 28px; }
+.gm-pick button { min-width: 84px; height: 38px; padding: 0 16px; border: 1.5px solid var(--line); border-radius: 999px; background: var(--paper); color: var(--ink); font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
+.gm-pick button[aria-pressed='true'] { background: var(--sel-bg); border-color: var(--sel-bd); color: var(--sel-fg); }
+.gm-prompt { margin: 10px 0 10px; text-align: center; font-size: 15px; font-weight: 600; color: var(--ink); }
 .gm-read { display: flex; flex-direction: column; padding: 12px 14px; border: 1.5px solid var(--ink); border-radius: 14px; background: var(--card); }
 .gm-feet { display: flex; align-items: baseline; gap: 6px; padding-bottom: 6px; }
 .gm-feet b { font-family: var(--display); font-size: 40px; font-weight: 800; line-height: 40px; }

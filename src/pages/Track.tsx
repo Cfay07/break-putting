@@ -9,7 +9,7 @@ import { StrokeTags } from '../components/StrokeTags';
 import { TrackCard } from '../components/TrackCard';
 import { Sheet } from '../components/Sheet';
 import { GreenOutline, GreenSheet } from '../components/GreenSheet';
-import { greenKey, loadGreens, type GreenSet } from '../lib/greens';
+import { dirsFromPin, greenKey, loadGreens, type GreenSet } from '../lib/greens';
 import { go, replaceRoute } from '../lib/router';
 import { ZONE_RANGE } from '../lib/pinpoint';
 import { liveRound, useApp } from '../lib/store';
@@ -115,7 +115,8 @@ export function Track() {
   const hole = round.holes.find((h) => h.hole === track.hole) ?? { hole: track.hole, putts: [] };
   const greenName = greens ? greenKey(round, track.hole) : null;
   const greenMap = greenName && greens ? greens.greens[greenName] : undefined;
-  const pinned = track.pin ? { map: track.pin } : {};
+  // Pinned on the map: the putt keeps the spots and opens with the map's break already picked.
+  const pinned = track.pin ? { map: track.pin, breakDirs: dirsFromPin(track.pin) } : {};
   const complete = holedOut(hole) || (hole.putts.length > 0 && hole.putts[hole.putts.length - 1].made);
   const roundComplete = round.holes.every((h) => holedOut(h) || h.putts.some((p) => p.made));
   const holesPlayed = round.holes.filter((h) => h.putts.length > 0 || holedOut(h)).length;

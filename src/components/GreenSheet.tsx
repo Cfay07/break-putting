@@ -14,6 +14,16 @@ const SHADES: [number, string][] = [
 
 type Pt = [number, number];
 
+/** 7 inches, 1 foot, 1½ feet: inches under a foot, then feet to the nearest half. */
+export function howMuch(inches: number): string {
+  const n = Math.round(Math.abs(inches));
+  if (n < 12) return `${n} ${n === 1 ? 'inch' : 'inches'}`;
+  const halves = Math.round(n / 6);
+  const whole = Math.floor(halves / 2);
+  const text = `${whole}${halves % 2 ? '½' : ''}`;
+  return `${text} ${halves === 2 ? 'foot' : 'feet'}`;
+}
+
 /** The outline of a green, small, for the button that opens it. */
 export function GreenOutline({ map, size = 22 }: { map: GreenMap; size?: number }) {
   const us = map.outline.map((p) => p[0]);
@@ -41,8 +51,9 @@ export function GreenOutline({ map, size = 22 }: { map: GreenMap; size?: number 
 
 /**
  * One green, all of it on screen, front at the bottom. Tap the flag, then your ball, and it reads
- * the line: how far, how much up or down, and which way it falls across. Tap again to move the
- * nearer one.
+ * the line: how far, how much up or down, and which way it falls across. After that a tap moves
+ * whichever of Flag or Ball is picked (the ball, unless you pick the flag), and either one can be
+ * dragged by grabbing it. Moving "the nearer one" kept grabbing the wrong marker.
  */
 export function GreenSheet({
   map,
@@ -63,6 +74,8 @@ export function GreenSheet({
   const [width, setWidth] = useState(0);
   const [flag, setFlag] = useState<Pt | null>(null);
   const [ball, setBall] = useState<Pt | null>(null);
+  const [target, setTarget] = useState<'flag' | 'ball'>('flag');
+  const dragging = useRef<'flag' | 'ball' | null>(null);
 
   useLayoutEffect(() => {
     const el = wrap.current;
@@ -143,9 +156,10 @@ export function GreenSheet({
     }
 
     // Arrows downhill, every two yards, longer where it is steeper.
-    ctx.strokeStyle = `rgb(${inkRgb} / 0.7)`;
-    ctx.fillStyle = `rgb(${inkRgb} / 0.7)`;
-    ctx.lineWidth = Math.max(1.2, scale * 0.08);
+    // Full-strength ink and a heavier line: this gets read in direct sun.
+    ctx.strokeStyle = `rgb(${inkRgb} / 0.9)`;
+    ctx.fillStyle = `rgb(${inkRgb} / 0.9)`;
+    ctx.lineWidth = Math.max(1.8, scale * 0.1);
     const stepM = 2 * YD;
     for (let u = Math.ceil(umin / stepM) * stepM; u < umax; u += stepM)
       for (let v = Math.ceil(vmin / stepM) * stepM; v < vmax; v += stepM) {
@@ -178,7 +192,7 @@ export function GreenSheet({
       }
 
     ctx.strokeStyle = ink;
-    ctx.lineWidth = 2.5;
+    ctx.lineWidth = 3.5;
     ctx.lineJoin = 'round';
     ctx.stroke(path);
 
@@ -228,18 +242,41 @@ export function GreenSheet({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [map, scale, flag, ball, width]);
 
-  const tap = (e: PointerEvent<HTMLCanvasElement>) => {
+  const at = (e: PointerEvent<HTMLCanvasElement>): Pt => {
     const box = e.currentTarget.getBoundingClientRect();
-    const p: Pt = [umin + (e.clientX - box.left) / scale, vmax - (e.clientY - box.top) / scale];
-    if (!flag) setFlag(p);
-    else if (!ball) setBall(p);
-    else if (Math.hypot(p[0] - flag[0], p[1] - flag[1]) < Math.hypot(p[0] - ball[0], p[1] - ball[1])) setFlag(p);
-    else setBall(p);
+    return [umin + (e.clientX - box.left) / scale, vmax - (e.clientY - box.top) / scale];
+  };
+  const near = (p: Pt, q: Pt | null) => !!q && Math.hypot(p[0] - q[0], p[1] - q[1]) * scale < 26;
+  const put = (which: 'flag' | 'ball', p: Pt) => (which === 'flag' ? setFlag(p) : setBall(p));
+
+  const down = (e: PointerEvent<HTMLCanvasElement>) => {
+    const p = at(e);
+    // Grabbing a marker drags that marker, whatever is picked below.
+    dragging.current = near(p, ball) ? 'ball' : near(p, flag) ? 'flag' : null;
+    if (dragging.current) e.currentTarget.setPointerCapture(e.pointerId);
+  };
+  const move = (e: PointerEvent<HTMLCanvasElement>) => {
+    if (dragging.current) put(dragging.current, at(e));
+  };
+  const up = (e: PointerEvent<HTMLCanvasElement>) => {
+    if (dragging.current) {
+      dragging.current = null;
+      return;
+    }
+    const p = at(e);
+    put(target, p);
+    if (target === 'flag' && !ball) setTarget('ball');
   };
 
   const read = flag && ball ? readLine(map, flag, ball) : null;
   const feet = read ? Math.max(1, Math.round(read.feet)) : 0;
-  const prompt = !flag ? 'Tap where the flag is.' : !ball ? 'Now tap your ball.' : 'Tap near either one to move it.';
+  const prompt = !flag
+    ? 'Tap where the flag is.'
+    : !ball
+      ? 'Now tap your ball.'
+      : target === 'ball'
+        ? 'Tap to move your ball. Drag either one.'
+        : 'Tap to move the flag. Drag either one.';
 
   return (
     <Sheet title={title} onClose={onClose}>
@@ -248,11 +285,20 @@ export function GreenSheet({
           ref={canvas}
           className="gm-canvas"
           style={{ width: cw, height: ch }}
-          onPointerUp={tap}
+          onPointerDown={down}
+          onPointerMove={move}
+          onPointerUp={up}
           role="img"
           aria-label="Green map. Arrows run downhill. Tap to place the flag, then your ball."
         />
         <span className="gm-front">Front</span>
+      </div>
+      <div className="gm-pick">
+        {(['flag', 'ball'] as const).map((w) => (
+          <button key={w} type="button" aria-pressed={target === w} onClick={() => setTarget(w)}>
+            {w === 'flag' ? 'Flag' : 'Ball'}
+          </button>
+        ))}
       </div>
       <p className="gm-prompt">{prompt}</p>
       {read && (
@@ -266,7 +312,7 @@ export function GreenSheet({
             <span>
               {Math.abs(read.riseIn) < 1
                 ? 'under an inch either way'
-                : `hole sits ${Math.round(Math.abs(read.riseIn))} in ${read.riseIn > 0 ? 'higher' : 'lower'} · ${Math.abs(read.risePct).toFixed(1)}%`}
+                : `${read.riseIn > 0 ? 'climbs' : 'drops'} ${howMuch(read.riseIn)} to the hole · ${Math.abs(read.risePct).toFixed(1)}%`}
             </span>
           </div>
           <div className="gm-line">
@@ -306,7 +352,11 @@ export function GreenSheet({
           </button>
         )}
         {(flag || ball) && (
-          <button type="button" className="btn btn-ghost btn-wide" onClick={() => (setFlag(null), setBall(null))}>
+          <button
+            type="button"
+            className="btn btn-ghost btn-wide"
+            onClick={() => (setFlag(null), setBall(null), setTarget('flag'))}
+          >
             Start over
           </button>
         )}
