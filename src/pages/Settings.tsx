@@ -63,7 +63,7 @@ function Appearance() {
         <div className="list" style={{ marginTop: 10 }}>
           <Row
             title="Light while logging"
-            sub="Switches to Light on the logging screen so you can read it in direct sun."
+            sub="Switches to Light from the moment you start a round until it's done, so you can read it in direct sun."
             end={
               <button
                 type="button"

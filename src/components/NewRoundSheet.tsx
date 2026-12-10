@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { CoursePicker, fitPars, isNine, mergeCourses, teesFor, type CourseChoice } from './CoursePicker';
 import { Conditions } from './Conditions';
 import { GreenSpeedPick } from './GreenSpeedPick';
@@ -8,6 +8,7 @@ import { fmtDate, today } from '../lib/format';
 import { go } from '../lib/router';
 import { newId } from '../lib/storage';
 import { roundScale } from '../lib/stats';
+import { setStartingTheme } from '../lib/theme';
 import { MAX_FAV_COURSES, makeRound, useApp } from '../lib/store';
 import { GREEN_SPEED_LABELS, GREEN_SPEED_STIMP, type GreenSpeed, type Round, type SavedCourse } from '../lib/types';
 
@@ -20,6 +21,10 @@ const dayLabel = (iso: string) => {
 /** One screen: the last course and tee already picked, everything else a row you can change. */
 export function NewRoundSheet({ onClose }: { onClose: () => void }) {
   const { state, dispatch } = useApp();
+  useEffect(() => {
+    setStartingTheme(true);
+    return () => setStartingTheme(false);
+  }, []);
   const known = useMemo(() => mergeCourses(state.courses), [state.courses]);
   const usable = state.putters.filter((p) => !p.retired);
 

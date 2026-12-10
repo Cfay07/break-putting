@@ -5,6 +5,8 @@ const LIGHT_TRACK_KEY = 'break.lightTrack';
 const query = () => window.matchMedia('(prefers-color-scheme: dark)');
 
 let logging = false;
+/** The New Round sheet is the first screen used on the course, so it reads in sun too. */
+let starting = false;
 
 export function themeChoice(): ThemeChoice {
   const v = localStorage.getItem(KEY);
@@ -16,7 +18,7 @@ export function lightWhileLogging(): boolean {
 }
 
 function apply(choice: ThemeChoice) {
-  const forceLight = logging && lightWhileLogging();
+  const forceLight = (logging || starting) && lightWhileLogging();
   const dark = !forceLight && (choice === 'dark' || (choice === 'system' && query().matches));
   document.documentElement.dataset.theme = dark ? 'dark' : 'light';
 }
@@ -36,6 +38,12 @@ export function setLightWhileLogging(on: boolean) {
 export function setLoggingTheme(on: boolean) {
   if (logging === on) return;
   logging = on;
+  apply(themeChoice());
+}
+
+export function setStartingTheme(on: boolean) {
+  if (starting === on) return;
+  starting = on;
   apply(themeChoice());
 }
 
