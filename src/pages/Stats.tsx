@@ -61,7 +61,7 @@ import { go } from '../lib/router';
 import { GoalsPanel } from '../components/GoalsPanel';
 import { MonthGained } from '../components/MonthGained';
 import { holesWithoutThree } from '../lib/runs';
-import { recentSplit, rowNumber, shootSplit, withinRange, type RowNumber } from '../lib/statsHome';
+import { headline, recentSplit, rowNumber, shootSplit, withinRange, type RowNumber } from '../lib/statsHome';
 import { Why } from '../components/Why';
 import { BeatBar } from '../components/BeatBar';
 import { sample, signedFor } from '../lib/sample';
@@ -294,6 +294,10 @@ function RoundStats({ topic }: { topic?: Topic }) {
   const anyShort = withScore.some((x) => x.k > 1) || rounds.some((r) => roundScale(r) > 1);
 
   const scoreSplit = useMemo(() => shootSplit(rounds, state.baseline), [rounds, state.baseline]);
+  const head = useMemo(
+    () => headline(rounds.filter((r) => r.score !== undefined && !r.practice), state.baseline),
+    [rounds, state.baseline],
+  );
   const biggest = useMemo(
     () => scoreSplit?.pieces.filter((p) => p.sg < -0.005).sort((a, b) => a.sg - b.sg)[0] ?? null,
     [scoreSplit],
@@ -476,7 +480,7 @@ function RoundStats({ topic }: { topic?: Topic }) {
   ];
   const home = (
     <>
-      {scoreSplit && <ShootSplitCard split={scoreSplit} within={within} />}
+      {scoreSplit && <ShootSplitCard split={scoreSplit} within={within} head={head} />}
       {!(scoreSplit && within) && <TargetLine />}
       {where.length > 0 && <p className="topic-group">Where the strokes go</p>}
       {where.length > 0 && <TopicRows rows={where} />}

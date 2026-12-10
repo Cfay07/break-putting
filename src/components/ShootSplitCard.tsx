@@ -1,5 +1,6 @@
 import { go } from '../lib/router';
-import type { ShootSplit, Within } from '../lib/statsHome';
+import { formBand } from '../lib/form';
+import type { Headline, ShootSplit, Within } from '../lib/statsHome';
 
 /** The four biggest, like the mock. The bar above still carries every piece. */
 const LEGEND = 4;
@@ -9,7 +10,7 @@ const SHADES = ['var(--ink)', 'var(--ink-2)', 'var(--sage)', 'color-mix(in srgb,
  * What you would be shooting: your average, the same rounds with tour putting, and the gap between
  * them in pieces by where the putt started, biggest first. The card you show a friend.
  */
-export function ShootSplitCard({ split, within }: { split: ShootSplit; within: Within | null }) {
+export function ShootSplitCard({ split, within, head }: { split: ShootSplit; within: Within | null; head: Headline }) {
   const losses = split.pieces.filter((p) => p.sg <= -0.05).sort((a, b) => a.sg - b.sg);
   const gains = split.pieces.filter((p) => p.sg >= 0.05);
   const gap = losses.reduce((a, p) => a - p.sg, 0);
@@ -31,6 +32,7 @@ export function ShootSplitCard({ split, within }: { split: ShootSplit; within: W
           <span>With tour putting</span>
         </div>
       </div>
+      <HeadStrip head={head} />
 
       {losses.length > 0 ? (
         <>
@@ -76,5 +78,45 @@ export function ShootSplitCard({ split, within }: { split: ShootSplit; within: W
         Strokes a round against tour, over {split.rounds} scored {split.rounds === 1 ? 'round' : 'rounds'}.
       </p>
     </section>
+  );
+}
+
+/** Gained, Form (or Bled until putts are judged), and 3 to 5 ft, in one row under the big numbers. */
+function HeadStrip({ head }: { head: Headline }) {
+  const band = head.form !== null ? formBand(head.form) : null;
+  const tone = band ? (band.min >= 6 ? 'pos' : band.min < 4 ? 'neg' : '') : '';
+  return (
+    <div className="ss-strip">
+      {head.sg !== null && (
+        <div>
+          <b className={`num ${head.sg >= 0 ? 'pos' : 'neg'}`}>{head.sg >= 0 ? '+' : '−'}{Math.abs(head.sg).toFixed(2)}</b>
+          <span>Gained a round</span>
+        </div>
+      )}
+      {head.form !== null && band ? (
+        <div>
+          <b className="num">
+            {head.form.toFixed(1)}
+            <small>/10</small>
+          </b>
+          <span>
+            Form <em className={tone}>{band.word}</em>
+          </span>
+        </div>
+      ) : (
+        head.bled !== null && (
+          <div>
+            <b className="num neg">{head.bled.toFixed(1)}</b>
+            <span>Bled a round</span>
+          </div>
+        )
+      )}
+      {head.make35 && (
+        <div>
+          <b className="num">{Math.round((head.make35.made / head.make35.tries) * 100)}%</b>
+          <span>Make 3 to 5 ft</span>
+        </div>
+      )}
+    </div>
   );
 }

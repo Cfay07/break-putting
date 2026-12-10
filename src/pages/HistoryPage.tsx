@@ -2,6 +2,7 @@ import { useMemo, useState, type ReactNode } from 'react';
 import { RankedList } from '../components/RoundTrophies';
 import { Sheet } from '../components/Sheet';
 import { fmtDate } from '../lib/format';
+import { CrownHole } from '../components/MomentMark';
 import { go } from '../lib/router';
 import { headlineRanks, rankedBy, rankText, roundRanks } from '../lib/roundRanks';
 import { byMonth, holesWithoutThree, shortHoled, type Run } from '../lib/runs';
@@ -140,9 +141,12 @@ export function HistoryPage() {
 
       {longest && (
         <button className="hist-longest" onClick={() => go(`/round/${longest.roundId}${longest.hole ? `/hole/${longest.hole}` : ''}`)}>
-          <span>
-            <small>Longest make</small>
-            <b className="num">{longest.value}</b>
+          <span className="hist-longest-main">
+            <CrownHole size={36} />
+            <span>
+              <small>Longest make</small>
+              <b className="num">{longest.value}</b>
+            </span>
           </span>
           <span className="hist-longest-where">
             {longestRound ? course(longestRound) : ''}

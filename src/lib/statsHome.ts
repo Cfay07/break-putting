@@ -172,6 +172,29 @@ export const MEASURES: Record<string, Measure> = {
   },
 };
 
+/**
+ * The three numbers under What you would be shooting, over the same rounds as it: strokes gained a
+ * round, Form when putts have been judged (Bled a round when not), and the make rate from 3 to 5 ft.
+ */
+export interface Headline {
+  sg: number | null;
+  form: number | null;
+  bled: number | null;
+  make35: { made: number; tries: number } | null;
+}
+
+export function headline(rounds: Round[], baseline: [number, number][]): Headline {
+  const form = MEASURES.form(rounds, baseline);
+  const bled = MEASURES.bleed(rounds, baseline);
+  const ps = rounds.flatMap((r) => r.holes.flatMap((h) => h.putts)).filter((p) => p.d >= 3 && p.d <= 5);
+  return {
+    sg: overall(rounds, baseline).sgPerRound,
+    form: form ? form.value : null,
+    bled: bled ? bled.value : null,
+    make35: ps.length ? { made: ps.filter((p) => p.made).length, tries: ps.length } : null,
+  };
+}
+
 export interface RowNumber {
   /** The number shown: your last ten rounds when there is a comparison, otherwise every round. */
   now: number;

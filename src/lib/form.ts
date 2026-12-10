@@ -55,11 +55,11 @@ export function readOf(p: Putt): 'right' | 'wrong' | null {
  * misreads came out: tagged rounds land between 4 and 8, so the bands split where rounds do.
  */
 export const FORM_BANDS = [
-  { min: 8, name: 'Dark green', word: 'Sharp', ink: '#15603b' },
-  { min: 6, name: 'Green', word: 'Solid', ink: '#2c8c54' },
-  { min: 4, name: 'Amber', word: 'Fair', ink: '#96690a' },
-  { min: 2, name: 'Red', word: 'Loose', ink: '#a52a1f' },
-  { min: 0, name: 'Dark red', word: 'Off', ink: '#6e1a12' },
+  { min: 8, name: 'Dark green', word: 'Sharp', ink: 'var(--form-sharp)' },
+  { min: 6, name: 'Green', word: 'Solid', ink: 'var(--form-solid)' },
+  { min: 4, name: 'Amber', word: 'Fair', ink: 'var(--form-fair)' },
+  { min: 2, name: 'Red', word: 'Loose', ink: 'var(--form-loose)' },
+  { min: 0, name: 'Dark red', word: 'Off', ink: 'var(--form-off)' },
 ] as const;
 
 export function formBand(score: number) {
