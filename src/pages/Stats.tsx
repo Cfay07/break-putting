@@ -920,7 +920,7 @@ function RoundStats({ topic }: { topic?: Topic }) {
               {form && strokeParts.judged > 0 && (
                 <>
                   <h2 className="fp-h">
-                    The stroke <small>clean, out of {strokeParts.judged}</small>
+                    The stroke <small>clean, of the {strokeParts.judged} you checked</small>
                   </h2>
                   {strokeParts.parts.map((x) => (
                     <div key={x.key} className={x.key === strokeParts.leak?.key ? 'fp-row leak' : 'fp-row'}>
