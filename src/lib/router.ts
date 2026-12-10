@@ -16,13 +16,28 @@ export function useRoute(): string {
 
 /**
  * Said the moment the app moves, so the new page renders in the same frame as the tap. Waiting
- * for the browser's own hashchange left one frame of the old page. The scroll to the top happens
- * once the new page is drawn (App's layout effect), not here, where it jolted the old one first.
+ * for the browser's own hashchange left one frame of the old page. Scroll targets are managed
+ * per route so forward navigation starts at the top while swipe-back restores where you were.
  */
 const ROUTED = 'break:route';
 const routed = () => window.dispatchEvent(new Event(ROUTED));
 
+const scrollByRoute = new Map<string, number>();
+let currentRoute = typeof window === 'undefined' ? '/' : window.location.hash.slice(1) || '/';
+let programmaticTarget: string | null = null;
+let shouldRestoreScroll = false;
+
+function recordScroll(): void {
+  if (typeof window === 'undefined') return;
+  if (document.body.style.position === 'fixed') return;
+  scrollByRoute.set(currentRoute, window.scrollY);
+}
+
 export function go(path: string): void {
+  recordScroll();
+  const goingBack = trail.length > 1 && trail.lastIndexOf(path) >= 0 && trail.lastIndexOf(path) < trail.length - 1;
+  programmaticTarget = path;
+  shouldRestoreScroll = goingBack;
   window.location.hash = path;
   routed();
 }
@@ -32,8 +47,21 @@ export function go(path: string): void {
  * page you are on: a pushed route left it one swipe back, showing "That round is gone."
  */
 export function replaceRoute(path: string): void {
+  programmaticTarget = path;
+  shouldRestoreScroll = false;
   window.location.replace(`#${path}`);
   routed();
+}
+
+/**
+ * Scroll position to restore when landing on `route`. Forward navigation lands at 0; browser
+ * swipe-back and back-button taps return to the exact scroll offset so iOS doesn't snap-jump.
+ */
+export function consumeScrollTarget(route: string): number {
+  const restore = shouldRestoreScroll;
+  shouldRestoreScroll = false;
+  if (!restore) return 0;
+  return scrollByRoute.get(route) ?? 0;
 }
 
 const TAB_ROOTS = new Set(['/', '/stats', '/stats/practice', '/practice', '/settings', '/team', '/track']);
@@ -73,15 +101,26 @@ export function backLabel(route: string): string {
 
 let trail: string[] = [];
 if (typeof window !== 'undefined') {
-  const note = () => {
-    trail = nextTrail(trail, window.location.hash.slice(1) || '/');
+  const note = (fromHashChange: boolean) => {
+    const next = window.location.hash.slice(1) || '/';
+    if (fromHashChange) {
+      if (programmaticTarget === next) {
+        programmaticTarget = null;
+      } else {
+        // Native browser back/forward or iOS edge swipe-back: restore the saved scroll offset.
+        shouldRestoreScroll = true;
+      }
+    }
+    currentRoute = next;
+    trail = nextTrail(trail, next);
   };
-  note();
+  note(false);
   // Added on import, so it runs before any page rendering off the same move. go() renders on its
   // own event before the hashchange, so the trail listens to both; a second note of the same route
   // changes nothing.
-  window.addEventListener(ROUTED, note);
-  window.addEventListener('hashchange', note);
+  window.addEventListener(ROUTED, () => note(false));
+  window.addEventListener('hashchange', () => note(true));
+  window.addEventListener('scroll', recordScroll, { passive: true });
 }
 
 /** The page before this one, or nothing when this is the first page since the app opened. */

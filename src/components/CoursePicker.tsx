@@ -3,10 +3,9 @@ import { BUILT_IN_COURSES, NAMED_NINES, NINES_SEP, ninesPart } from '../lib/buil
 import { dedupeCourses, dedupeHits } from '../lib/courses';
 import { loadCourse, searchCourses, type CourseHit } from '../lib/courseApi';
 import { openDirectoryCourse, searchDirectory } from '../lib/courseDirectory';
-import { favoriteCourseIds, toggleFavoriteCourse } from '../lib/favoriteCourses';
 import { newId } from '../lib/storage';
 import { shareCourse, useSharedCourses } from '../lib/sharedCourses';
-import { useApp } from '../lib/store';
+import { MAX_FAV_COURSES, useApp } from '../lib/store';
 import type { SavedCourse, SavedTee } from '../lib/types';
 
 export interface CourseChoice {
@@ -81,7 +80,8 @@ export function CoursePicker({
   const [mName, setMName] = useState('');
   const [mTee, setMTee] = useState('');
   const [mPars, setMPars] = useState<number[]>(() => Array(18).fill(4));
-  const [favIds, setFavIds] = useState<string[]>(favoriteCourseIds);
+  const favIds = useMemo(() => state.favCourses ?? [], [state.favCourses]);
+  const favFull = favIds.length >= MAX_FAV_COURSES;
 
   // The courses already on the phone are nearly always the one you want, starred favorites first.
   const known = useMemo(() => {
@@ -310,7 +310,8 @@ export function CoursePicker({
                   className={starred ? 'cp-star on' : 'cp-star'}
                   aria-label={starred ? `Unstar ${c.name}` : `Star ${c.name} as favorite`}
                   aria-pressed={starred}
-                  onClick={() => setFavIds(toggleFavoriteCourse(c.id))}
+                  onClick={() => dispatch({ t: 'toggleFavCourse', id: c.id })}
+                  disabled={!starred && favFull}
                 >
                   {starred ? '★' : '☆'}
                 </button>
@@ -318,7 +319,9 @@ export function CoursePicker({
             );
           })}
           <p className="small muted" style={{ margin: '10px 0 0' }}>
-            Star your home courses so they show up on New round.
+            {favFull
+              ? `${MAX_FAV_COURSES} starred, the most there can be. Unstar one to add another.`
+              : `Star up to ${MAX_FAV_COURSES} courses and they show up on New round.`}
           </p>
         </>
       )}
@@ -341,7 +344,8 @@ export function CoursePicker({
                 className={starred ? 'cp-star on' : 'cp-star'}
                 aria-label={starred ? `Unstar ${h.name}` : `Star ${h.name} as favorite`}
                 aria-pressed={starred}
-                onClick={() => setFavIds(toggleFavoriteCourse(h.id))}
+                onClick={() => dispatch({ t: 'toggleFavCourse', id: h.id })}
+                disabled={!starred && favFull}
               >
                 {starred ? '★' : '☆'}
               </button>

@@ -317,6 +317,10 @@ export interface AppState {
   quickTags?: boolean;
   /** What the player is working toward, shown on Progress. Read against whatever the Stats filter holds. */
   goals?: Goal[];
+  /** Starred course ids, newest first, at most five. Synced with account settings. */
+  favCourses?: string[];
+  /** Compressed square profile photo data URL, synced with account settings. */
+  avatar?: string;
   /** Drill sets. Kept apart from rounds so nothing that reads a round can ever read these. */
   practice: PracticeSet[];
   /** Drills you built or imported, and your edited copies of anyone else's. */

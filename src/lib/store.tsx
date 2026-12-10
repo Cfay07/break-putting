@@ -22,6 +22,9 @@ import { planRestore } from './restore';
 
 const now = () => new Date().toISOString();
 
+/** Starred courses shown on New round. Enough for home, school and the usual away tracks. */
+export const MAX_FAV_COURSES = 5;
+
 export type Action =
   | { t: 'addPutter'; id: string; name: string }
   | { t: 'renamePutter'; id: string; name: string }
@@ -58,6 +61,8 @@ export type Action =
   | { t: 'setBaseline'; baseline: [number, number][] }
   | { t: 'setQuietTrack'; on: boolean }
   | { t: 'setGoals'; goals: Goal[] }
+  | { t: 'setAvatar'; avatar?: string }
+  | { t: 'toggleFavCourse'; id: string }
   | { t: 'setQuickTags'; on: boolean }
   | { t: 'addPracticeSet'; set: PracticeSet }
   | { t: 'deletePracticeSet'; id: string }
@@ -389,7 +394,17 @@ export function reducer(state: AppState, a: Action): AppState {
       return { ...state, quietTrack: a.on };
 
     case 'setGoals':
-      return { ...state, goals: a.goals };
+      return { ...state, goals: a.goals, settingsUpdated: now() };
+
+    case 'toggleFavCourse': {
+      const cur = state.favCourses ?? [];
+      if (cur.includes(a.id)) return { ...state, favCourses: cur.filter((x) => x !== a.id), settingsUpdated: now() };
+      if (cur.length >= MAX_FAV_COURSES) return state;
+      return { ...state, favCourses: [a.id, ...cur], settingsUpdated: now() };
+    }
+
+    case 'setAvatar':
+      return { ...state, avatar: a.avatar || undefined, settingsUpdated: now() };
 
     case 'addPracticeSet':
       return { ...state, practice: [...state.practice, { ...a.set, updated: now() }] };
@@ -584,6 +599,12 @@ export function reducer(state: AppState, a: Action): AppState {
         target: takeSettings ? settings.target : state.target,
         targetsDone: takeSettings ? (settings.targetsDone ?? state.targetsDone) : state.targetsDone,
         levels: takeSettings ? (settings.levels ?? state.levels) : state.levels,
+        goals: takeSettings && settings.goals !== undefined ? settings.goals : state.goals,
+        favCourses: takeSettings && settings.favCourses !== undefined ? settings.favCourses : state.favCourses,
+        avatar:
+          takeSettings && settings.avatar !== undefined
+            ? (settings.avatar || undefined)
+            : state.avatar,
         settingsUpdated: takeSettings ? settings.updated : state.settingsUpdated,
       };
     }

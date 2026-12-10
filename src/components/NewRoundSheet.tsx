@@ -4,12 +4,11 @@ import { Conditions } from './Conditions';
 import { GreenSpeedPick } from './GreenSpeedPick';
 import { Sheet } from './Sheet';
 import { ninesPart } from '../lib/builtInCourses';
-import { favoriteCourseIds, toggleFavoriteCourse } from '../lib/favoriteCourses';
 import { fmtDate, today } from '../lib/format';
 import { go } from '../lib/router';
 import { newId } from '../lib/storage';
 import { roundScale } from '../lib/stats';
-import { makeRound, useApp } from '../lib/store';
+import { MAX_FAV_COURSES, makeRound, useApp } from '../lib/store';
 import { GREEN_SPEED_LABELS, GREEN_SPEED_STIMP, type GreenSpeed, type Round, type SavedCourse } from '../lib/types';
 
 const dayLabel = (iso: string) => {
@@ -32,7 +31,7 @@ export function NewRoundSheet({ onClose }: { onClose: () => void }) {
         .sort((a, b) => b.date.localeCompare(a.date)),
     [state.rounds, known],
   );
-  const [favIds, setFavIds] = useState<string[]>(favoriteCourseIds);
+  const favIds = useMemo(() => state.favCourses ?? [], [state.favCourses]);
   const last = past[0];
   const favCourses = useMemo(
     () => favIds.map((id) => known.find((c) => c.id === id)).filter((c): c is SavedCourse => !!c),
@@ -156,7 +155,8 @@ export function NewRoundSheet({ onClose }: { onClose: () => void }) {
               className={favIds.includes(course.id) ? 'nr-star on' : 'nr-star'}
               aria-label={favIds.includes(course.id) ? 'Remove from favorite courses' : 'Star as favorite course'}
               aria-pressed={favIds.includes(course.id)}
-              onClick={() => setFavIds(toggleFavoriteCourse(course.id))}
+              onClick={() => dispatch({ t: 'toggleFavCourse', id: course.id })}
+              disabled={!favIds.includes(course.id) && favIds.length >= MAX_FAV_COURSES}
             >
               {favIds.includes(course.id) ? '★' : '☆'}
             </button>
@@ -197,7 +197,6 @@ export function NewRoundSheet({ onClose }: { onClose: () => void }) {
               setChoice(choiceFrom(picked, c.tee, holes));
             } else setChoice(c);
             setSearching(false);
-            setFavIds(favoriteCourseIds());
           }}
         />
       )}

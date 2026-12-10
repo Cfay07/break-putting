@@ -54,13 +54,27 @@ export function SessionRow({ id }: { id: string }) {
 }
 
 const TOOL_ICONS = {
-  metronome: 'M7 2h6l4 16H3L7 2z M10 14 15 5',
   flag: 'M5 18V2l10 4-10 4 M2 18h8',
   replay: 'M4 10a6 6 0 1 0 2-4.5 M3 2v4h4',
   list: 'M7 5h10 M7 10h10 M7 15h10 M3 5h.01 M3 10h.01 M3 15h.01',
 };
 
-function ToolIcon({ name }: { name: keyof typeof TOOL_ICONS }) {
+function ToolIcon({ name }: { name: 'metronome' | keyof typeof TOOL_ICONS }) {
+  if (name === 'metronome') {
+    return (
+      <svg className="tool-ic" width="20" height="20" viewBox="0 0 20 20" aria-hidden="true">
+        <path
+          d="M6.8 2.5h6.4L16.8 17.5H3.2L6.8 2.5Z M4.6 13.8h10.8 M10 13.8 15.6 4.4"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.75"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+        <circle cx="13.6" cy="7.8" r="1.9" fill="currentColor" />
+      </svg>
+    );
+  }
   return (
     <svg className="tool-ic" width="20" height="20" viewBox="0 0 20 20" aria-hidden="true">
       <path d={TOOL_ICONS[name]} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />

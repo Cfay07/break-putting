@@ -34,8 +34,12 @@ export function PracticeLog({ limit }: { limit?: number }) {
   const all = practicesOf(state.practice);
   const list = limit ? all.slice(0, limit) : all;
   const shown = all.find((e) => e.key === open) ?? null;
-  const name = (e: Entry) =>
-    e.session ? (state.sessions.find((x) => x.id === e.session)?.name ?? 'A deleted session') : 'Drills';
+  const name = (e: Entry) => {
+    if (e.session) return state.sessions.find((x) => x.id === e.session)?.name ?? 'A deleted session';
+    const drills = [...new Set(e.sets.map((s) => resolveDrill(state, s.drill)?.name ?? 'Deleted drill'))];
+    if (drills.length <= 2) return drills.join(', ');
+    return `${drills[0]} + ${drills.length - 1} more`;
+  };
 
   return (
     <>

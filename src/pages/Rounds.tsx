@@ -9,13 +9,32 @@ import { go } from '../lib/router';
 import { bleedsIn } from '../lib/bleed';
 import { formOf } from '../lib/form';
 import { holesPlayed, roundScale, roundStats } from '../lib/stats';
-import { byPlayed } from '../lib/types';
+import { byPlayed, holeVsPar, holedOut, type Round } from '../lib/types';
 import { liveRound, useApp } from '../lib/store';
 
 const SORTS = ['recent', 'best', 'worst'] as const;
 type Sort = (typeof SORTS)[number];
 const SORT_LABELS: Record<Sort, string> = { recent: 'Recent', best: 'Best', worst: 'Worst' };
 const BEST_WINDOW = 12;
+
+/** Round total relative to par when every played hole carries a par or vsPar, else null. */
+function roundVsPar(r: Round): number | null {
+  const played = r.holes.filter((h) => h.putts.length || h.strokes !== undefined || h.vsPar !== undefined || holedOut(h));
+  if (!played.length) return null;
+  if (played.every((h) => holeVsPar(h) !== undefined)) {
+    return played.reduce((n, h) => n + holeVsPar(h)!, 0);
+  }
+  if (r.score !== undefined && played.every((h) => h.par !== undefined)) {
+    const par = played.reduce((n, h) => n + h.par!, 0);
+    return r.score - par;
+  }
+  return null;
+}
+
+function fmtVsPar(v: number): string {
+  if (v === 0) return 'E';
+  return v > 0 ? `+${v}` : `−${Math.abs(v)}`;
+}
 
 export function Rounds() {
   const { state, dispatch } = useApp();
@@ -130,6 +149,8 @@ export function Rounds() {
         {shown.map(({ round: r, stats: s, mistakes, bled, form }, i) => {
           const best = r.id === bestId;
           const sw = switchAt(i);
+          const nHoles = holesPlayed(r) || r.holes.length;
+          const vsPar = r.score !== undefined ? roundVsPar(r) : null;
           return (
             <Fragment key={r.id}>
               {sw && (
@@ -152,7 +173,9 @@ export function Rounds() {
             <button className={best ? 'round-card best' : 'round-card'} onClick={() => go(`/round/${r.id}`)}>
               <span className="score-badge">
                 <span className="score-badge-n num">{r.score ?? '--'}</span>
-                <span className="score-badge-holes">{holesPlayed(r) || r.holes.length} holes</span>
+                <span className="score-badge-holes num">
+                  {vsPar !== null ? `${fmtVsPar(vsPar)} · ${nHoles}H` : `${nHoles} holes`}
+                </span>
               </span>
               <span className="round-card-body">
                 <span className="round-card-course">
@@ -161,7 +184,7 @@ export function Rounds() {
                   {sort !== 'recent' && r.putterId !== currentPutter && <PutterTag putterId={r.putterId} />}
                 </span>
                 <span className="round-card-meta">
-                  {fmtDay(r.date)} · {s.totalPutts} putts{best ? ` · best of ${BEST_WINDOW}` : ''}
+                  {fmtDay(r.date)} · {s.totalPutts} putts{best ? ' · best putting lately' : ''}
                 </span>
               </span>
               <span className="round-card-right">

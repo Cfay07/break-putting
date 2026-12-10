@@ -1,4 +1,5 @@
 import { BUILT_IN_COURSES } from '../lib/builtInCourses';
+import { compressAvatar } from '../lib/avatar';
 import { canPromptInstall, isIOS, onHomeScreen, promptInstall, refreshApp } from '../lib/install';
 import { dedupeCourses } from '../lib/courses';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
@@ -382,8 +383,13 @@ export function Settings() {
           <div className="list">
             <Row
               title="Sign in"
-              sub="Back up your rounds and use them on another phone"
+              sub="Back up your rounds and sync goals and photo across devices"
               onClick={() => setOpen({ k: 'account' })}
+            />
+            <Row
+              title="Profile photo"
+              sub={state.avatar ? 'Change or remove your photo' : 'Add a photo in place of your initials'}
+              onClick={() => setOpen({ k: 'name' })}
             />
           </div>
         </>
@@ -610,8 +616,9 @@ export function Settings() {
       </div>
 
       {open?.k === 'name' && (
-        <Sheet title="Your name" onClose={close}>
-          <NameField first onSaved={close} />
+        <Sheet title="Profile" onClose={close}>
+          <AvatarPicker />
+          {session && <NameField onSaved={close} />}
         </Sheet>
       )}
       {open?.k === 'account' && (
@@ -645,6 +652,81 @@ function RowEnd({ text }: { text: string }) {
   );
 }
 
+function AvatarPicker() {
+  const { state, dispatch } = useApp();
+  const inputRef = useRef<HTMLInputElement>(null);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
+  const name = accountName();
+  const initials = name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w[0]!.toUpperCase())
+    .join('');
+
+  const onFile = async (file: File) => {
+    setBusy(true);
+    setErr('');
+    try {
+      const dataUrl = await compressAvatar(file);
+      dispatch({ t: 'setAvatar', avatar: dataUrl });
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : 'Could not use that photo.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="av-pick">
+      <button
+        type="button"
+        className={state.avatar ? 'set-avatar av-pick-circle has-photo' : 'set-avatar av-pick-circle'}
+        onClick={() => inputRef.current?.click()}
+        aria-label="Choose profile photo"
+      >
+        {state.avatar ? <img src={state.avatar} alt="" className="avatar-img" /> : initials || '?'}
+      </button>
+      <div className="av-pick-actions">
+        <div className="field-label" style={{ marginTop: 0 }}>
+          Photo
+        </div>
+        <div className="av-pick-btns">
+          <button type="button" className="btn" disabled={busy} onClick={() => inputRef.current?.click()}>
+            {busy ? 'Saving…' : state.avatar ? 'Change photo' : 'Upload photo'}
+          </button>
+          {state.avatar && (
+            <button
+              type="button"
+              className="btn btn-ghost btn-danger"
+              onClick={() => dispatch({ t: 'setAvatar', avatar: undefined })}
+            >
+              Remove
+            </button>
+          )}
+        </div>
+        {err && (
+          <p className="small neg" style={{ margin: '6px 0 0' }}>
+            {err}
+          </p>
+        )}
+      </div>
+      <input
+        ref={inputRef}
+        type="file"
+        accept="image/*"
+        style={{ display: 'none' }}
+        onChange={(e) => {
+          const f = e.target.files?.[0];
+          if (f) void onFile(f);
+          e.target.value = '';
+        }}
+      />
+    </div>
+  );
+}
+
 /** Who you are and the three numbers that say how you putt, above everything you can change. */
 function Profile({ onEdit, team }: { onEdit: () => void; team: string | null }) {
   const { state } = useApp();
@@ -663,7 +745,20 @@ function Profile({ onEdit, team }: { onEdit: () => void; team: string | null }) 
     <section className="set-profile">
       <p className="set-label">You</p>
       <div className="set-who">
-        <span className="set-avatar">{initials || '?'}</span>
+        <button
+          type="button"
+          className={state.avatar ? 'set-avatar set-avatar-btn has-photo' : 'set-avatar set-avatar-btn'}
+          onClick={onEdit}
+          aria-label="Change profile photo"
+        >
+          {state.avatar ? <img src={state.avatar} alt="" className="avatar-img" /> : initials || '?'}
+          <span className="set-avatar-badge" aria-hidden="true">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
+              <circle cx="12" cy="13" r="4" />
+            </svg>
+          </span>
+        </button>
         <span className="set-who-main">
           <strong>{name || 'Add your name'}</strong>
           <span>

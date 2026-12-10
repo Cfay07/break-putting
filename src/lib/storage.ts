@@ -46,10 +46,22 @@ export function load(): AppState {
       ...parsed,
       version: STATE_VERSION,
       rounds: stamped(parsed.rounds),
+      favCourses: parsed.favCourses ?? oldFavCourses(),
       baseline: tracedBaseline(parsed.baseline ?? DEFAULT_BASELINE),
     };
   } catch {
     return emptyState();
+  }
+}
+
+/** Stars used to live only in this browser. Read once so nobody loses the ones they set. */
+function oldFavCourses(): string[] | undefined {
+  try {
+    const raw = localStorage.getItem('break.favCourses');
+    const ids = raw ? JSON.parse(raw) : null;
+    return Array.isArray(ids) ? ids.filter((x): x is string => typeof x === 'string').slice(0, 5) : undefined;
+  } catch {
+    return undefined;
   }
 }
 

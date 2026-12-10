@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { goalTitle, readGoal } from '../lib/goals';
 import { newId } from '../lib/storage';
+import { FOCUS, startSession, type FocusBand } from '../lib/starters';
 import { useApp } from '../lib/store';
 import type { Goal, Round } from '../lib/types';
 import { Sheet } from './Sheet';
@@ -18,6 +19,13 @@ const SUGGESTED: NewGoal[] = [
   { kind: 'threes', max: 1 },
   { kind: 'gained' },
 ];
+
+/** The practice that works on a goal: its distance for a make goal, lag for three-putts. */
+function focusFor(g: Goal) {
+  const band: FocusBand | null =
+    g.kind === 'make' ? (g.to <= 5 ? 'short' : g.to <= 10 ? 'mid' : g.to <= 20 ? 'makeable' : 'lag') : g.kind === 'threes' ? 'lag' : null;
+  return band ? FOCUS.find((f) => f.band === band) ?? null : null;
+}
 
 /** What you are working toward, each read from the rounds in the filter. Nothing here is set for you. */
 export function GoalsPanel({ rounds }: { rounds: Round[] }) {
@@ -40,35 +48,41 @@ export function GoalsPanel({ rounds }: { rounds: Round[] }) {
 
       {!goals.length && (
         <div className="goals-empty">
-          <p>Pick something to work toward. It reads from the same rounds as the rest of this page.</p>
+          <p>Pick one to chase. Each is read from the same rounds as the rest of this page.</p>
           {SUGGESTED.map((g) => (
             <button key={g.kind} className="goals-suggest" onClick={() => add(g)}>
-              + {goalTitle({ ...g, id: '' } as Goal)}
+              <span>{goalTitle({ ...g, id: '' } as Goal)}</span>
+              <b>Add</b>
             </button>
           ))}
         </div>
       )}
 
-      {reads.map(({ g, r }) => (
-        <button
-          key={g.id}
-          className={`goal${g.id === firstOpen ? ' now' : ''}${r.met ? ' met' : ''}`}
-          onClick={() => setOpen(g)}
-        >
-          <span className="goal-top">
-            <strong>{r.title}</strong>
-            <span className="goal-v">
-              <b className={r.met && g.kind !== 'make' ? 'num pos' : 'num'}>{r.value ?? '·'}</b>
-              {r.of && !r.met && <small>{r.of}</small>}
-              {r.met && <i>Met</i>}
-            </span>
-          </span>
-          <span className="goal-bar">
-            <em style={{ width: `${Math.round(r.fill * 100)}%` }} />
-          </span>
-          <span className="goal-sub">{r.sub}</span>
-        </button>
-      ))}
+      {reads.map(({ g, r }) => {
+        const focus = !r.met ? focusFor(g) : null;
+        return (
+          <div key={g.id} className={`goal${g.id === firstOpen ? ' now' : ''}${r.met ? ' met' : ''}`}>
+            <button className="goal-main" onClick={() => setOpen(g)}>
+              <span className="goal-num">
+                <b className="num">{r.value ?? '·'}</b>
+                <small>{r.met ? 'Met' : (r.of ?? '')}</small>
+              </span>
+              <span className="goal-body">
+                <strong>{r.title}</strong>
+                <span className="goal-bar">
+                  <em style={{ width: `${Math.round(r.fill * 100)}%` }} />
+                </span>
+                <span className="goal-sub">{r.sub}</span>
+              </span>
+            </button>
+            {focus && (
+              <button className="goal-go" onClick={() => startSession(state, dispatch, focus, state.surface ?? 'indoor')}>
+                Practice it · 15 min
+              </button>
+            )}
+          </div>
+        );
+      })}
 
       {adding && <AddGoal onAdd={(g) => (add(g), setAdding(false))} onClose={() => setAdding(false)} />}
       {open && (

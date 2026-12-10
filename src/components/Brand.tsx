@@ -20,7 +20,7 @@ export function BreakMark({ className }: { className?: string }) {
   );
 }
 
-export function Avatar({ name }: { name: string }) {
+export function Avatar({ name, src }: { name: string; src?: string }) {
   const initials = name
     .split(/\s+/)
     .filter(Boolean)
@@ -28,8 +28,12 @@ export function Avatar({ name }: { name: string }) {
     .map((w) => w[0]!.toUpperCase())
     .join('');
   return (
-    <a className="avatar" href="#/settings" aria-label="Profile and settings">
-      {initials || (
+    <a className={src ? 'avatar has-photo' : 'avatar'} href="#/settings" aria-label="Profile and settings">
+      {src ? (
+        <img src={src} alt="" className="avatar-img" />
+      ) : initials ? (
+        initials
+      ) : (
         <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
           <circle cx="12" cy="8" r="4" fill="none" stroke="currentColor" strokeWidth="2" />
           <path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />

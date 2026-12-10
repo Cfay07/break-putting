@@ -8,6 +8,21 @@ Practice has its own roadmap in [PRACTICE.md](PRACTICE.md).
 Update this file as phases land. An exit condition that is not met is not met, however much
 work went in.
 
+## Build order, set 2026-11-07
+
+Conor's call, in this order. Each step finishes before the next starts.
+
+1. **Clean up.** Remove what the data cannot support or what repeats another section, so the app
+   stops getting messier. This overrides Phase 3's "nothing removed": removal is now allowed, but
+   collapsing is still banned. Every cut is approved by Conor from a written list first.
+2. **Finish practice.** Close out PRACTICE.md.
+3. **Full game.** Tee, approach, and short game, so BREAK! covers the whole round, not only putting.
+4. **The Real-style feed.** A scrolling feed of your and your teammates' moments, each one a card
+   with one stat and a share button, plus a live round view for teammates.
+
+Money: free for players, Pro for the deep stats, and a team plan the coach pays for. Nobody pays
+until Phase 5 (citable baseline) is closed.
+
 ## Where it actually stands, 2026-10-29
 
 Written after a long build session. Phases are marked by their own exit conditions, not by effort

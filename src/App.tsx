@@ -26,7 +26,7 @@ import { Avatar, TabIcon, Wordmark } from './components/Brand';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { runLapsed } from './lib/practice';
 import { remember } from './lib/lastLoaded';
-import { go, useRoute } from './lib/router';
+import { consumeScrollTarget, go, useRoute } from './lib/router';
 import { setLoggingTheme } from './lib/theme';
 import { courseLabel, roundStats } from './lib/stats';
 import {
@@ -159,6 +159,14 @@ export default function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // Push settings changes (goals, avatar, targets, courses) across devices right away rather than
+  // waiting until the phone backgrounds the app.
+  useEffect(() => {
+    if (!state.settingsUpdated) return;
+    const id = setTimeout(() => void syncQuietly(latest.current, dispatch), 1200);
+    return () => clearTimeout(id);
+  }, [state.settingsUpdated, dispatch]);
+
   const staleTrack = route === '/track' && !live;
   // A page for something deleted, reached by swiping back or from another phone, moves on quietly.
   const grave = (id: string) => state.tombstones.find((t) => t.id === id);
@@ -183,10 +191,11 @@ export default function App() {
     if (staleTrack && window.location.hash === '#/track') window.location.replace(`#${afterTrack(latest.current)}`);
   }, [staleTrack]);
 
-  // A link keeps the scroll of the page it left, which opened long pages with their back link
-  // off screen. Layout effect, so a page scrolling itself to a hole in its own effect still wins.
+  // Forward navigation starts at the top; browser swipe-back restores where you scrolled from so
+  // iOS Safari's swipe preview matches the settled page without a jolt.
   useLayoutEffect(() => {
-    window.scrollTo(0, 0);
+    const target = consumeScrollTarget(route);
+    window.scrollTo(0, target);
   }, [route]);
 
   useLayoutEffect(() => {
@@ -344,8 +353,8 @@ export default function App() {
     <Stats key={route} practice={route === '/stats/practice'} />
   ) : route.startsWith('/stats/p/') && route.slice(9) in PRACTICE_TOPICS ? (
     <Stats key={route} practice practiceTopic={route.slice(9) as PracticeTopic} />
-  ) : ['/stats/t/improving', '/stats/t/form', '/stats/t/work'].includes(route) ? (
-    // Those three pages are one now. Old links and bookmarks land on it.
+  ) : ['/stats/t/improving', '/stats/t/work'].includes(route) ? (
+    // Old links and bookmarks land on Progress. Form and Handicap are their own pages now.
     <Stats key="/stats/t/progress" topic="progress" />
   ) : route.startsWith('/stats/t/') && route.slice(9) in TOPICS ? (
     <Stats key={route} topic={route.slice(9) as Topic} />
@@ -407,7 +416,7 @@ export default function App() {
         <Wordmark />
         <div className="topbar-right">
           {route !== '/' && <span className="sub">{sub}</span>}
-          <Avatar name={accountName()} />
+          <Avatar name={accountName()} src={state.avatar} />
         </div>
       </div>
       <main className="main" key={tabTap}>
