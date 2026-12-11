@@ -6,6 +6,7 @@ import { AppProvider } from './lib/store';
 import { listenForInstall } from './lib/install';
 import { reloadWhenHidden } from './lib/swReload';
 import { followTheme } from './lib/theme';
+import { hideSplash } from './lib/splash';
 import './fonts';
 import './styles.css';
 
@@ -52,3 +53,4 @@ createRoot(document.getElementById('root')!).render(
     </AppProvider>
   </StrictMode>,
 );
+requestAnimationFrame(hideSplash);

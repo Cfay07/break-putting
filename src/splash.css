@@ -1,0 +1,103 @@
+/*
+ * The loading screen in index.html: BREAK rises letter by letter, the "!" draws down like a putt
+ * breaking, and the ball drops in. The coach video opens on the same animation
+ * (coach-video/src/Logo.tsx). Linked from index.html so it shows before the app's code loads.
+ */
+@import '@fontsource/barlow-condensed/latin-500.css';
+
+.splash {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #14392b;
+  transition: opacity 260ms ease;
+}
+.splash.out {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.sp-word {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  font-family: 'Barlow Condensed', system-ui, sans-serif;
+  font-size: 64px;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  line-height: 1;
+  color: #f2efe6;
+}
+.sp-letters {
+  display: inline-flex;
+  overflow: hidden;
+  padding-block: 0.08em;
+  margin-block: -0.08em;
+}
+.sp-letters span {
+  display: inline-block;
+  transform: translateY(110%);
+}
+.sp-mark {
+  width: 20px;
+  height: 45px;
+  margin-top: 5px;
+  overflow: visible;
+  color: #de8e66;
+}
+.sp-spine {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 20;
+  stroke-dasharray: 1 2;
+  stroke-dashoffset: 1;
+}
+.sp-ball {
+  opacity: 0;
+}
+
+.splash.go .sp-letters span {
+  animation: sp-rise 400ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+.splash.go .sp-letters span:nth-child(2) { animation-delay: 35ms; }
+.splash.go .sp-letters span:nth-child(3) { animation-delay: 70ms; }
+.splash.go .sp-letters span:nth-child(4) { animation-delay: 105ms; }
+.splash.go .sp-letters span:nth-child(5) { animation-delay: 140ms; }
+.splash.go .sp-spine {
+  animation: sp-draw 330ms cubic-bezier(0.45, 0, 0.2, 1) 210ms forwards;
+}
+.splash.go .sp-ball {
+  animation: sp-drop 400ms linear 470ms forwards;
+}
+/* Still waiting on a slow first load: the ball keeps settling, the only thing that moves. */
+.splash.wait .sp-ball {
+  opacity: 1;
+  animation: sp-bob 1100ms ease-in-out infinite;
+}
+
+.splash.still .sp-letters span { transform: none; }
+.splash.still .sp-spine { stroke-dashoffset: 0; }
+.splash.still .sp-ball { opacity: 1; }
+
+@keyframes sp-rise {
+  to { transform: translateY(0); }
+}
+@keyframes sp-draw {
+  to { stroke-dashoffset: 0; }
+}
+@keyframes sp-drop {
+  0% { opacity: 0; transform: translateY(-24px); animation-timing-function: cubic-bezier(0.55, 0, 1, 0.45); }
+  12% { opacity: 1; }
+  45% { transform: translateY(0); animation-timing-function: cubic-bezier(0, 0.55, 0.45, 1); }
+  60% { transform: translateY(-5px); animation-timing-function: cubic-bezier(0.55, 0, 1, 0.45); }
+  75% { transform: translateY(0); animation-timing-function: cubic-bezier(0, 0.55, 0.45, 1); }
+  83% { transform: translateY(-1.4px); animation-timing-function: cubic-bezier(0.55, 0, 1, 0.45); }
+  91%, 100% { opacity: 1; transform: translateY(0); }
+}
+@keyframes sp-bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
+}
