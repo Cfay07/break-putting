@@ -361,7 +361,7 @@ export function Practice({ openTest = false }: { openTest?: boolean } = {}) {
                     ) : (
                       <small>
                         Since {fmtDate(setOn!)}: {progress.after.made} of {progress.after.attempts} on the course,{' '}
-                        {progress.before.made} of {progress.before.attempts} before. Not past chance yet.
+                        {progress.before.made} of {progress.before.attempts} before. Too close to call yet.
                       </small>
                     )}
                   </div>

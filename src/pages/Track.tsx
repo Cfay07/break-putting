@@ -237,7 +237,16 @@ export function Track() {
             <i aria-hidden="true" />
             {practice ? 'Practice round' : round.course || 'Round in progress'}
           </span>
-          <button type="button" className="trk-undo-btn" onClick={() => dispatch({ t: 'undoLast' })}>
+          <button
+            type="button"
+            className="trk-undo-btn"
+            disabled={
+              state.track.phase !== 'tags' &&
+              !state.track.distanceInput &&
+              !round.holes.some((h) => h.putts.length || h.holedOut)
+            }
+            onClick={() => dispatch({ t: 'undoLast' })}
+          >
             Undo
           </button>
         </div>

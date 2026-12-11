@@ -221,8 +221,8 @@ export function DrillLogger({
       {levelled && !saved && (
         <p className="runner-mark">
           {mark !== null
-            ? `Your mark here: ${mark} of ${drill.stations.reduce((n, st) => n + st.balls, 0)}. You reach it about two sets in three.`
-            : 'Three sets from here and you get a mark you reach about two sets in three.'}
+            ? `Your mark: ${mark} of ${drill.stations.reduce((n, st) => n + st.balls, 0)}, a score you reach about 2 sets in 3.`
+            : 'Do 3 sets and you get a mark to beat: a score you reach about 2 sets in 3.'}
         </p>
       )}
       {saved ? (

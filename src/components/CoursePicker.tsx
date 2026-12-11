@@ -110,6 +110,9 @@ export function CoursePicker({
     else setOpen(course);
   };
 
+  // Courses already on the phone narrow as you type; Search is for everything else.
+  const typed = query.trim() ? known.filter((c) => c.name.toLowerCase().includes(query.trim().toLowerCase())) : known;
+
   const runSearch = async () => {
     const q = query.trim();
     if (!q) return;
@@ -287,7 +290,12 @@ export function CoursePicker({
       {!hits && known.length > 0 && (
         <>
           <div className="field-label">On your phone</div>
-          {known.map((c) => {
+          {typed.length === 0 && (
+            <p className="small muted" style={{ margin: '4px 0 0' }}>
+              None of yours match. Tap Search to look everywhere.
+            </p>
+          )}
+          {typed.map((c) => {
             const starred = favIds.includes(c.id);
             return (
               <div key={c.id} className="cp-row">

@@ -173,8 +173,8 @@ function RedemptionCard({ r }: { r: Redemption }) {
         {r.verdict === 'early'
           ? `${r.after.attempts} of ${REDEEM_AFTER} course putts toward a check.`
           : r.verdict === 'better'
-            ? 'Holing more since, past chance. It does not prove the replays did it.'
-            : 'Not past chance yet.'}
+            ? 'Holing more since, by more than luck. It does not prove the replays did it.'
+            : 'Too close to call yet.'}
       </p>
       <p className="rd-line muted">
         Replays: {r.replays.holed} of {r.replays.tries} {r.key.startsWith('lag:') ? 'inside 10%' : 'holed first try'}

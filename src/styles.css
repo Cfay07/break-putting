@@ -2783,7 +2783,7 @@ button.feed-live::after { content: '›'; margin-left: auto; font-size: 20px; co
 .tr-name { min-width: 0; }
 .tr-name b { display: flex; align-items: center; gap: 6px; font-family: var(--label); font-size: 18px; font-weight: 700; color: var(--ink); }
 .tr-drop { color: var(--red); flex: none; }
-.tr-name small { display: block; margin-top: 3px; font-size: 13px; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tr-name small { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; margin-top: 3px; font-size: 13px; line-height: 1.3; color: var(--ink-2); overflow: hidden; }
 .tr-bar { position: relative; height: 6px; border-radius: 4px; background: rgb(var(--ink-rgb) / 0.14); overflow: hidden; }
 .tr-bar i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 4px; background: var(--ink); }
 .tr-spark { color: var(--ink); justify-self: end; grid-column: span 1; }
@@ -4519,6 +4519,7 @@ div.story-row { cursor: default; }
 }
 .trk-nav-btn { justify-content: flex-start; }
 .trk-undo-btn { justify-content: flex-end; }
+.trk-undo-btn:disabled { opacity: 0.3; cursor: default; }
 .trk-head {
   display: flex;
   align-items: flex-end;
