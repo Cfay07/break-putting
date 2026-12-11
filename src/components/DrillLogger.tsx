@@ -211,7 +211,7 @@ export function DrillLogger({
             <svg width="14" height="16" viewBox="0 0 14 16" aria-hidden="true">
               <path d="M5 1.5h4l3.5 13h-11L5 1.5zM7 11l4-7" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" strokeLinecap="round" />
             </svg>
-            {beat ? (tuning ? 'On' : `${tempo.stroke.toFixed(2)} s`) : 'Beat'}
+            {beat ? (tuning ? 'On' : `${tempo.stroke.toFixed(2)} s`) : 'Tempo'}
           </button>
         ) : (
           <span className="runner-top-gap" />

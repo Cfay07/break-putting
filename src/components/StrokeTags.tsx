@@ -21,6 +21,7 @@ export function StrokeTags({ putt, onPatch }: { putt: Partial<Putt>; onPatch: (p
     <div className="stk">
       <div className="stk-head">
         <span>The stroke</span>
+        <small>Only tap what went wrong</small>
       </div>
       <button type="button" className={clean ? 'stk-clean on' : 'stk-clean'} aria-pressed={clean} onClick={() => onPatch(tapClean(putt))}>
         <svg width="14" height="12" viewBox="0 0 12 10" aria-hidden="true">
@@ -28,7 +29,6 @@ export function StrokeTags({ putt, onPatch }: { putt: Partial<Putt>; onPatch: (p
         </svg>
         Clean, nothing wrong
       </button>
-      <p className="stk-hint">Or tap what went wrong. The rest is saved as good.</p>
       {ROWS.map((row) => (
         <div className="stk-row" key={row.k}>
           <span className="stk-k">{row.k}</span>

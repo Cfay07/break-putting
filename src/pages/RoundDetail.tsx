@@ -1,6 +1,7 @@
 import { Bandaid } from '../components/Bandaid';
 import { Fragment, useEffect, useMemo, useState } from 'react';
-import { bleedMarks, bleedsIn, bleedStory } from '../lib/bleed';
+import { bleedMarks, bleedsIn } from '../lib/bleed';
+import { MistakeRows } from '../components/MistakeRows';
 import { holeSG } from '../lib/sg';
 import { modelForPutter, putterRounds } from '../lib/makeability';
 import { fitExecModel, xpotStatus, beatSpread, xpOf, makeChanceOf, roundXpRange } from '../lib/xp';
@@ -667,27 +668,7 @@ export function RoundDetail({ id, openHole }: { id: string; openHole?: number })
 
           {beats.n >= 6 && <BeatBar spread={beats} compact />}
 
-          {bleeds.length > 0 && (
-            <div className="sc-bleeds">
-              <p>{bleeds.map(bleedStory).join(' ')}</p>
-              <div className="sc-legend">
-                <span>
-                  <svg width="9" height="11" viewBox="0 0 16 18" aria-hidden="true">
-                    <path d="M8 1c3.2 3.9 5.5 6.7 5.5 9.7a5.5 5.5 0 0 1-11 0C2.5 7.7 4.8 4.9 8 1z" fill="var(--red)" />
-                  </svg>
-                  a putting mistake
-                </span>
-                <span>
-                  <i className="bled-dot" aria-hidden="true" />
-                  over par after it
-                </span>
-                <span>
-                  <Bandaid />
-                  the par that ended it
-                </span>
-              </div>
-            </div>
-          )}
+          {bleeds.length > 0 && <MistakeRows bleeds={bleeds} />}
 
           {!practice && (
             <details className="sc-more">

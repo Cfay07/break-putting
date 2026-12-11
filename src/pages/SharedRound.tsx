@@ -6,7 +6,8 @@ import { PatternPanel } from '../components/PatternPanel';
 import { ScoreMark } from '../components/ScoreMark';
 import { SpeedBars } from '../components/SpeedBars';
 import { fmtVsPar } from '../components/HoleScore';
-import { bleedMarks, bleedsIn, bleedStory } from '../lib/bleed';
+import { bleedMarks, bleedsIn } from '../lib/bleed';
+import { Drop, MistakeRows } from '../components/MistakeRows';
 import { fmtDateLong, pctText, puttSequence, signed } from '../lib/format';
 import { holeSG } from '../lib/sg';
 import { loadSharedRound, type SharedRound as Shared } from '../lib/shareLink';
@@ -163,7 +164,7 @@ export function SharedRound({ token }: { token: string }) {
             <span className="seq">{h.putts.length ? puttSequence(h.putts) : holedOut(h) ? 'chipped in' : '--'}</span>
             <span className="drop-cell">
               {marks.triggers.has(h.hole) ? (
-                '🩸'
+                <Drop size={12} label="a putting mistake" />
               ) : marks.ended.has(h.hole) ? (
                 <Bandaid label="the par that ended it" />
               ) : marks.bled.has(h.hole) ? (
@@ -207,12 +208,7 @@ export function SharedRound({ token }: { token: string }) {
         distance is worth.
       </p>
 
-      {bleeds.length > 0 && (
-        <p className="small muted" style={{ marginTop: 8 }}>
-          🩸 is a putting mistake, a dot an over-par hole that came after it, and ✓ the par that ended it.{' '}
-          {bleeds.map(bleedStory).join(' ')}
-        </p>
-      )}
+      {bleeds.length > 0 && <MistakeRows bleeds={bleeds} />}
 
       <div style={{ margin: '28px 0 8px', textAlign: 'center' }}>
         <a className="btn btn-primary btn-wide" href="#/" style={{ textDecoration: 'none' }}>

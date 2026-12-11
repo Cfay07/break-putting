@@ -267,6 +267,19 @@ export function bleedStory(b: Bleed): string {
   return `${first}, ${cost}.${then}`;
 }
 
+/** One stretch as a row: "Missed 4 ft on the 6th", then what followed in short sentences. */
+export function bleedRow(b: Bleed): { what: string; after: string } {
+  const after = [
+    b.triggers > 1 ? `From ${b.triggers} mistakes.` : '',
+    b.holes.length ? `Then over par on ${list(b.holes)}.` : '',
+    b.endHole !== null ? `Par on ${b.endHole} ended it.` : '',
+  ];
+  return {
+    what: `${b.why[0].toUpperCase()}${b.why.slice(1)} on the ${ordinal(b.triggerHole)}`,
+    after: after.filter(Boolean).join(' '),
+  };
+}
+
 /** For the round card: "Bled 2 · missed 5 ft on the 2nd, three-putt on the 14th". Null on a clean round. */
 export function bleedLine(round: Round): string | null {
   const holes = round.holes.filter((h) => triggerOn(h));

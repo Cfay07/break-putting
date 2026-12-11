@@ -10,6 +10,9 @@ export const words = (name: string) =>
     .filter((w) => w && !STOP.has(w));
 
 /** True when every word of the shorter name is in the longer one: "Ives Grove" is Ives Grove Golf Links. */
+/** "White (W)" reads like a second White tee; it is the women's rating for that box. */
+export const teeLabel = (name?: string) => name?.replace(/\s*\(W\)$/, ", women's");
+
 export function sameCourse(a: string, b: string): boolean {
   const [x, y] = [words(a), words(b)].sort((p, q) => p.length - q.length);
   return x.length > 0 && x.every((w) => y.includes(w));

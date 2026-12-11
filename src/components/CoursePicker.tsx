@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { BUILT_IN_COURSES, NAMED_NINES, NINES_SEP, ninesPart } from '../lib/builtInCourses';
-import { dedupeCourses, dedupeHits } from '../lib/courses';
+import { dedupeCourses, dedupeHits, teeLabel } from '../lib/courses';
 import { loadCourse, searchCourses, type CourseHit } from '../lib/courseApi';
 import { openDirectoryCourse, searchDirectory } from '../lib/courseDirectory';
 import { newId } from '../lib/storage';
@@ -63,10 +63,13 @@ export function CoursePicker({
   holeCount,
   value,
   onChange,
+  onOpen,
 }: {
   holeCount: number;
   value: CourseChoice;
   onChange: (c: CourseChoice) => void;
+  /** A course was opened to pick its tees, so a nine-hole course can switch the round to 9 first. */
+  onOpen?: (c: SavedCourse) => void;
 }) {
   const { state, dispatch } = useApp();
   const shared = useSharedCourses();
@@ -105,6 +108,7 @@ export function CoursePicker({
   };
 
   const openCourse = (course: SavedCourse) => {
+    onOpen?.(course);
     const fits = teesFor(course, holeCount);
     if (fits.length === 1) pick(course, fits[0]);
     else setOpen(course);
@@ -235,7 +239,7 @@ export function CoursePicker({
     const shown = byNines ? fits.filter((t) => ninesPart(t.name) === nines) : fits;
     const mixed = open.tees.some((t) => t.pars.length >= 18) && open.tees.some((t) => t.pars.length === 9);
     const chip = (t: SavedTee) =>
-      [byNines ? t.name.split(NINES_SEP)[1] : t.name, t.yards, mixed && t.pars.length === 9 ? '9 holes' : '']
+      [teeLabel(byNines ? t.name.split(NINES_SEP)[1] : t.name), t.yards, mixed && t.pars.length === 9 ? '9 holes' : '']
         .filter(Boolean)
         .join(' · ');
     return (

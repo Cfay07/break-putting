@@ -4312,6 +4312,7 @@ button.tile:active { filter: brightness(0.97); }
 .stk { margin-top: 14px; }
 .stk-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
 .stk-head > span { font-family: var(--label); font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink); }
+.stk-head > small { font-size: 13px; color: var(--ink-2); }
 .stk-clean { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border: 1.5px solid var(--ink); border-radius: 999px; background: none; font-family: var(--label); font-size: 13px; font-weight: 700; color: var(--ink); cursor: pointer; }
 .stk-clean.on { background: var(--sel-bg); border-color: var(--sel-bd); color: var(--sel-fg); }
 .stk-row { display: grid; grid-template-columns: 52px 1fr; align-items: center; gap: 8px; margin-top: 6px; }
@@ -4671,10 +4672,9 @@ div.story-row { cursor: default; }
    sheet's title into ink on dark green. */
 .sheet-title { flex: 1; min-width: 0; margin: 0; font-family: var(--display); font-size: 26px; font-weight: 800; text-transform: uppercase; }
 /* Stroke: Clean or the faults, nothing else to fill in. */
-.stk .stk-clean { width: 100%; height: 48px; justify-content: center; gap: 8px; border-radius: 14px; font-size: 16px; }
-.stk-hint { margin: 8px 0 2px; font-size: 13px; color: var(--ink-2); }
+.stk .stk-clean { width: 100%; height: 44px; justify-content: center; gap: 8px; border-radius: 14px; font-size: 16px; }
 .stk-faults { display: flex; gap: 6px; }
-.stk-faults > button { flex: 1; height: 42px; border: 0; border-radius: 12px; background: var(--sunk); font-family: var(--label); font-size: 15px; font-weight: 600; color: var(--ink); cursor: pointer; touch-action: manipulation; }
+.stk-faults > button { flex: 1; height: 40px; border: 0; border-radius: 12px; background: var(--sunk); font-family: var(--label); font-size: 15px; font-weight: 600; color: var(--ink); cursor: pointer; touch-action: manipulation; }
 .stk-faults > button[aria-pressed='true'] { background: var(--sel-bg); border: 1.5px solid var(--sel-bd); color: var(--sel-fg); font-weight: 700; }
 :root[data-theme='dark'] .tag { box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.24); }
 
@@ -5196,3 +5196,16 @@ div.story-row { cursor: default; }
 .rs-what small { font-size: 14px; line-height: 19px; color: var(--ink-2); }
 .rs-bar { display: block; height: 6px; margin-top: 8px; border-radius: 3px; background: var(--sunk); overflow: hidden; }
 .rs-bar em { display: block; height: 100%; border-radius: 3px; background: var(--red); }
+
+/* Mistakes under the scorecard, one row each, styled like the round summary card. */
+.mr-card { margin: 16px 0 0; padding: 4px 16px 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--card); }
+.mr-row { display: flex; align-items: flex-start; gap: 12px; padding: 12px 0; }
+.mr-row + .mr-row { border-top: 1px solid var(--line); }
+.mr-icon { flex: 0 0 18px; display: flex; justify-content: center; padding-top: 3px; }
+.mr-what { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.mr-what strong { font-family: var(--label); font-size: 16px; font-weight: 700; color: var(--ink); }
+.mr-what small { font-size: 14px; line-height: 19px; color: var(--ink-2); }
+.mr-cost { flex: 0 0 auto; display: flex; flex-direction: column; align-items: flex-end; }
+.mr-cost b { font-family: var(--display); font-size: 26px; font-weight: 800; line-height: 26px; color: var(--red); }
+.mr-cost small { font-family: var(--label); font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-2); }
+.mr-legend { margin-top: 2px; padding-top: 12px; border-top: 1px solid var(--line); }

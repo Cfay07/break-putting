@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { bleedLine, bleedsIn, bleedStory, liveBleed, mistakeStrokes } from './bleed';
+import { bleedLine, bleedRow, bleedsIn, bleedStory, liveBleed, mistakeStrokes } from './bleed';
+import { teeLabel } from './courses';
 import type { Hole, Putt, Round } from './types';
 
 const putt = (d: number, made = false) => ({ d, made }) as Putt;
@@ -34,5 +35,21 @@ describe('bleed', () => {
     expect(b.endHole).toBe(5);
     expect(bleedStory(b)).toBe('Missed 5 ft on the 2nd, 1 stroke. Then over par on 3 and 4.');
     expect(bleedLine(round)).toBe('Bled 1 · missed 5 ft on the 2nd');
+  });
+
+  it('splits a stretch into a row: the mistake, then what followed', () => {
+    const [b] = bleedsIn(round);
+    expect(bleedRow(b)).toEqual({
+      what: 'Missed 5 ft on the 2nd',
+      after: 'Then over par on 3 and 4. Par on 5 ended it.',
+    });
+  });
+});
+
+describe('teeLabel', () => {
+  it("says women's instead of (W) and leaves other tees alone", () => {
+    expect(teeLabel('White (W)')).toBe("White, women's");
+    expect(teeLabel('Blue')).toBe('Blue');
+    expect(teeLabel(undefined)).toBeUndefined();
   });
 });

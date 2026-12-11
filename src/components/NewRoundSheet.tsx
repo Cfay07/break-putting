@@ -9,6 +9,7 @@ import { go } from '../lib/router';
 import { newId } from '../lib/storage';
 import { roundScale } from '../lib/stats';
 import { setStartingTheme } from '../lib/theme';
+import { teeLabel } from '../lib/courses';
 import { hasGreens } from '../lib/greens';
 import { GreensBook } from './GreensBook';
 import { MAX_FAV_COURSES, makeRound, useApp } from '../lib/store';
@@ -260,7 +261,7 @@ export function NewRoundSheet({ onClose }: { onClose: () => void }) {
                   aria-pressed={choice.tee === t.name}
                   onClick={() => setChoice(choiceFrom(course, t.name, holeCount))}
                 >
-                  {byNines ? boxOf(t.name) : t.name}
+                  {teeLabel(byNines ? boxOf(t.name) : t.name)}
                 </button>
               ))}
             </div>
@@ -270,6 +271,7 @@ export function NewRoundSheet({ onClose }: { onClose: () => void }) {
         <CoursePicker
           holeCount={holeCount}
           value={{ name: '' }}
+          onOpen={(c) => isNine(c) && holeCount !== 9 && setHoleCount(9)}
           onChange={(c) => {
             const picked = c.courseId ? known.find((k) => k.id === c.courseId) : undefined;
             if (picked) {
@@ -400,7 +402,7 @@ export function NewRoundSheet({ onClose }: { onClose: () => void }) {
             <small>
               {[
                 choice.name,
-                byNines && holeCount === 9 ? `${frontNine} nine · ${boxOf(choice.tee)}` : choice.tee,
+                byNines && holeCount === 9 ? `${frontNine} nine · ${teeLabel(boxOf(choice.tee))}` : teeLabel(choice.tee),
                 holeCount === 9 ? '9 holes' : '18 holes',
               ]
                 .filter(Boolean)
