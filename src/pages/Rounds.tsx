@@ -2,6 +2,7 @@ import { Fragment, useMemo, useState } from 'react';
 import { CompareRounds } from '../components/CompareRounds';
 import { ConfirmButton } from '../components/ConfirmButton';
 import { NewRoundSheet } from '../components/NewRoundSheet';
+import { HomeScreenNudge } from '../components/HomeScreenNudge';
 import { shortCourse } from '../lib/roundSummary';
 import { PutterTag } from '../components/PutterTag';
 import { fmtDate, fmtDay, signed } from '../lib/format';
@@ -108,6 +109,8 @@ export function Rounds() {
           </svg>
         </button>
       )}
+
+      <HomeScreenNudge />
 
       <div className="list-head">
         <h2>Rounds{finished.length > 0 && <span className="list-count">{finished.length}</span>}</h2>

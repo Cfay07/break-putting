@@ -5,15 +5,31 @@ interface InstallPrompt extends Event {
 }
 
 let deferred: InstallPrompt | null = null;
+let installed = false;
+const listeners = new Set<() => void>();
+const tell = () => listeners.forEach((f) => f());
 
 export function listenForInstall() {
   window.addEventListener('beforeinstallprompt', (e) => {
     e.preventDefault();
     deferred = e as InstallPrompt;
+    tell();
   });
   window.addEventListener('appinstalled', () => {
     deferred = null;
+    installed = true;
+    tell();
   });
+}
+
+/** Chrome's prompt can arrive after the first paint, so screens that offer it listen for it. */
+export function subscribeInstall(f: () => void): () => void {
+  listeners.add(f);
+  return () => listeners.delete(f);
+}
+
+export function justInstalled(): boolean {
+  return installed;
 }
 
 export function onHomeScreen(): boolean {
