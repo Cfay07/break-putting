@@ -7,7 +7,7 @@ import { usePractice } from '../lib/usePractice';
 
 const CACHE = 'break.focus';
 
-type Week = { session: string; set_at: string; team: string };
+type Week = { session: string; set_at: string; team: string; doneCount?: number; playerCount?: number };
 
 function cached(): Week | null {
   try {
@@ -25,7 +25,15 @@ export function TeamWeek() {
   useEffect(() => {
     loadFocus()
       .then((all) => {
-        const next = all[0] ? { session: all[0].session, set_at: all[0].set_at, team: all[0].team } : null;
+        const next = all[0]
+          ? {
+              session: all[0].session,
+              set_at: all[0].set_at,
+              team: all[0].team,
+              doneCount: all[0].doneCount,
+              playerCount: all[0].playerCount,
+            }
+          : null;
         setWeek(next);
         try {
           if (next) localStorage.setItem(CACHE, JSON.stringify(next));
@@ -51,17 +59,31 @@ export function TeamWeek() {
 
   return (
     <section className="team-week">
-      <span className="team-week-eyebrow">This week · {week.team}</span>
+      <span className="team-week-eyebrow">
+        Team assignment · {week.team}
+        {week.playerCount ? ` · ${Math.max(week.doneCount ?? 0, done ? 1 : 0)} of ${week.playerCount} done` : ''}
+      </span>
       <strong className="team-week-name">{focus.name}</strong>
       <span className="team-week-sub">
-        {done ? `Done ${fmtDate(done)}. ` : ''}
+        {done ? `Completed ${fmtDate(done)}. ` : 'Due Sun · '}
         {mins} min · {drills.join(', ')}
       </span>
+      {!!week.playerCount && (
+        <div className="tm-assign-bar" style={{ margin: '2px 0 4px' }}>
+          <i>
+            <em
+              style={{
+                width: `${(Math.min(week.playerCount, Math.max(week.doneCount ?? 0, done ? 1 : 0)) / week.playerCount) * 100}%`,
+              }}
+            />
+          </i>
+        </div>
+      )}
       <button
         className={done ? 'btn btn-wide' : 'btn btn-primary btn-wide'}
         onClick={() => startSession(state, dispatch, focus, surface)}
       >
-        {done ? 'Run it again' : 'Start'}
+        {done ? 'Run it again' : 'Start assignment'}
       </button>
     </section>
   );

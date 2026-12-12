@@ -13,6 +13,7 @@ import { formBand, formOf, type Form } from '../lib/form';
 import { Chevron } from './Chevron';
 import { fmtIndex, indexAt, indexMove } from '../lib/handicap';
 import { useCourseRatings } from '../lib/useCourseRatings';
+import { commitSplitHighlight } from '../lib/xMakes';
 
 /** "3 birdies" gives 3 for the birdie circle; anything else draws its own mark. */
 const leadingNumber = (v: string) => {
@@ -60,6 +61,14 @@ export function RoundStory({
 
   const stretch = useMemo(() => hotStretch(round), [round]);
   const form = useMemo(() => formOf(round, baseline), [round, baseline]);
+  const latestDate = useMemo(
+    () =>
+      rounds
+        .filter((r) => r.finished && !r.practice && !(r as { deleted?: boolean }).deleted)
+        .reduce((m, r) => (r.date > m ? r.date : m), ''),
+    [rounds],
+  );
+  const historical = Boolean(latestDate && round.date < latestDate);
   const rows = highlightRows({
     form,
     round,
@@ -68,6 +77,7 @@ export function RoundStory({
     shot: highlights.shot,
     moments: highlights.moments,
     stretch,
+    historical,
     onRank: setOpen,
   });
   const shown = more ? rows : rows.slice(0, MAX_ROWS);
@@ -203,9 +213,14 @@ const PLURAL: Partial<Record<MomentKind, string>> = {
   comeback: 'comeback putts',
 };
 
-/** Holes lead, since runs mix nines and eighteens; the rounds sit right under them (Paper board F, option A). */
-const runScores = (holes: number, from: string, tone: Score['tone']): Score[] => [
-  { value: String(holes), label: 'Holes', tone, ...(from ? { under: `since ${fmtDate(from)}` } : {}) },
+/** Holes lead, since runs mix nines and eighteens; past rounds stamp their date so they don't look out of sync with Profile. */
+const runScores = (holes: number, from: string, tone: Score['tone'], asOf?: string): Score[] => [
+  {
+    value: String(holes),
+    label: 'Holes',
+    tone,
+    ...(asOf ? { under: `as of ${fmtDate(asOf)}` } : from ? { under: `since ${fmtDate(from)}` } : {}),
+  },
 ];
 
 /**
@@ -220,6 +235,7 @@ function highlightRows({
   shot,
   moments,
   stretch,
+  historical,
   onRank,
   form,
 }: {
@@ -229,6 +245,7 @@ function highlightRows({
   shot: Moment | null;
   moments: Moment[];
   stretch: Stretch | null;
+  historical: boolean;
   onRank: (key: string) => void;
   form: Form | null;
 }): Row[] {
@@ -259,11 +276,29 @@ function highlightRows({
     key: `run-${r.key}`,
     mark: <RecordMark metric={r.key} />,
     title: capFirst(r.short),
-    sub: `${r.n} rounds running, ${r.n >= r.best ? 'your record' : `your best is ${r.best}`}`,
-    scores: runScores(r.holes, r.from, r.n >= r.best ? 'copper' : 'ink'),
+    sub: `${r.n} rounds running${historical ? ' then' : ''}, ${r.n >= r.best ? 'your record' : `your best is ${r.best}`}`,
+    scores: runScores(r.holes, r.from, r.n >= r.best ? 'copper' : 'ink', historical ? round.date : undefined),
     streak: true,
   });
   rows.push(...runs.filter((r) => r.n >= r.best).map(runRow));
+
+  const commitSplit = commitSplitHighlight(round);
+  if (commitSplit) {
+    rows.push({
+      key: 'commit-split',
+      mark: <RecordMark metric="stroke" />,
+      title: `Committed, ${commitSplit.yesMade} of ${commitSplit.yesTotal} holed`,
+      sub: `${commitSplit.noMade} of ${commitSplit.noTotal} when not committed`,
+      scores: [
+        {
+          value: `${commitSplit.yesPct}%`,
+          label: 'Committed',
+          tone: 'copper',
+          under: `vs ${commitSplit.noPct}%`,
+        },
+      ],
+    });
+  }
 
   if (stretch) {
     const birdies = stretch.kind === 'birdies';

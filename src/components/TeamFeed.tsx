@@ -1,8 +1,19 @@
 import { useEffect, useMemo, useState } from 'react';
-import { buildFeed, liveNow, reactionsFor, type Post, type Reaction } from '../lib/feed';
+import { weeklyCrown } from '../lib/board';
+import {
+  buildFeed,
+  liveNow,
+  parseReactionKind,
+  reactionPostKey,
+  reactionsBreakdown,
+  type Post,
+  type Reaction,
+  type ReactionKind,
+} from '../lib/feed';
 import { fmtDate, signed } from '../lib/format';
 import { lastLoaded, remember } from '../lib/lastLoaded';
-import { loadFeed, setReaction, type PlayerStats, type TeamRound } from '../lib/teams';
+import { findFocus } from '../lib/starters';
+import { loadFeed, setReaction, type Focus, type PlayerStats, type TeamRound } from '../lib/teams';
 import { go } from '../lib/router';
 import type { TeamPracticeRow } from '../lib/feed';
 
@@ -18,17 +29,22 @@ const parText = (v: number) => (v === 0 ? 'E' : v > 0 ? `+${v}` : String(v));
  * round and practice day, newest first, each with one tap to say nice. Nobody writes a post.
  */
 export function TeamFeed({
+  teamId,
   members,
   stats,
   me,
 }: {
+  teamId?: string;
   members: { id: string; name: string; coach: boolean }[];
   stats: PlayerStats[];
   me: string;
 }) {
-  const [data, setData] = useState<{ rounds: TeamRound[]; practice: TeamPracticeRow[]; reactions: Reaction[] } | null>(
-    () => lastLoaded('feed') ?? null,
-  );
+  const [data, setData] = useState<{
+    rounds: TeamRound[];
+    practice: TeamPracticeRow[];
+    reactions: Reaction[];
+    focus?: Focus[];
+  } | null>(() => lastLoaded('feed') ?? null);
   const [err, setErr] = useState('');
   useEffect(() => {
     loadFeed()
@@ -39,6 +55,11 @@ export function TeamFeed({
   const ids = useMemo(() => members.map((m) => m.id), [members]);
   const players = useMemo(() => members.filter((m) => !m.coach).map((m) => m.id), [members]);
   const names = useMemo(() => new Map(members.map((m) => [m.id, m.id === me ? 'You' : m.name])), [members, me]);
+  const teamFocus = useMemo(
+    () => (teamId ? data?.focus?.find((f) => f.team_id === teamId) ?? null : data?.focus?.[0] ?? null),
+    [data?.focus, teamId],
+  );
+  const focusSession = findFocus(teamFocus?.session);
   const live = liveNow(
     stats,
     ids.filter((id) => id !== me),
@@ -50,10 +71,32 @@ export function TeamFeed({
             data.rounds.filter((r) => ids.includes(r.user_id)),
             data.practice.filter((p) => ids.includes(p.user_id)),
             names,
+            teamFocus,
           ).slice(0, SHOWN)
         : [],
-    [data, ids, names],
+    [data, ids, names, teamFocus],
   );
+  const crown = useMemo(
+    () =>
+      data
+        ? weeklyCrown(
+            players,
+            data.rounds.filter((r) => players.includes(r.user_id)),
+            data.practice.filter((p) => players.includes(p.user_id)),
+          )
+        : null,
+    [data, players],
+  );
+  const assignmentDone = useMemo(() => {
+    if (!data || !teamFocus || !focusSession) return null;
+    const from = teamFocus.set_at.slice(0, 10);
+    const done = new Set(
+      data.practice
+        .filter((p) => players.includes(p.user_id) && p.session === teamFocus.session && p.played_on >= from)
+        .map((p) => p.user_id),
+    );
+    return { name: focusSession.name, done: done.size, total: players.length };
+  }, [data, teamFocus, focusSession, players]);
   const week = useMemo(() => {
     if (!data) return null;
     const from = new Date(Date.now() - 7 * DAY).toISOString().slice(0, 10);
@@ -69,15 +112,24 @@ export function TeamFeed({
     [posts],
   );
 
-  const toggle = async (post: string) => {
+  const toggle = async (basePost: string, kind: ReactionKind) => {
     if (!data) return;
-    const { mine } = reactionsFor(post, data.reactions, me);
-    const next = mine
-      ? data.reactions.filter((r) => !(r.post === post && r.user_id === me))
-      : [...data.reactions, { post, user_id: me }];
+    const key = reactionPostKey(basePost, kind);
+    // Support removing legacy bare basePost if user toggles off 'pure'
+    const existingMine = data.reactions.filter(
+      (r) => r.user_id === me && parseReactionKind(basePost, r.post) === kind,
+    );
+    const turningOff = existingMine.length > 0;
+    const next = turningOff
+      ? data.reactions.filter((r) => !(r.user_id === me && parseReactionKind(basePost, r.post) === kind))
+      : [...data.reactions, { post: key, user_id: me }];
     setData({ ...data, reactions: next });
     try {
-      await setReaction(post, !mine);
+      if (turningOff) {
+        for (const row of existingMine) await setReaction(row.post, false);
+      } else {
+        await setReaction(key, true);
+      }
     } catch (e) {
       setData(data);
       setErr(e instanceof Error ? e.message : 'Could not save that.');
@@ -124,6 +176,27 @@ export function TeamFeed({
               <small>{week.rounds === 1 ? 'Round' : 'Rounds'}</small>
             </span>
           </div>
+          {assignmentDone && assignmentDone.total > 0 && (
+            <div className="tm-assign-bar">
+              <div className="tm-assign-top">
+                <span>Assignment · {assignmentDone.name}</span>
+                <b className="num">
+                  {assignmentDone.done} of {assignmentDone.total} done
+                </b>
+              </div>
+              <i>
+                <em style={{ width: `${(assignmentDone.done / assignmentDone.total) * 100}%` }} />
+              </i>
+            </div>
+          )}
+          {crown?.lastWeekWinner && (
+            <div className="tm-crown-banner">
+              <span>Last week&apos;s crown · {crown.lastWeekDef.label}</span>
+              <b>
+                {names.get(crown.lastWeekWinner.user) ?? 'Teammate'} · {crown.lastWeekWinner.formatted}
+              </b>
+            </div>
+          )}
         </div>
       )}
 
@@ -141,13 +214,13 @@ export function TeamFeed({
           post={p}
           me={me}
           record={p.kind === 'round' && p.longest !== null && p.longest >= RECORD_MIN && p.longest === teamLongest}
-          react={reactionsFor(p.key, data!.reactions, me)}
-          onReact={() => void toggle(p.key)}
+          reacts={reactionsBreakdown(p.key, data!.reactions, me)}
+          onReact={(kind) => void toggle(p.key, kind)}
         />
       ))}
 
       {posts.length > 0 && (
-        <p className="tm-foot">Every post is made from what was logged. Nobody writes one. One tap to say nice, no comments.</p>
+        <p className="tm-foot">Every post is built automatically from rounds and practice. Tap a reaction, zero typing.</p>
       )}
     </section>
   );
@@ -157,14 +230,14 @@ function FeedCard({
   post,
   me,
   record,
-  react,
+  reacts,
   onReact,
 }: {
   post: Post;
   me: string;
   record: boolean;
-  react: { count: number; mine: boolean };
-  onReact: () => void;
+  reacts: ReturnType<typeof reactionsBreakdown>;
+  onReact: (kind: ReactionKind) => void;
 }) {
   const own = post.user === me;
   // Your own round opens the full round you logged; anyone else's opens what they shared.
@@ -175,7 +248,7 @@ function FeedCard({
         : `/team/round/${post.user}/${encodeURIComponent(post.roundId)}`
       : `/team/practice/${post.user}/${post.date}`;
   const open = (e: React.MouseEvent | React.KeyboardEvent) => {
-    if ((e.target as HTMLElement).closest('.tm-nice')) return;
+    if ((e.target as HTMLElement).closest('.tm-reacts')) return;
     go(href);
   };
   return (
@@ -202,7 +275,10 @@ function FeedCard({
               </span>
             </div>
           ) : (
-            post.highlight && <strong className="tm-card-big">{post.highlight}</strong>
+            <>
+              {post.highlight && <strong className="tm-card-big">{post.highlight}</strong>}
+              {!post.highlight && post.lowlight && <strong className="tm-card-big lowlight">{post.lowlight}</strong>}
+            </>
           )}
           {!record && (
             <div className="tm-card-nums">
@@ -253,16 +329,23 @@ function FeedCard({
       )}
 
       <footer className="tm-card-foot">
-        <button
-          className="tm-nice"
-          aria-pressed={react.mine}
-          onClick={(e) => {
-            e.stopPropagation();
-            onReact();
-          }}
-        >
-          Nice{react.count ? ` · ${react.count}` : ''}
-        </button>
+        <div className="tm-reacts" role="group" aria-label="Quick reactions">
+          {reacts.map((r) => (
+            <button
+              key={r.kind}
+              type="button"
+              className={r.mine ? 'tm-nice on' : 'tm-nice'}
+              aria-pressed={r.mine}
+              onClick={(e) => {
+                e.stopPropagation();
+                onReact(r.kind);
+              }}
+            >
+              {r.label}
+              {r.count ? ` · ${r.count}` : ''}
+            </button>
+          ))}
+        </div>
         <span className="tm-card-open" aria-hidden="true">
           {post.kind === 'round' ? 'Round' : 'Practice'} ›
         </span>

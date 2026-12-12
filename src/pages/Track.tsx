@@ -32,7 +32,7 @@ import { dirsWords } from '../components/PuttCard';
 
 export const REVEAL_KEY = 'break.reveal';
 
-const QUICK = [10, 15, 20, 25, 30, 40, 50];
+const QUICK = [3, 5, 8, 12, 15, 20, 25, 35];
 
 const SIDE_CHIPS: { dir: BreakDir; label: string; path: string }[] = [
   { dir: 'L→R', label: 'Left to right', path: 'M8 17 C 3 13, 3 8, 7 5.5' },
@@ -78,6 +78,7 @@ export function Track() {
   const [allOpen, setAllOpen] = useState(false);
   const [greenOpen, setGreenOpen] = useState(false);
   const [noteOpen, setNoteOpen] = useState(false);
+  const [scoreForHole, setScoreForHole] = useState<number | null>(null);
   // Green maps are a casual-round extra: tournament rounds never load them (Rules of Golf 4.3).
   const [greens, setGreens] = useState<GreenSet | null>(null);
   const mapsAllowed = !!round && !round.competitive && !round.practice;
@@ -122,6 +123,11 @@ export function Track() {
   const pinned = track.pin ? { map: track.pin, breakDirs: dirsFromPin(track.pin) } : {};
   const complete = holedOut(hole) || (hole.putts.length > 0 && hole.putts[hole.putts.length - 1].made);
   const roundComplete = round.holes.every((h) => holedOut(h) || h.putts.some((p) => p.made));
+  const backNineCatchUp =
+    round.holeCount === 18 &&
+    hole.hole === 18 &&
+    round.holes.slice(9, 18).every((h) => holedOut(h) || h.putts.some((p) => p.made)) &&
+    round.holes.slice(0, 9).every((h) => !holedOut(h) && h.putts.length === 0);
   const holesPlayed = round.holes.filter((h) => h.putts.length > 0 || holedOut(h)).length;
   // Every per-round number is quoted on an eighteen-hole footing, so a short round is multiplied
   // up. Nine keeps that at double; one hole was being counted eighteen times.
@@ -343,29 +349,39 @@ export function Track() {
               </div>
             </div>
           )}
-          {!practice && (
-            <div className="trk-close-score">
-              <HoleScore
-                hole={hole}
-                quiet
-                onChange={(patch) => dispatch({ t: 'setHoleScore', roundId: round.id, hole: hole.hole, patch })}
-              />
-            </div>
-          )}
+            {!practice &&
+              (!state.puttsOnly || scoreForHole === hole.hole || hole.strokes !== undefined ? (
+                <div className="trk-close-score">
+                  <HoleScore
+                    hole={hole}
+                    quiet
+                    onChange={(patch) => dispatch({ t: 'setHoleScore', roundId: round.id, hole: hole.hole, patch })}
+                  />
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  className="btn btn-ghost btn-wide"
+                  style={{ marginBottom: 10 }}
+                  onClick={() => setScoreForHole(hole.hole)}
+                >
+                  Add hole score
+                </button>
+              ))}
           <TrackCard
             round={round}
             now={hole.hole}
-            next={roundComplete ? undefined : next}
-            showScore={!quiet && !practice}
+            next={roundComplete || backNineCatchUp ? undefined : next}
+            showScore={!quiet && !practice && !state.puttsOnly}
             onPick={goHole}
           />
-          {roundComplete ? (
+          {roundComplete || backNineCatchUp ? (
             <button
               className="btn btn-primary btn-wide trk-next"
               disabled={!canFinish}
               onClick={() => (practice ? finish() : setFinishing(true))}
             >
-              {practice ? 'Finish practice round' : 'Finish round'}
+              {practice ? 'Finish practice round' : backNineCatchUp ? 'Finish back 9' : 'Finish round'}
             </button>
           ) : (
             <button className="btn btn-primary btn-wide trk-next" onClick={() => goHole(next)}>
@@ -391,6 +407,11 @@ export function Track() {
                 onClick={() => dispatch({ t: 'setHoleScore', roundId: round.id, hole: hole.hole, patch: { holedOut: true } })}
               >
                 Chipped in
+              </button>
+            )}
+            {round.holeCount === 18 && holesPlayed === 0 && track.hole === 1 && hole.putts.length === 0 && (
+              <button type="button" className="trk-chip" onClick={() => goHole(10)}>
+                Start on 10
               </button>
             )}
             {greenMap && (
@@ -426,8 +447,25 @@ export function Track() {
             </div>
           )}
           <div className="readout">
+            <button
+              type="button"
+              className="readout-step"
+              aria-label="One foot shorter"
+              disabled={!d || d <= 1}
+              onClick={() => dispatch({ t: 'setTrack', patch: { distanceInput: String(Math.max(1, d - 1)) } })}
+            >
+              −1
+            </button>
             <span className={track.distanceInput ? 'd num' : 'd num dim'}>{track.distanceInput || '0'}</span>
             <span className="unit">ft</span>
+            <button
+              type="button"
+              className="readout-step"
+              aria-label="One foot longer"
+              onClick={() => dispatch({ t: 'setTrack', patch: { distanceInput: String(Math.min(120, (d || 0) + 1)) } })}
+            >
+              +1
+            </button>
           </div>
           <div className="trk-quick">
             {QUICK.map((q) => (
@@ -450,7 +488,22 @@ export function Track() {
             <button
               className="btn trk-missed"
               disabled={!canSubmit}
-              onClick={() => dispatch({ t: 'setTrack', patch: { phase: 'tags', draft: { d, made: false, ...pinned } } })}
+              onClick={() =>
+                dispatch({
+                  t: 'setTrack',
+                  patch: {
+                    phase: 'tags',
+                    draft: {
+                      d,
+                      made: false,
+                      ...(state.quickTags && d > 2
+                        ? { executionAssessed: true, strike: 'centre' as const, uncommitted: false }
+                        : {}),
+                      ...pinned,
+                    },
+                  },
+                })
+              }
             >
               <svg width="26" height="16" viewBox="0 0 26 16" aria-hidden="true">
                 <circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" strokeWidth="2" />
@@ -458,13 +511,44 @@ export function Track() {
               </svg>
               Missed
             </button>
+            {state.quickTags && hole.putts.length === 0 && !inTarget(d || 0) && (
+              <button
+                className="btn trk-twoputt"
+                disabled={!canSubmit}
+                onClick={() => {
+                  const cleanDefaults =
+                    d > 2 ? { executionAssessed: true, strike: 'centre' as const, uncommitted: false } : {};
+                  if (d > 15) {
+                    dispatch({ t: 'addPutt', putt: { d, made: false, ...cleanDefaults, ...pinned } });
+                    tapIn();
+                  } else {
+                    dispatch({
+                      t: 'setTrack',
+                      patch: { phase: 'tags', draft: { d, made: false, ...cleanDefaults, ...pinned } },
+                    });
+                  }
+                }}
+              >
+                2-putt
+              </button>
+            )}
             <button
               className="btn btn-primary trk-made"
               disabled={!canSubmit}
               onClick={() =>
                 d >= BREAK_PROMPT_FROM && (!state.quickTags || inTarget(d))
                   ? dispatch({ t: 'setTrack', patch: { phase: 'tags', draft: { d, made: true, ...pinned } } })
-                  : dispatch({ t: 'addPutt', putt: { d, made: true, ...pinned } })
+                  : dispatch({
+                      t: 'addPutt',
+                      putt: {
+                        d,
+                        made: true,
+                        ...(state.quickTags && d > 2
+                          ? { executionAssessed: true, strike: 'centre' as const, uncommitted: false }
+                          : {}),
+                        ...pinned,
+                      },
+                    })
               }
             >
               <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">
@@ -548,6 +632,106 @@ export function Track() {
                   </div>
                 </>
               )}
+            </>
+          )}
+          {!showMore && !draft.made && (
+            <>
+              {(draft.d ?? 0) >= 3 && (draft.d ?? 0) <= 15 && (
+                <>
+                  <div className="field-label">
+                    Break <span className="muted">· optional</span>
+                  </div>
+                  <div className="trk-break">
+                    {SIDE_CHIPS.map((c) => (
+                      <button
+                        key={c.dir}
+                        type="button"
+                        className={dirs.includes(c.dir) ? 'on' : undefined}
+                        aria-pressed={dirs.includes(c.dir)}
+                        onClick={() => setDraft({ breakDirs: toggleBreak(dirs, c.dir) })}
+                      >
+                        <svg width="16" height="22" viewBox="0 0 16 22" aria-hidden="true">
+                          <circle cx="8" cy="3.5" r="2.6" fill="none" stroke="currentColor" strokeWidth="1.6" />
+                          <path d={c.path} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+                          <circle cx="8" cy="19" r="2.2" fill="currentColor" />
+                        </svg>
+                        {c.label}
+                      </button>
+                    ))}
+                  </div>
+                </>
+              )}
+              <div className="field-label">
+                Why it missed <span className="muted">· 1 tap, optional</span>
+              </div>
+              <div className="chips chips-sm trk-why-chips">
+                <button
+                  type="button"
+                  className={draft.lip ? 'chip chip-on' : 'chip'}
+                  aria-pressed={!!draft.lip}
+                  onClick={() => {
+                    const nextLip = !draft.lip;
+                    setDraft({
+                      lip: nextLip || undefined,
+                      ...(nextLip ? { missSide: 'online', speed: 'good' } : {}),
+                    });
+                  }}
+                >
+                  Lip-out
+                </button>
+                <button
+                  type="button"
+                  className={draft.wrongWay ? 'chip chip-on' : 'chip'}
+                  aria-pressed={!!draft.wrongWay}
+                  onClick={() => setDraft({ wrongWay: draft.wrongWay ? undefined : true })}
+                >
+                  Misread
+                </button>
+                <button
+                  type="button"
+                  className={draft.decel ? 'chip chip-on' : 'chip'}
+                  aria-pressed={!!draft.decel}
+                  onClick={() =>
+                    setDraft({
+                      decel: draft.decel ? undefined : true,
+                      executionAssessed: true,
+                      strike: draft.strike ?? 'centre',
+                      uncommitted: draft.uncommitted ?? false,
+                    })
+                  }
+                >
+                  Bad pace
+                </button>
+                <button
+                  type="button"
+                  className={draft.pull ? 'chip chip-on' : 'chip'}
+                  aria-pressed={!!draft.pull}
+                  onClick={() =>
+                    setDraft({
+                      pull: draft.pull ? undefined : true,
+                      executionAssessed: true,
+                      strike: draft.strike ?? 'centre',
+                      uncommitted: draft.uncommitted ?? false,
+                    })
+                  }
+                >
+                  Pulled / pushed
+                </button>
+                <button
+                  type="button"
+                  className={draft.uncommitted ? 'chip chip-on' : 'chip'}
+                  aria-pressed={!!draft.uncommitted}
+                  onClick={() =>
+                    setDraft({
+                      uncommitted: !draft.uncommitted,
+                      executionAssessed: true,
+                      strike: draft.strike ?? 'centre',
+                    })
+                  }
+                >
+                  Not committed
+                </button>
+              </div>
             </>
           )}
           {!draft.made && (

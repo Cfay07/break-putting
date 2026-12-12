@@ -625,6 +625,7 @@ export function Team({ joinCode }: { joinCode?: string } = {}) {
       {tab === 'feed' && (
         <TeamFeed
           key={team.id}
+          teamId={team.id}
           members={teamMembers.map((m) => ({ id: m.user_id, name: m.display_name ?? 'A teammate', coach: m.role === 'coach' }))}
           stats={view.stats}
           me={session.userId}

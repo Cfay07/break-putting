@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildFeed, isLive, liveNow, reactionsFor, type TeamPracticeRow } from './feed';
+import { buildFeed, isLive, liveNow, reactionPostKey, reactionsBreakdown, reactionsFor, type TeamPracticeRow } from './feed';
 import type { PlayerStats, TeamRound } from './teams';
 
 const A = '11111111-1111-1111-1111-111111111111';
@@ -150,6 +150,36 @@ describe('reactionsFor', () => {
     ];
     expect(reactionsFor('p1', r, A)).toEqual({ count: 2, mine: true });
     expect(reactionsFor('p2', r, A)).toEqual({ count: 1, mine: false });
+  });
+
+  it('supports typed golf reactions (Pure, Clutch, Brutal, Cooked) while counting legacy bare rows as Pure', () => {
+    const base = `round:${B}:r1`;
+    const r = [
+      { post: base, user_id: A }, // legacy bare Nice -> Pure
+      { post: reactionPostKey(base, 'clutch'), user_id: B },
+      { post: reactionPostKey(base, 'cooked'), user_id: A },
+    ];
+    const br = reactionsBreakdown(base, r, A);
+    expect(br.find((x) => x.kind === 'pure')).toMatchObject({ count: 1, mine: true });
+    expect(br.find((x) => x.kind === 'clutch')).toMatchObject({ count: 1, mine: false });
+    expect(br.find((x) => x.kind === 'cooked')).toMatchObject({ count: 1, mine: true });
+    expect(br.find((x) => x.kind === 'brutal')).toMatchObject({ count: 0, mine: false });
+  });
+
+  it('calls out multi-round no-3-putt streaks and bleed lowlights', () => {
+    const posts = buildFeed(
+      [
+        round({ round_id: 'r1', played_on: '2026-11-01', three_putts: 0, holes_played: 18 }),
+        round({ round_id: 'r2', played_on: '2026-11-05', three_putts: 0, holes_played: 18 }),
+        round({ round_id: 'r3', played_on: '2026-11-09', three_putts: 3, holes_played: 18 }),
+      ],
+      [],
+      names,
+    );
+    const r2 = posts.find((p) => p.kind === 'round' && p.roundId === 'r2')!;
+    const r3 = posts.find((p) => p.kind === 'round' && p.roundId === 'r3')!;
+    expect(r2.kind === 'round' && r2.highlight).toBe('36 straight holes without a three-putt.');
+    expect(r3.kind === 'round' && r3.lowlight).toBe('3 three-putts.');
   });
 });
 

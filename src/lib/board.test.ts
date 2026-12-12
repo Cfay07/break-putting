@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BOARDS, board, bounceBack, fmtMinutes, seasonStart, timePracticed, windowRange } from './board';
+import { BOARDS, board, bounceBack, fmtMinutes, seasonStart, timePracticed, weeklyCrown, weeklyMatchups, windowRange } from './board';
 import type { TeamRound } from './teams';
 
 const now = Date.parse('2026-11-16T18:00:00Z');
@@ -156,5 +156,32 @@ describe('time practiced', () => {
   it('prints hours and minutes', () => {
     expect(fmtMinutes(48)).toBe('48m');
     expect(fmtMinutes(312)).toBe('5h 12m');
+  });
+});
+
+describe('weeklyCrown, matchups & most improved', () => {
+  it('ranks Most improved by SG jump between earlier and newer rounds', () => {
+    const rs = [
+      round('a', '2026-11-01', -3),
+      round('a', '2026-11-05', -1),
+      round('a', '2026-11-10', 1),
+      round('b', '2026-11-01', 1),
+      round('b', '2026-11-05', 0.5),
+      round('b', '2026-11-10', 0),
+    ];
+    const rows = board(def('improved'), ['a', 'b'], rs, [], 'month', false, now);
+    expect(rows[0].user).toBe('a');
+    expect(rows[0].value!.v).toBeGreaterThan(2);
+  });
+
+  it('pairs roster players deterministically for the Monday–Sunday weekly matchup', () => {
+    const wed = Date.parse('2026-11-18T15:00:00Z');
+    const sat = Date.parse('2026-11-21T15:00:00Z');
+    const m1 = weeklyMatchups(['a', 'b', 'c', 'd'], [], [], wed);
+    const m2 = weeklyMatchups(['a', 'b', 'c', 'd'], [], [], sat);
+    expect(m1.pairs).toHaveLength(2);
+    expect(m1.pairs.map((p) => [p.a, p.b])).toEqual(m2.pairs.map((p) => [p.a, p.b]));
+    const crown = weeklyCrown(['a', 'b'], [], [], wed);
+    expect(crown.monday).toBe('2026-11-16');
   });
 });

@@ -1,3 +1,4 @@
+import { BASELINE_PRESETS, baselineFullName, detectBaselinePreset, fitPersonalBaseline } from '../lib/baselines';
 import { BUILT_IN_COURSES } from '../lib/builtInCourses';
 import { loadImage } from '../lib/avatar';
 import { AvatarCrop } from '../components/AvatarCrop';
@@ -16,6 +17,7 @@ import { loadTeams, sharing, type TeamView } from '../lib/teams';
 import { lastLoaded, remember } from '../lib/lastLoaded';
 import { levelOf } from '../lib/level';
 import { holesWithoutThree } from '../lib/runs';
+import { weeklyActivityStreak } from '../lib/practiceProof';
 import { PutterTag } from '../components/PutterTag';
 import { fmtDate, today } from '../lib/format';
 import { newId } from '../lib/storage';
@@ -230,14 +232,38 @@ function AddPutterSheet({ onClose }: { onClose: () => void }) {
 
 function BaselineSheet({ onClose }: { onClose: () => void }) {
   const { state, dispatch } = useApp();
+  const activeKey = detectBaselinePreset(state.baseline);
+  const personal = fitPersonalBaseline(state.rounds);
+  const activeNote =
+    activeKey === 'custom'
+      ? 'Custom or personal table. Every Strokes Gained figure in BREAK! compares against these numbers.'
+      : BASELINE_PRESETS.find((p) => p.key === activeKey)!.note;
   return (
     <Sheet title="Expected putts baseline" onClose={onClose}>
-      <p className="small muted" style={{ marginTop: 0 }}>
-        Strokes gained compares every hole to these numbers: the average putts a PGA Tour player takes to hole out from
-        each length. At every length the published tour averages list, they match within 0.02 putts. Those averages come
-        from hundreds of thousands of tour putts. Lengths in between are filled in from the ones either side.
+      <div className="seg seg-quiet" role="group" aria-label="Baseline preset">
+        {BASELINE_PRESETS.map((p) => (
+          <button
+            key={p.key}
+            type="button"
+            aria-pressed={activeKey === p.key}
+            onClick={() => dispatch({ t: 'setBaseline', baseline: p.table })}
+          >
+            {p.key === 'college' ? 'College' : p.key === 'five' ? '5 Hcp' : p.label}
+          </button>
+        ))}
+        {personal && (
+          <button
+            type="button"
+            aria-pressed={activeKey === 'custom'}
+            onClick={() => dispatch({ t: 'setBaseline', baseline: personal })}
+          >
+            My usual
+          </button>
+        )}
+      </div>
+      <p className="small muted" style={{ margin: '8px 0 12px' }}>
+        {activeNote}
       </p>
-      <p className="small muted">Edit them if you want a different bar.</p>
       <div className="table-wrap">
         <table>
           <thead>
@@ -274,7 +300,7 @@ function BaselineSheet({ onClose }: { onClose: () => void }) {
         style={{ marginTop: 10 }}
         onClick={() => dispatch({ t: 'setBaseline', baseline: DEFAULT_BASELINE })}
       >
-        Reset to tour averages
+        Reset to PGA Tour
       </button>
     </Sheet>
   );
@@ -434,18 +460,39 @@ export function Settings() {
       </div>
 
       <h2>While you play</h2>
-      <div className="list">
+      <div className="seg seg-quiet" role="group" aria-label="Logging mode">
+        <button
+          type="button"
+          aria-pressed={!!state.quickTags}
+          onClick={() => dispatch({ t: 'setQuickTags', on: true })}
+        >
+          Fast · 3 sec/green
+        </button>
+        <button
+          type="button"
+          aria-pressed={!state.quickTags}
+          onClick={() => dispatch({ t: 'setQuickTags', on: false })}
+        >
+          Full · Every tag
+        </button>
+      </div>
+      <p className="small muted set-theme-note">
+        {state.quickTags
+          ? 'Distance → Made or 2-putt. A missed makeable putt gives you 1-tap fault chips; every other tag stays optional.'
+          : 'Asks for break, slope, read and full stroke tags on every putt.'}
+      </p>
+      <div className="list" style={{ marginTop: 10 }}>
         <Row
-          title="Quick logging"
-          sub="A miss asks only where it finished. Every other tag is one tap away under More tags."
+          title="Putts only"
+          sub="Skip hole scores after each green when your scorecard already lives in DECADE or on paper."
           end={
             <button
               type="button"
               role="switch"
               className="switch"
-              aria-checked={!!state.quickTags}
-              aria-label="Quick logging"
-              onClick={() => dispatch({ t: 'setQuickTags', on: !state.quickTags })}
+              aria-checked={!!state.puttsOnly}
+              aria-label="Putts only"
+              onClick={() => dispatch({ t: 'setPuttsOnly', on: !state.puttsOnly })}
             />
           }
         />
@@ -531,7 +578,11 @@ export function Settings() {
           onClick={() => setOpen({ k: 'practice' })}
         />
         <Row title="Load an old round" sub="Typed out hole by hole" onClick={() => setOpen({ k: 'oldRound' })} />
-        <Row title="Expected putts baseline" sub="PGA Tour averages" onClick={() => setOpen({ k: 'baseline' })} />
+        <Row
+          title="Expected putts baseline"
+          sub={baselineFullName(state.baseline)}
+          onClick={() => setOpen({ k: 'baseline' })}
+        />
       </div>
       <p className="small muted">
         This phone can lose its storage without warning. Back up after rounds you care about.
@@ -746,6 +797,7 @@ function Profile({ onEdit, team }: { onEdit: () => void; team: string | null }) 
   const done = state.rounds.filter((r) => r.finished && !r.practice);
   const level = levelOf(done);
   const run = holesWithoutThree(done);
+  const weekRun = weeklyActivityStreak(state.rounds, state.practice, today());
   const initials = name
     .split(/\s+/)
     .filter(Boolean)
@@ -791,6 +843,12 @@ function Profile({ onEdit, team }: { onEdit: () => void; team: string | null }) 
           <b className={run.current >= run.best && run.current > 0 ? 'num pos' : 'num'}>{run.current}</b>
           <small>Holes no 3-putt</small>
         </span>
+        {weekRun.current > 0 && (
+          <span>
+            <b className="num">{weekRun.current}w</b>
+            <small>Weekly streak</small>
+          </span>
+        )}
       </div>
       <div className="set-btns">
         <button className="btn" onClick={onEdit}>

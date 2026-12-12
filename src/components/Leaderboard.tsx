@@ -1,5 +1,13 @@
 import { useEffect, useMemo, useState } from 'react';
-import { BOARDS, WINDOWS, board as rankBoard, type BoardRow, type Window } from '../lib/board';
+import {
+  BOARDS,
+  WINDOWS,
+  board as rankBoard,
+  weeklyCrown,
+  weeklyMatchups,
+  type BoardRow,
+  type Window,
+} from '../lib/board';
 import type { TeamPracticeRow } from '../lib/feed';
 import { lastLoaded, remember } from '../lib/lastLoaded';
 import { loadBoard, type TeamRound } from '../lib/teams';
@@ -38,6 +46,22 @@ export function Leaderboard({
     () => (data ? rankBoard(def, ids, data.rounds, data.practice, win, false) : []),
     [data, def, ids, win],
   );
+  const crown = useMemo(
+    () => (data ? weeklyCrown(ids, data.rounds, data.practice) : null),
+    [data, ids],
+  );
+  const matchups = useMemo(
+    () => (data ? weeklyMatchups(ids, data.rounds, data.practice) : null),
+    [data, ids],
+  );
+  const orderedMatchups = useMemo(() => {
+    if (!matchups) return [];
+    return [...matchups.pairs].sort((x, y) => {
+      const xm = x.a === me || x.b === me ? 0 : 1;
+      const ym = y.a === me || y.b === me ? 0 : 1;
+      return xm - ym;
+    });
+  }, [matchups, me]);
   const name = (id: string) => (id === me ? 'You' : (players.find((p) => p.id === id)?.name ?? 'A teammate'));
   const live = (id: string) => players.find((p) => p.id === id)?.live ?? false;
   const tied = (r: BoardRow) => rows.filter((x) => x.place === r.place).length > 1;
@@ -59,6 +83,65 @@ export function Leaderboard({
 
   return (
     <section className="tm-board">
+      {crown && (
+        <div className="tm-crown-card">
+          <div className="tm-crown-top">
+            <span>
+              Weekly crown · <b>{crown.def.label}</b>
+            </span>
+            <small>Resets Mon · {crown.daysLeft}d left</small>
+          </div>
+          {crown.leader ? (
+            <button type="button" className="tm-crown-lead" onClick={() => onOpen(crown.leader!.user)}>
+              <span>
+                <strong>{name(crown.leader.user)}</strong>
+                <small>
+                  {crown.leader.tied ? 'Tied in front' : 'Leading this week'} · {crown.leader.detail}
+                </small>
+              </span>
+              <b className="num">{crown.leader.formatted}</b>
+            </button>
+          ) : (
+            <p className="small muted" style={{ margin: '4px 0 0' }}>
+              Wide open. First player to post a qualifying {crown.def.label.toLowerCase()} mark takes the lead.
+            </p>
+          )}
+          {crown.lastWeekWinner && (
+            <div className="tm-crown-prev">
+              <span>Last week ({crown.lastWeekDef.label})</span>
+              <b>
+                {name(crown.lastWeekWinner.user)} · {crown.lastWeekWinner.formatted}
+              </b>
+            </div>
+          )}
+        </div>
+      )}
+
+      {orderedMatchups.length > 0 && matchups && (
+        <div className="tm-matchups">
+          <div className="tm-crown-top">
+            <span>1v1 matchups · {matchups.def.label}</span>
+            <small>Mon–Sun</small>
+          </div>
+          {orderedMatchups.slice(0, 4).map((m) => {
+            const mine = m.a === me || m.b === me;
+            return (
+              <div key={`${m.a}-${m.b}`} className={mine ? 'tm-match mine' : 'tm-match'}>
+                <span className={m.leader === m.a ? 'win' : ''}>
+                  <b>{name(m.a)}</b>
+                  <em className="num">{m.aVal ? m.aVal.formatted : '—'}</em>
+                </span>
+                <small>vs</small>
+                <span className={m.leader === m.b ? 'win right' : 'right'}>
+                  <em className="num">{m.bVal ? m.bVal.formatted : '—'}</em>
+                  <b>{name(m.b)}</b>
+                </span>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
       <p className="tm-label">Rank by</p>
       <div className="tm-chips" role="group" aria-label="Rank by">
         {BOARDS.map((b) => (

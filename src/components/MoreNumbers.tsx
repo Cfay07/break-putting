@@ -1,3 +1,4 @@
+import { layoutPuttsWorthPoints, layoutRangeBounds, type WorthPointInput } from '../lib/puttsWorthLayout';
 import { usual } from '../lib/roundRanks';
 import { pct, type Stats } from '../lib/stats';
 import type { Round } from '../lib/types';
@@ -127,8 +128,8 @@ function PuttsWorth({
   xpot: number | null;
   took: number;
 }) {
-  const points = [
-    ...(xpot !== null ? [{ key: 'stroke', v: xpot, label: 'What your strokes were worth' }] : []),
+  const points: WorthPointInput[] = [
+    ...(xpot !== null ? [{ key: 'stroke' as const, v: xpot, label: 'What your strokes were worth' }] : []),
     { key: 'tour', v: xp, label: 'What tour takes from your putts' },
     { key: 'took', v: took, label: 'What you took' },
   ];
@@ -139,9 +140,11 @@ function PuttsWorth({
   const lo = Math.min(...allVals) - 0.6;
   const hi = Math.max(...allVals) + 0.6;
   const at = (v: number) => ((v - lo) / (hi - lo)) * 100;
+  const laid = layoutPuttsWorthPoints(points, lo, hi);
   const base = xpot ?? xp;
   const gap = took - base;
   const band = xpRange && xpRange.high > xpRange.low ? xpRange : null;
+  const [lowBoundPct, highBoundPct] = band ? layoutRangeBounds(at(band.low), at(band.high)) : [0, 100];
   const rangeNote = band
     ? took < band.low
       ? 'That beats a normal day: tour takes more than that 9 rounds in 10 from these putts.'
@@ -176,19 +179,36 @@ function PuttsWorth({
           {band && (
             <>
               <span className="mn-band" style={{ left: `${at(band.low)}%`, width: `${at(band.high) - at(band.low)}%` }} />
-              <span className="mn-bound num" style={{ left: `${at(band.low)}%` }}>
+              <span className="mn-bound num" style={{ left: `${lowBoundPct}%` }}>
                 {band.low}
               </span>
-              <span className="mn-bound num" style={{ left: `${at(band.high)}%` }}>
+              <span className="mn-bound num" style={{ left: `${highBoundPct}%` }}>
                 {band.high}
               </span>
             </>
           )}
-          {points.map((p) => (
-            <span key={p.key} className={`mn-point ${p.key}`} style={{ left: `${at(p.v)}%` }}>
-              <b className="num">{p.key === 'took' ? p.v : p.v.toFixed(1)}</b>
-              <i />
-            </span>
+          {laid.some((p) => p.shifted) && (
+            <svg className="mn-leaders" aria-hidden="true">
+              {laid
+                .filter((p) => p.shifted)
+                .map((p) => (
+                  <line
+                    key={p.key}
+                    x1={`${p.labelPct}%`}
+                    y1="27"
+                    x2={`${p.dotPct}%`}
+                    y2="37"
+                  />
+                ))}
+            </svg>
+          )}
+          {laid.map((p) => (
+            <b key={`lbl-${p.key}`} className={`mn-pnum num ${p.key}`} style={{ left: `${p.labelPct}%` }}>
+              {p.key === 'took' ? p.v : p.v.toFixed(1)}
+            </b>
+          ))}
+          {laid.map((p) => (
+            <i key={`dot-${p.key}`} className={`mn-pdot ${p.key}`} style={{ left: `${p.dotPct}%` }} />
           ))}
         </div>
         <div className="mn-key">

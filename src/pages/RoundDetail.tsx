@@ -1,5 +1,6 @@
 import { Bandaid } from '../components/Bandaid';
 import { Fragment, useEffect, useMemo, useState } from 'react';
+import { baselineShortName } from '../lib/baselines';
 import { bleedMarks, bleedsIn } from '../lib/bleed';
 import { MistakeRows } from '../components/MistakeRows';
 import { holeSG } from '../lib/sg';
@@ -48,6 +49,7 @@ import { holesPlayed, ninesOf, pct, roundStats, suspectHoles } from '../lib/stat
 import { findRound, useApp } from '../lib/store';
 import { newsFrom } from '../lib/statsLocks';
 import { holeVsPar, holedOut, type Hole, type Putt } from '../lib/types';
+import { expectedFirstMakes, formVsMakesLine } from '../lib/xMakes';
 
 /**
  * Putting strokes gained on one hole. Half a shot is the line where a hole stops being a bad
@@ -275,13 +277,16 @@ export function RoundDetail({ id, openHole }: { id: string; openHole?: number })
       : null;
   })();
   const beats = beatSpread(state.baseline, [round as never]);
+  const xMakes = practice ? null : expectedFirstMakes(round, state.baseline, chanceOf);
+  const quadLine = form ? formVsMakesLine(form.score, xMakes) : null;
+  const baseWord = baselineShortName(state.baseline);
   const tabs: { key: RoundTab; label: string }[] = [
     { key: 'holes', label: 'Scorecard' },
     { key: 'stroke', label: 'Form' },
     { key: 'distance', label: 'Distance' },
     { key: 'lag', label: 'Lag' },
     { key: 'misses', label: 'Reads' },
-    { key: 'practice', label: 'Practice' },
+    { key: 'practice', label: 'Drills' },
   ];
   const nines = ninesOf(round);
   const share = () => {
@@ -443,7 +448,7 @@ export function RoundDetail({ id, openHole }: { id: string; openHole?: number })
             </div>
             <div>
               <strong className={`num ${s.sg >= 0 ? 'pos' : 'neg'}`}>{signed(s.sg)}</strong>
-              <span>Gained vs tour</span>
+              <span>Gained vs {baseWord}</span>
             </div>
             {form && (
               <div className="rd-form">
@@ -482,6 +487,13 @@ export function RoundDetail({ id, openHole }: { id: string; openHole?: number })
               <small>Bled</small>
             </span>
           </div>
+          {xMakes && (
+            <p className="small muted" style={{ margin: '8px 0 0' }}>
+              First putts: <b className="num">{xMakes.made} of {xMakes.attempts}</b> made · expected{' '}
+              <b className="num">{xMakes.expected.toFixed(1)}</b>
+              {quadLine ? ` — ${quadLine}` : ''}
+            </p>
+          )}
           {summary && <RoundSummaryCard parts={summary} />}
         </>
       )}
@@ -563,7 +575,9 @@ export function RoundDetail({ id, openHole }: { id: string; openHole?: number })
           )}
         </>
       )}
-      {tab === 'stroke' && <FormTab round={round} baseline={state.baseline} form={form} usual={usualForm} />}
+      {tab === 'stroke' && (
+        <FormTab round={round} baseline={state.baseline} form={form} usual={usualForm} chanceOf={chanceOf} />
+      )}
       {tab === 'practice' && (
         <>
           <PracticeTab round={round} stats={s} baseline={state.baseline} />

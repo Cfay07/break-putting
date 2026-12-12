@@ -174,7 +174,7 @@ export const METRICS: Metric[] = [
       const ps = r.holes.flatMap((h) => h.putts.filter(strokeJudged));
       return ps.length >= MIN_JUDGED_PUTTS ? ps.filter((p) => !strokeFaults(p).length).length / ps.length : null;
     },
-    fmt: (v) => `${Math.round(v * 100)}% struck clean`,
+    fmt: (v) => `${Math.round(v * 100)}% clean putts`,
   },
   {
     key: 'centre',

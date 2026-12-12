@@ -295,16 +295,22 @@ export async function withdrawRounds(): Promise<void> {
 }
 
 /** Everything the feed is made of. Row security already limits each table to me and my teammates. */
-export async function loadFeed(): Promise<{ rounds: TeamRound[]; practice: TeamPracticeRow[]; reactions: Reaction[] }> {
-  if (!currentSession() || !online()) return { rounds: [], practice: [], reactions: [] };
-  const [rounds, practice, reactions] = await Promise.all([
+export async function loadFeed(): Promise<{
+  rounds: TeamRound[];
+  practice: TeamPracticeRow[];
+  reactions: Reaction[];
+  focus: Focus[];
+}> {
+  if (!currentSession() || !online()) return { rounds: [], practice: [], reactions: [], focus: [] };
+  const [rounds, practice, reactions, focus] = await Promise.all([
     rows<TeamRound>('team_rounds?select=*&order=played_on.desc&limit=60'),
     rows<TeamPracticeRow>(
       'team_practice?select=*&order=played_on.desc&limit=200',
     ),
     rows<Reaction>('team_reactions?select=post,user_id'),
+    rows<Focus>('team_focus?select=team_id,session,set_at').catch(() => [] as Focus[]),
   ]);
-  return { rounds, practice, reactions };
+  return { rounds, practice, reactions, focus };
 }
 
 export async function setReaction(post: string, on: boolean): Promise<void> {
@@ -373,18 +379,33 @@ export async function loadCoach(teamId: string): Promise<{
   return { rounds, practice, focus: focus[0] ?? null };
 }
 
-/** The week's practice for every team you are on. Practice shows the starred team's. */
-export async function loadFocus(): Promise<(Focus & { team: string })[]> {
+/** The week's practice for every team you are on, plus how many teammates finished it. */
+export async function loadFocus(): Promise<(Focus & { team: string; doneCount: number; playerCount: number })[]> {
   if (!currentSession() || !online()) return [];
-  const [focus, teams, members] = await Promise.all([
+  const [focus, teams, members, practice] = await Promise.all([
     rows<Focus>('team_focus?select=team_id,session,set_at'),
     rows<Pick<Team, 'id' | 'name'>>('teams?select=id,name'),
-    rows<Pick<Member, 'team_id' | 'user_id' | 'starred'>>('team_members?select=team_id,user_id,starred'),
+    rows<Pick<Member, 'team_id' | 'user_id' | 'role' | 'starred'>>('team_members?select=team_id,user_id,role,starred'),
+    rows<Pick<TeamPracticeRow, 'user_id' | 'played_on' | 'session'>>(
+      'team_practice?select=user_id,played_on,session&order=played_on.desc&limit=400',
+    ).catch(() => [] as Pick<TeamPracticeRow, 'user_id' | 'played_on' | 'session'>[]),
   ]);
   const me = currentSession()!.userId;
   const starred = members.find((m) => m.user_id === me && m.starred)?.team_id;
   return focus
-    .map((f) => ({ ...f, team: teams.find((t) => t.id === f.team_id)?.name ?? 'Your team' }))
+    .map((f) => {
+      const roster = members.filter((m) => m.team_id === f.team_id && m.role !== 'coach').map((m) => m.user_id);
+      const from = f.set_at.slice(0, 10);
+      const done = new Set(
+        practice.filter((p) => roster.includes(p.user_id) && p.session === f.session && p.played_on >= from).map((p) => p.user_id),
+      );
+      return {
+        ...f,
+        team: teams.find((t) => t.id === f.team_id)?.name ?? 'Your team',
+        doneCount: done.size,
+        playerCount: roster.length,
+      };
+    })
     .sort((a, b) => Number(b.team_id === starred) - Number(a.team_id === starred) || b.set_at.localeCompare(a.set_at));
 }
 
@@ -445,21 +466,23 @@ function namesOf(members: Pick<Member, 'user_id' | 'display_name'>[]): Map<strin
 
 /** One post opened from the feed: what it is made of, who posted it, and who tapped Nice. */
 export async function loadTeamRound(user: string, roundId: string) {
+  const base = `round:${user}:${roundId}`;
   const [round, who, reactions] = await Promise.all([
     rows<TeamRound>(`team_rounds?select=*&user_id=eq.${user}&round_id=eq.${encodeURIComponent(roundId)}`),
     rows<Pick<Member, 'user_id' | 'display_name'>>('team_members?select=user_id,display_name'),
-    rows<Reaction>(`team_reactions?select=post,user_id&post=eq.${encodeURIComponent(`round:${user}:${roundId}`)}`),
+    rows<Reaction>(`team_reactions?select=post,user_id&post=like.${encodeURIComponent(`${base}*`)}`),
   ]);
   return { round: round[0] ?? null, names: namesOf(who), reactions };
 }
 
 export async function loadTeamDay(user: string, date: string) {
+  const base = `practice:${user}:${date}`;
   const [sets, who, reactions] = await Promise.all([
     rows<TeamPracticeRow>(
       `team_practice?select=user_id,set_id,played_on,title,kind,made,attempts,session&user_id=eq.${user}&played_on=eq.${date}&order=updated_at.asc`,
     ),
     rows<Pick<Member, 'user_id' | 'display_name'>>('team_members?select=user_id,display_name'),
-    rows<Reaction>(`team_reactions?select=post,user_id&post=eq.${encodeURIComponent(`practice:${user}:${date}`)}`),
+    rows<Reaction>(`team_reactions?select=post,user_id&post=like.${encodeURIComponent(`${base}*`)}`),
   ]);
   return { sets, names: namesOf(who), reactions };
 }

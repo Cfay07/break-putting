@@ -912,7 +912,7 @@ function RoundStats({ topic }: { topic?: Topic }) {
                         <b className="num">{form.clean}</b>
                         <em className="num">of {form.judged}</em>
                       </span>
-                      <strong>strokes struck clean</strong>
+                      <strong>clean putts</strong>
                       <small>
                         {form.rounds} {form.rounds === 1 ? 'round' : 'rounds'} since {fmtDate(formRounds[0].r.date)}
                       </small>

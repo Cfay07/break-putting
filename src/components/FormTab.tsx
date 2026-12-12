@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { formBand, formVerdict, strokeJudged, type Form } from '../lib/form';
-import type { Round } from '../lib/types';
+import type { Putt, Round } from '../lib/types';
+import { expectedFirstMakes, formVsMakesLine } from '../lib/xMakes';
 import { Answer, result, StrokeTab } from './RoundTabs';
 import { Sheet } from './Sheet';
 
@@ -12,12 +13,14 @@ export function FormTab({
   baseline,
   form,
   usual = null,
+  chanceOf,
 }: {
   round: Round;
   baseline: [number, number][];
   form: Form | null;
   /** Your average Form over your other rounds that have one, or null with too few to call it usual. */
   usual?: { score: number; rounds: number } | null;
+  chanceOf?: (p: Putt) => number | null;
 }) {
   const [open, setOpen] = useState(false);
   if (!form) {
@@ -33,6 +36,8 @@ export function FormTab({
   }
   const band = formBand(form.score);
   const cleanHoles = form.holes.filter((h) => h.clean).map((h) => h.hole);
+  const xMakes = expectedFirstMakes(round, baseline, chanceOf);
+  const quadLine = formVsMakesLine(form.score, xMakes);
 
   return (
     <div className="form-band">
@@ -44,8 +49,8 @@ export function FormTab({
               <b className="num">{form.clean}</b>
               <span className="num">of {form.judged}</span>
             </div>
-            <strong>putts struck clean</strong>
-            <small>{cleanHoles.length ? `Clean on ${list(cleanHoles)}` : 'None struck clean'}</small>
+            <strong>clean putts</strong>
+            <small>{cleanHoles.length ? `All four green on ${list(cleanHoles)}` : 'None all-green'}</small>
           </div>
           <div className="form-score">
             <b className="num">
@@ -78,6 +83,17 @@ export function FormTab({
             </span>
           ))}
         </div>
+        {xMakes && (
+          <div className="form-read">
+            <div>
+              <b className="num">
+                Made {xMakes.made} of {xMakes.attempts}
+              </b>
+              <span>Expected {xMakes.expected.toFixed(1)}</span>
+            </div>
+            {quadLine && <small>{quadLine}</small>}
+          </div>
+        )}
         {form.read.of > 0 && (
           <div className="form-read">
             <div>
@@ -104,7 +120,7 @@ function LipLine({ lips }: { lips: Form['lips'] }) {
   const n = lips.length;
   const clean = lips.filter((l) => l.clean).length;
   const note =
-    clean === n ? 'All struck clean. A lip-out never counts against Form.' : 'A lip-out never counts against Form by itself.';
+    clean === n ? 'Clean stroke on every one. A lip-out never counts against Form.' : 'A lip-out never counts against Form by itself.';
   return (
     <div className="form-read">
       <div>

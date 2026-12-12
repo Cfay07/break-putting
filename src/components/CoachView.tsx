@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { weeklyCrown } from '../lib/board';
 import { playerWeeks, teamLeak } from '../lib/coach';
 import { fmtDate, signed } from '../lib/format';
 import { isLive } from '../lib/feed';
@@ -51,6 +52,8 @@ export function CoachView({
   const focus = findFocus(data.focus?.session);
   const suggested = leak ? FOCUS.find((f) => f.band === leak.worst.key)! : null;
   const did = weeks.filter((w) => w.didFocus);
+  const activeCount = weeks.filter((w) => w.rounds > 0 || w.sets > 0).length;
+  const crown = weeklyCrown(ids, data.rounds, data.practice);
   const leakRounds = data.rounds.filter((r) => ids.includes(r.user_id) && r.played_on);
   const span = leakRounds.length
     ? `${fmtDate(leakRounds[leakRounds.length - 1].played_on!)} to ${fmtDate(leakRounds[0].played_on!)}`
@@ -78,6 +81,47 @@ export function CoachView({
 
   return (
     <section className="tm-coach">
+      <div className="tm-digest">
+        <div className="tm-crown-top">
+          <span>Weekly coach digest</span>
+          <small>Auto-updated</small>
+        </div>
+        <div className="tm-digest-rows">
+          <div>
+            <span>Active this week</span>
+            <b className="num">
+              {activeCount} of {players.length} players
+            </b>
+          </div>
+          {leak && (
+            <div>
+              <span>#1 team leak</span>
+              <b className="num neg">
+                {leak.worst.label} ({signed(leak.worst.per18, 1)} / rd)
+              </b>
+            </div>
+          )}
+          {crown.leader && (
+            <div>
+              <span>Weekly crown ({crown.def.label})</span>
+              <b>
+                {name(crown.leader.user)} · {crown.leader.formatted}
+              </b>
+            </div>
+          )}
+        </div>
+        {suggested && focus?.id !== suggested.id && (
+          <button
+            className="btn btn-primary btn-wide"
+            style={{ marginTop: 10 }}
+            disabled={busy}
+            onClick={() => void pick(suggested.id)}
+          >
+            Assign {suggested.name} · 15 min
+          </button>
+        )}
+      </div>
+
       <p className="tm-label">Where the team loses strokes</p>
       {leak ? (
         <>

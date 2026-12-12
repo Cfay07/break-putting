@@ -9,7 +9,8 @@ import { SetColumns } from '../components/SetColumns';
 import { VsPlay } from '../components/VsPlay';
 import { METRONOME_ID, resolveDrill } from '../lib/drills';
 import { REPLAY_ID } from '../lib/replay';
-import { fmtDate, signed } from '../lib/format';
+import { fmtDate, signed, today } from '../lib/format';
+import { practiceToCourseProof, weeklyActivityStreak } from '../lib/practiceProof';
 import { sample, signedFor } from '../lib/sample';
 import { biggestGap, byTime, histories, practiceVsPlay, RECENT_ROUNDS, totalsOf } from '../lib/practice';
 import { setScoreShort } from '../lib/practiceView';
@@ -110,6 +111,11 @@ export function PracticeStats({ topic }: { topic?: PracticeTopic }) {
       scoped.rounds,
     ).filter((r) => r.practice.attempts > 0),
   })).filter((p) => p.reads.length);
+  const proof = useMemo(
+    () => practiceToCourseProof(sets, scoped.rounds, state.baseline),
+    [sets, scoped.rounds, state.baseline],
+  );
+  const weekStreak = useMemo(() => weeklyActivityStreak(state.rounds, sets, today()), [state.rounds, sets]);
 
   if (!sets.length && !played.length) {
     return (
@@ -158,6 +164,40 @@ export function PracticeStats({ topic }: { topic?: PracticeTopic }) {
       ) : (
         <>
           <ProgressHeader />
+          {weekStreak.current > 0 && (
+            <div className="proof-card" style={{ marginTop: 12 }}>
+              <div className="proof-head">
+                <span>Weekly streak</span>
+                <small>{weekStreak.activeThisWeek ? 'Active this week' : 'Log a round or 10-min set to extend'}</small>
+              </div>
+              <div className="proof-main">
+                <strong className="num">
+                  {weekStreak.current} {weekStreak.current === 1 ? 'week' : 'weeks'}
+                </strong>
+                <span className="small muted">Best {weekStreak.best} · rounds or practice count</span>
+              </div>
+            </div>
+          )}
+          {proof && (
+            <div className="proof-card" style={{ marginTop: 12 }}>
+              <div className="proof-head">
+                <span>Practice → Course · {proof.bandLabel}</span>
+                <small>{proof.confidence}</small>
+              </div>
+              <div className="proof-main">
+                <strong className="num">
+                  {proof.beforePct}% → {proof.afterPct}%
+                </strong>
+                <span className={proof.sgDeltaPer18 >= 0.05 ? 'num pos' : proof.sgDeltaPer18 <= -0.05 ? 'num neg' : 'num'}>
+                  {signed(proof.sgDeltaPer18, 2)} / rd
+                </span>
+              </div>
+              <p className="small muted" style={{ margin: '4px 0 0' }}>
+                {proof.minutes > 0 ? `${proof.minutes} min` : `${proof.putts} putts`} across {proof.sets} sets.{' '}
+                {proof.roundsAfter} rounds since vs {proof.roundsBefore} before.
+              </p>
+            </div>
+          )}
           {rows.length > 0 && <p className="topic-group">Practice in detail</p>}
           {rows.length > 0 && <TopicRows rows={rows} base="/stats/p/" />}
         </>

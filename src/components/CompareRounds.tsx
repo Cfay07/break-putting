@@ -79,6 +79,27 @@ export function CompareRounds({
     return next ? { kind: 'round', id: next.id } : null;
   }, [left?.single, rounds]);
 
+  const putterPair = useMemo((): [CompareTarget, CompareTarget] | null => {
+    const counts = new Map<string, number>();
+    const order: string[] = [];
+    for (const r of rounds) {
+      if (!r.putterId) continue;
+      if (!counts.has(r.putterId)) order.push(r.putterId);
+      counts.set(r.putterId, (counts.get(r.putterId) ?? 0) + 1);
+    }
+    const named = order
+      .map((id) => ({ id, p: putters.find((x) => x.id === id), n: counts.get(id) ?? 0 }))
+      .filter((x): x is { id: string; p: Putter; n: number } => !!x.p && x.n >= 1);
+    if (named.length < 2) return null;
+    const activeIdx = named.findIndex((x) => x.p.active && !x.p.retired);
+    const first = activeIdx >= 0 ? named[activeIdx] : named[0];
+    const second = named.find((x) => x.id !== first.id)!;
+    return [
+      { kind: 'putter', id: first.id, label: first.p.name },
+      { kind: 'putter', id: second.id, label: second.p.name },
+    ];
+  }, [rounds, putters]);
+
   const holeDiffs = useMemo(
     () => holeByHoleDiff(left?.single ?? null, right?.single ?? null, baseline),
     [left?.single, right?.single, baseline],
@@ -95,30 +116,60 @@ export function CompareRounds({
   const maxBandDelta = Math.max(0.5, ...bandRows.map((x) => Math.abs(x.delta)));
   const anyScaled = left.scaled || right.scaled;
 
-  const presets: { label: string; target: CompareTarget }[] = [
+  const presets: { label: string; target: CompareTarget; pair?: [CompareTarget, CompareTarget] }[] = [
     { label: 'Average', target: { kind: 'avg' } },
     ...(rounds.length >= 6 ? [{ label: 'Last 5', target: { kind: 'last5' } as CompareTarget }] : []),
     { label: 'Best', target: { kind: 'best' } },
+    ...(putterPair ? [{ label: 'By putter', target: putterPair[1], pair: putterPair }] : []),
     ...(sameCourseTarget ? [{ label: 'Same course', target: sameCourseTarget }] : []),
     ...(prevRoundTarget ? [{ label: 'Previous', target: prevRoundTarget }] : []),
   ];
+  const lKey = targetKey(leftTarget);
   const rKey = targetKey(rightTarget);
+  const minGroupRounds =
+    !left.single && !right.single
+      ? Math.min(left.rounds, right.rounds)
+      : !left.single
+        ? left.rounds
+        : !right.single
+          ? right.rounds
+          : null;
+  const sampleNote =
+    minGroupRounds !== null
+      ? minGroupRounds < 5
+        ? `Early signal · ${minGroupRounds} ${minGroupRounds === 1 ? 'round' : 'rounds'} on smaller side`
+        : minGroupRounds < 12
+          ? `Trending · ${minGroupRounds}+ rounds per side`
+          : null
+      : null;
 
   return (
     <section className="cmp">
       <div className="cmp-head">
         <h2>Compare</h2>
         <div className="cmp-presets" role="group" aria-label="Compare against">
-          {presets.map((p) => (
-            <button
-              key={p.label}
-              type="button"
-              aria-pressed={rKey === targetKey(p.target)}
-              onClick={() => setRightTarget(p.target)}
-            >
-              {p.label}
-            </button>
-          ))}
+          {presets.map((p) => {
+            const on = p.pair
+              ? lKey === targetKey(p.pair[0]) && rKey === targetKey(p.pair[1])
+              : rKey === targetKey(p.target);
+            return (
+              <button
+                key={p.label}
+                type="button"
+                aria-pressed={on}
+                onClick={() => {
+                  if (p.pair) {
+                    setLeftTarget(p.pair[0]);
+                    setRightTarget(p.pair[1]);
+                  } else {
+                    setRightTarget(p.target);
+                  }
+                }}
+              >
+                {p.label}
+              </button>
+            );
+          })}
         </div>
       </div>
 
@@ -138,7 +189,12 @@ export function CompareRounds({
         <SideCard side={right} roleLabel="Right side" onClick={() => setPicking('right')} />
       </div>
 
-      {verdict && <p className="cmp-verdict">{verdict}</p>}
+      {verdict && (
+        <p className="cmp-verdict">
+          {verdict}
+          {sampleNote ? <span className="muted"> ({sampleNote})</span> : null}
+        </p>
+      )}
 
       <div className="cmp-block">
         <div className="cmp-block-head">

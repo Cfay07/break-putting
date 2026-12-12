@@ -329,6 +329,8 @@ export interface AppState {
    * this phone logs: on for a new player, off for one who already logs everything.
    */
   quickTags?: boolean;
+  /** Skips the hole-score picker after each green when full scores live in DECADE or on paper. */
+  puttsOnly?: boolean;
   /** What the player is working toward, shown on Progress. Read against whatever the Stats filter holds. */
   goals?: Goal[];
   /** Starred course ids, newest first, at most five. Synced with account settings. */

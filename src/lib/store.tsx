@@ -65,6 +65,7 @@ export type Action =
   | { t: 'setGreenNote'; key: string; text: string }
   | { t: 'toggleFavCourse'; id: string }
   | { t: 'setQuickTags'; on: boolean }
+  | { t: 'setPuttsOnly'; on: boolean }
   | { t: 'addPracticeSet'; set: PracticeSet }
   | { t: 'deletePracticeSet'; id: string }
   | { t: 'deletePracticeSets'; ids: string[] }
@@ -390,6 +391,9 @@ export function reducer(state: AppState, a: Action): AppState {
 
     case 'setQuickTags':
       return { ...state, quickTags: a.on };
+
+    case 'setPuttsOnly':
+      return { ...state, puttsOnly: a.on };
 
     case 'setQuietTrack':
       return { ...state, quietTrack: a.on };

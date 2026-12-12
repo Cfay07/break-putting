@@ -1,6 +1,15 @@
 import { useEffect, useState } from 'react';
 import { currentSession } from '../lib/cloud';
-import { buildFeed, isLive, reactionsFor, type Reaction, type TeamPracticeRow } from '../lib/feed';
+import {
+  buildFeed,
+  isLive,
+  parseReactionKind,
+  reactionPostKey,
+  reactionsBreakdown,
+  type Reaction,
+  type ReactionKind,
+  type TeamPracticeRow,
+} from '../lib/feed';
 import { fmtDateLong, signed } from '../lib/format';
 import { backLabel, go, previousRoute } from '../lib/router';
 import { expectedPutts } from '../lib/sg';
@@ -21,18 +30,35 @@ function Back() {
   );
 }
 
-/** Nice, with who said it. Optimistic: the tap shows at once and comes back off if it fails. */
+/** Quick golf reactions, with who tapped them. Optimistic: shows at once and rolls back on failure. */
 function NiceBar({ post, initial, names }: { post: string; initial: Reaction[]; names: Map<string, string> }) {
   const [reactions, setReactions] = useState(initial);
   const [err, setErr] = useState('');
-  const { count, mine } = reactionsFor(post, reactions, me());
-  const who = reactions.map((r) => (r.user_id === me() ? 'You' : (names.get(r.user_id) ?? 'A teammate')));
+  const curMe = me();
+  const breakdown = reactionsBreakdown(post, reactions, curMe);
+  const activeWho = breakdown
+    .filter((b) => b.count > 0)
+    .map(
+      (b) =>
+        `${b.label}: ${b.users.map((u) => (u === curMe ? 'You' : (names.get(u) ?? 'A teammate'))).join(', ')}`,
+    );
 
-  const toggle = async () => {
+  const toggle = async (kind: ReactionKind) => {
     const before = reactions;
-    setReactions(mine ? reactions.filter((r) => r.user_id !== me()) : [...reactions, { post, user_id: me() }]);
+    const key = reactionPostKey(post, kind);
+    const existingMine = reactions.filter((r) => r.user_id === curMe && parseReactionKind(post, r.post) === kind);
+    const turningOff = existingMine.length > 0;
+    setReactions(
+      turningOff
+        ? reactions.filter((r) => !(r.user_id === curMe && parseReactionKind(post, r.post) === kind))
+        : [...reactions, { post: key, user_id: curMe }],
+    );
     try {
-      await setReaction(post, !mine);
+      if (turningOff) {
+        for (const row of existingMine) await setReaction(row.post, false);
+      } else {
+        await setReaction(key, true);
+      }
     } catch (e) {
       setReactions(before);
       setErr(e instanceof Error ? e.message : 'Could not save that.');
@@ -41,10 +67,21 @@ function NiceBar({ post, initial, names }: { post: string; initial: Reaction[]; 
 
   return (
     <div className="post-nice">
-      <button className={mine ? 'feed-react on' : 'feed-react'} aria-pressed={mine} onClick={() => void toggle()}>
-        Nice{count ? ` · ${count}` : ''}
-      </button>
-      {who.length > 0 && <span className="small muted">{who.join(', ')}</span>}
+      <div className="tm-reacts" role="group" aria-label="Quick reactions">
+        {breakdown.map((b) => (
+          <button
+            key={b.kind}
+            type="button"
+            className={b.mine ? 'feed-react on' : 'feed-react'}
+            aria-pressed={b.mine}
+            onClick={() => void toggle(b.kind)}
+          >
+            {b.label}
+            {b.count ? ` · ${b.count}` : ''}
+          </button>
+        ))}
+      </div>
+      {activeWho.length > 0 && <span className="small muted">{activeWho.join(' · ')}</span>}
       {err && <span className="small neg">{err}</span>}
     </div>
   );

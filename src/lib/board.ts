@@ -191,6 +191,30 @@ export const BOARDS: BoardDef[] = [
     },
     fmt: fmtMinutes,
   },
+  {
+    key: 'improved',
+    label: 'Most improved',
+    says: 'Strokes gained per 18 in your newer rounds in the window against your earlier ones.',
+    unit: 'SG jump / rd',
+    lowBetter: false,
+    kind: 'rounds',
+    score: (rs) => {
+      const valid = rs
+        .filter((r) => r.played_on && r.sg !== null && (r.holes_played ?? 0) > 0)
+        .sort((a, b) => a.played_on!.localeCompare(b.played_on!));
+      if (valid.length < 3) return null;
+      const split = Math.floor(valid.length / 2);
+      const early = valid.slice(0, split);
+      const late = valid.slice(split);
+      const per18 = (xs: TeamRound[]) => {
+        const h = xs.reduce((s, r) => s + r.holes_played!, 0);
+        return h > 0 ? (xs.reduce((s, r) => s + r.sg!, 0) / h) * 18 : 0;
+      };
+      const delta = per18(late) - per18(early);
+      return { v: delta, n: `${late.length} new vs ${early.length} prior` };
+    },
+    fmt: (v) => `${v >= 0 ? '+' : '−'}${Math.abs(v).toFixed(2)}`,
+  },
 ];
 
 export interface BoardRow {
@@ -256,4 +280,188 @@ export function board(
       return { user, value, place, empty, moved: place !== null && before !== null ? before - place : null };
     })
     .sort((a, b) => (a.place ?? 999) - (b.place ?? 999));
+}
+
+/** Monday YYYY-MM-DD in UTC for a timestamp. */
+export function mondayOf(now: number): string {
+  const d = new Date(now);
+  const day = (d.getUTCDay() + 6) % 7;
+  const mon = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() - day);
+  return iso(mon);
+}
+
+function addDaysIso(dateIso: string, days: number): string {
+  const t = Date.parse(`${dateIso}T00:00:00Z`) + days * DAY;
+  return iso(t);
+}
+
+function hashSeed(str: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < str.length; i++) {
+    h = Math.imul(h ^ str.charCodeAt(i), 16777619);
+  }
+  return h >>> 0;
+}
+
+const CROWN_ROTATION = ['six', 'bounce', 'lag', 'test', 'time'] as const;
+
+/** Sprint score for a 7-day Monday–Sunday challenge (requires 4 tries on rate boards so 1–2 rounds qualify). */
+function sprintScore(key: string, rs: TeamRound[], ps: TeamPracticeRow[]): { v: number; n: string } | null {
+  if (key === 'six') {
+    const band = holesOf(rs).filter((h) => h.d !== null && h.d >= 5 && h.d <= 7);
+    if (band.length < 4) return null;
+    const good = band.filter((h) => h.p === 1).length;
+    return { v: good / band.length, n: `${good} of ${band.length}` };
+  }
+  if (key === 'bounce') {
+    const { n, good } = bounceBack(rs);
+    if (n < 3) return null;
+    return { v: good / n, n: `${good} of ${n}` };
+  }
+  if (key === 'lag') {
+    const band = holesOf(rs).filter((h) => h.d !== null && h.d >= 30);
+    if (band.length < 4) return null;
+    const good = band.filter((h) => h.p <= 2).length;
+    return { v: good / band.length, n: `${good} of ${band.length}` };
+  }
+  const def = BOARDS.find((b) => b.key === key);
+  return def ? def.score(rs, ps) : null;
+}
+
+export interface CrownLeader {
+  user: string;
+  formatted: string;
+  detail: string;
+  tied: boolean;
+}
+
+export interface WeeklyCrownState {
+  def: BoardDef;
+  monday: string;
+  daysLeft: number;
+  leader: CrownLeader | null;
+  lastWeekDef: BoardDef;
+  lastWeekWinner: CrownLeader | null;
+}
+
+function topInSpan(
+  def: BoardDef,
+  players: string[],
+  rounds: TeamRound[],
+  practice: TeamPracticeRow[],
+  from: string,
+  to: string,
+): CrownLeader | null {
+  const inR = rounds.filter((r) => r.played_on && r.played_on >= from && r.played_on < to);
+  const inP = practice.filter((p) => p.played_on >= from && p.played_on < to);
+  const scored = players
+    .map((user) => ({
+      user,
+      val: sprintScore(
+        def.key,
+        inR.filter((r) => r.user_id === user),
+        inP.filter((p) => p.user_id === user),
+      ),
+    }))
+    .filter((x): x is { user: string; val: { v: number; n: string } } => x.val !== null)
+    .sort((a, b) => (def.lowBetter ? a.val.v - b.val.v : b.val.v - a.val.v));
+  if (!scored.length) return null;
+  const best = scored[0];
+  const tied = scored.length > 1 && scored[1].val.v === best.val.v;
+  return {
+    user: best.user,
+    formatted: def.fmt(best.val.v),
+    detail: best.val.n,
+    tied,
+  };
+}
+
+/**
+ * Monday–Sunday Weekly Crown: picks one challenge per week, resets Monday morning so nobody stays
+ * buried, and crowns last week's winner.
+ */
+export function weeklyCrown(
+  players: string[],
+  rounds: TeamRound[],
+  practice: TeamPracticeRow[],
+  now = Date.now(),
+): WeeklyCrownState {
+  const monday = mondayOf(now);
+  const nextMonday = addDaysIso(monday, 7);
+  const prevMonday = addDaysIso(monday, -7);
+
+  const weekIdx = Math.floor(Date.parse(`${monday}T00:00:00Z`) / (7 * DAY));
+  const curKey = CROWN_ROTATION[((weekIdx % CROWN_ROTATION.length) + CROWN_ROTATION.length) % CROWN_ROTATION.length];
+  const prevKey =
+    CROWN_ROTATION[(((weekIdx - 1) % CROWN_ROTATION.length) + CROWN_ROTATION.length) % CROWN_ROTATION.length];
+
+  const def = BOARDS.find((b) => b.key === curKey)!;
+  const lastWeekDef = BOARDS.find((b) => b.key === prevKey)!;
+  const d = new Date(now);
+  const dayOfWk = (d.getUTCDay() + 6) % 7; // 0 Mon .. 6 Sun
+  const daysLeft = 7 - dayOfWk;
+
+  return {
+    def,
+    monday,
+    daysLeft,
+    leader: topInSpan(def, players, rounds, practice, monday, nextMonday),
+    lastWeekDef,
+    lastWeekWinner: topInSpan(lastWeekDef, players, rounds, practice, prevMonday, monday),
+  };
+}
+
+export interface WeeklyMatchup {
+  a: string;
+  b: string;
+  aVal: { v: number; formatted: string; n: string } | null;
+  bVal: { v: number; formatted: string; n: string } | null;
+  leader: string | null;
+}
+
+/**
+ * Deterministic Monday-seeded 1v1 pairings on this week's Crown metric. Every player sees the
+ * exact same head-to-head pairings all week.
+ */
+export function weeklyMatchups(
+  players: string[],
+  rounds: TeamRound[],
+  practice: TeamPracticeRow[],
+  now = Date.now(),
+): { def: BoardDef; pairs: WeeklyMatchup[] } {
+  const { def, monday } = weeklyCrown(players, rounds, practice, now);
+  const nextMonday = addDaysIso(monday, 7);
+  if (players.length < 2) return { def, pairs: [] };
+
+  const ordered = [...players].sort(
+    (x, y) => hashSeed(`${monday}:${x}`) - hashSeed(`${monday}:${y}`) || x.localeCompare(y),
+  );
+  const inR = rounds.filter((r) => r.played_on && r.played_on >= monday && r.played_on < nextMonday);
+  const inP = practice.filter((p) => p.played_on >= monday && p.played_on < nextMonday);
+  const valOf = (u: string) => {
+    const sc = sprintScore(
+      def.key,
+      inR.filter((r) => r.user_id === u),
+      inP.filter((p) => p.user_id === u),
+    );
+    return sc ? { v: sc.v, formatted: def.fmt(sc.v), n: sc.n } : null;
+  };
+
+  const pairs: WeeklyMatchup[] = [];
+  for (let i = 0; i + 1 < ordered.length; i += 2) {
+    const a = ordered[i];
+    const b = ordered[i + 1];
+    const aVal = valOf(a);
+    const bVal = valOf(b);
+    let leader: string | null = null;
+    if (aVal && bVal && aVal.v !== bVal.v) {
+      leader = (def.lowBetter ? aVal.v < bVal.v : aVal.v > bVal.v) ? a : b;
+    } else if (aVal && !bVal) {
+      leader = a;
+    } else if (bVal && !aVal) {
+      leader = b;
+    }
+    pairs.push({ a, b, aVal, bVal, leader });
+  }
+  return { def, pairs };
 }
