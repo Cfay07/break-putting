@@ -101,17 +101,10 @@ export function MomentMark({ kind }: { kind: MomentKind | 'oneputts' }) {
     case 'lag':
       return (
         <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true">
-          <circle cx="19" cy="15" r="10.5" fill="none" stroke={INK} strokeWidth="1.6" strokeDasharray="2.7 2.7" />
-          <path
-            d="M19 16.5V8 M19 8.4l4.6 1.9L19 12.2"
-            fill="none"
-            stroke={INK}
-            strokeWidth="1.6"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-          <path d="M2.2 25.5 C 5.8 19.5, 9.6 18.2, 13.6 18.2" fill="none" stroke={INK} strokeWidth="1.7" strokeLinecap="round" />
-          <circle cx="14.2" cy="18.2" r="2.2" fill={INK} />
+          <circle cx="16" cy="16" r="13" fill="none" stroke={INK} strokeWidth="1.7" />
+          <circle cx="16" cy="16" r="7.6" fill="none" stroke={INK} strokeWidth="1.5" strokeDasharray="2.5 2.5" />
+          <circle cx="16" cy="16" r="1.9" fill={INK} />
+          <circle cx="20.2" cy="19.8" r="2.3" fill={COPPER} stroke="var(--card)" strokeWidth="1.4" />
         </svg>
       );
   }
