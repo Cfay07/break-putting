@@ -335,6 +335,8 @@ export interface AppState {
   favCourses?: string[];
   /** Compressed square profile photo data URL, synced with account settings. */
   avatar?: string;
+  /** Personal scouting notes per course and green ("slug::hole"), synced with account settings. */
+  greenNotes?: Record<string, string>;
   /** Drill sets. Kept apart from rounds so nothing that reads a round can ever read these. */
   practice: PracticeSet[];
   /** Drills you built or imported, and your edited copies of anyone else's. */

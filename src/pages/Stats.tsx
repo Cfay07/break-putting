@@ -9,8 +9,8 @@ import { fitMakeModel } from '../lib/makeability';
 import { formTrial } from '../lib/formTrial';
 import { formBand, formOf, strokeJudged } from '../lib/form';
 import { readBias, beatSpread } from '../lib/xp';
-import { byStretch, byTrueness, conversion, tournamentVsCasual } from '../lib/situations';
-import { CompareRows, CompareTable } from '../components/CompareTable';
+import { byDayOfWeek, byStretch, byTimeOfDay, byTrueness, conversion, tournamentVsCasual } from '../lib/situations';
+import { CompareRows, CompareTable, RoundSplitRows } from '../components/CompareTable';
 import { DistanceTable } from '../components/DistanceTable';
 import { InsightList } from '../components/InsightList';
 import { LagMap } from '../components/LagMap';
@@ -241,6 +241,8 @@ function RoundStats({ topic }: { topic?: Topic }) {
     [rounds, state.baseline],
   );
   const stretches = useMemo(() => byStretch(rounds, state.baseline), [rounds, state.baseline]);
+  const byDay = useMemo(() => byDayOfWeek(rounds, state.baseline), [rounds, state.baseline]);
+  const byTime = useMemo(() => byTimeOfDay(rounds, state.baseline), [rounds, state.baseline]);
   const taggedRounds = useMemo(
     () => rounds.filter((r) => r.holes.some((h) => h.putts.some((p) => p.missSide))).length,
     [rounds],
@@ -1713,6 +1715,36 @@ function RoundStats({ topic }: { topic?: Topic }) {
                     number, from every round that played them.
                   </p>
                 </>
+              )}
+              {byDay.days.length > 0 && (
+                <>
+                  <h2>By day</h2>
+                  <RoundSplitRows
+                    lines={[...byDay.split, ...byDay.days]}
+                    dividerAfter={byDay.split.length > 0 ? byDay.split.length : undefined}
+                  />
+                  <p className="small muted" style={{ margin: '8px 0 0' }}>
+                    Per 18 holes across the rounds in the filter, so nine-hole rounds sit fairly beside eighteens.
+                    Weekdays are Monday through Friday; weekends are Saturday and Sunday.
+                  </p>
+                </>
+              )}
+              <h2>Time of day</h2>
+              {byTime.lines.length > 0 ? (
+                <>
+                  <RoundSplitRows lines={byTime.lines} />
+                  <p className="small muted" style={{ margin: '8px 0 0' }}>
+                    Morning is before 11 am, Midday 11 am to 3 pm, Late 3 pm and on.
+                    {byTime.timedRounds < byTime.totalRounds
+                      ? ` From ${byTime.timedRounds} of ${byTime.totalRounds} rounds started live on the course — imported rounds only carry a date.`
+                      : ' From when each round was started on the course.'}
+                  </p>
+                </>
+              ) : (
+                <p className="small muted" style={{ margin: '0 0 8px' }}>
+                  No tee times on these rounds yet — imported rounds only carry a date. Rounds you start live on the
+                  course record their start time automatically.
+                </p>
               )}
               <h2>Hole by hole</h2>
               {holes && (

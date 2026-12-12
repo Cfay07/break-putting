@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEven
 import { greenSize, readLine, type GreenMap, type MapPin } from '../lib/greens';
 import { HEIGHT_RAMP, SLOPE_BANDS, buildField, relief, type GreenView } from '../lib/greenBook';
 import { frameFor, paintPage, paintPutt, readInk, toGreen } from '../lib/greenPaint';
+import { GreenNoteBox } from './GreenNoteBox';
 import { Sheet } from './Sheet';
 
 const VIEWS: [GreenView, string][] = [
@@ -112,12 +113,14 @@ export function GreenSheet({
   map,
   title,
   source,
+  noteKey,
   onUse,
   onClose,
 }: {
   map: GreenMap;
   title: string;
   source: string;
+  noteKey?: string | null;
   /** Logging only: puts the distance in the box and keeps the spots on the putt. */
   onUse?: (pin: MapPin, feet: number) => void;
   onClose: () => void;
@@ -331,6 +334,7 @@ export function GreenSheet({
           </button>
         )}
       </div>
+      <GreenNoteBox noteKey={noteKey} />
       <p className="small muted gm-note">
         {NOTES[view]} Squares are 1 yard, and the numbers down the sides are yards from the front. From {source} and
         OpenStreetMap outlines; not checked against this green yet.

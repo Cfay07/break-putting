@@ -4,13 +4,13 @@ import { CountMark, MomentMark } from './MomentMark';
  * records in one round never wear the same icon, and a record about lag or par saves borrows the
  * mark its moment already uses.
  */
-type Kind = 'birdie' | 'burger' | 'read' | 'three' | 'cup' | 'face' | 'flag' | 'gained' | 'tally' | 'ruler' | 'longest' | 'gate' | 'pace';
+type Kind = 'birdie' | 'par' | 'burger' | 'read' | 'three' | 'cup' | 'face' | 'flag' | 'gained' | 'tally' | 'ruler' | 'longest' | 'gate' | 'pace';
 
 const KIND: Record<string, Kind> = {
   birdies: 'birdie',
   score: 'birdie',
-  pars: 'birdie',
-  par: 'birdie',
+  pars: 'par',
+  par: 'par',
   nodouble: 'burger',
   reads: 'read',
   threes: 'three',
@@ -68,11 +68,29 @@ function NoDoubles() {
   );
 }
 
+/** Par or better: a heavy scoreboard equals sign, paired with a count on Most pars or better. */
+function ParMark({ compact }: { compact?: boolean }) {
+  if (compact) {
+    return (
+      <svg className="rm-par" width="16" height="16" viewBox="0 0 20 18" aria-hidden="true">
+        <rect x="2" y="4.5" width="16" height="3.2" rx="1.6" fill="currentColor" />
+        <rect x="2" y="10.5" width="16" height="3.2" rx="1.6" fill="currentColor" />
+      </svg>
+    );
+  }
+  return (
+    <svg className="rm" width="26" height="24" viewBox="0 0 28 24" aria-hidden="true">
+      <rect x="5.5" y="6.8" width="17" height="3.5" rx="1.75" fill="currentColor" />
+      <rect x="5.5" y="13.7" width="17" height="3.5" rx="1.75" fill="currentColor" />
+    </svg>
+  );
+}
+
 const LINE = { fill: 'none', stroke: 'currentColor', strokeWidth: 1.8, strokeLinecap: 'round', strokeLinejoin: 'round' } as const;
 
 export function RecordMark({ metric, n }: { metric: string; n?: number | string }) {
   const kind = KIND[metric] ?? 'cup';
-  if (metric === 'birdies' && typeof n === 'number') return <CountMark kind="birdie" n={n} />;
+  if (metric === 'birdies') return typeof n === 'number' ? <CountMark kind="birdie" n={n} /> : <MomentMark kind="birdie" />;
   if (MOMENT[metric]) return <MomentMark kind={MOMENT[metric]} />;
   if (DISTANCE[metric])
     return (
@@ -81,10 +99,19 @@ export function RecordMark({ metric, n }: { metric: string; n?: number | string 
       </span>
     );
   if (kind === 'burger') return <NoDoubles />;
+  if (kind === 'par')
+    return typeof n === 'number' ? (
+      <span className="mark-count" aria-hidden="true">
+        <ParMark compact />
+        <b className="num">{n}</b>
+      </span>
+    ) : (
+      <ParMark />
+    );
   if (kind === 'birdie')
     return (
       <span className="rm-birdie num" aria-hidden="true">
-        {n ?? ''}
+        {n ?? 'E'}
       </span>
     );
   return (
@@ -112,8 +139,9 @@ export function RecordMark({ metric, n }: { metric: string; n?: number | string 
       )}
       {kind === 'face' && (
         <>
-          <rect x="5" y="7" width="18" height="10" rx="2.5" fill="none" stroke="currentColor" strokeWidth="1.8" />
-          <circle cx="14" cy="12" r="2.4" fill="currentColor" />
+          <rect x="3" y="7" width="22" height="10" rx="2.2" fill="none" stroke="currentColor" strokeWidth="1.8" />
+          <path d="M8.5 7.5 V16.5 M19.5 7.5 V16.5" stroke="currentColor" strokeWidth="1.4" />
+          <circle cx="14" cy="12" r="2.5" fill="var(--accent)" />
         </>
       )}
       {kind === 'flag' && <path d="M9 21V3M9 4h11l-3 4 3 4H9" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" />}
@@ -132,9 +160,11 @@ export function RecordMark({ metric, n }: { metric: string; n?: number | string 
       )}
       {kind === 'longest' && (
         <>
-          <circle cx="4.5" cy="12" r="2.6" fill="currentColor" />
-          <path d="M9.5 12h9" {...LINE} strokeWidth="2" strokeDasharray="0.1 3.2" />
-          <circle cx="23" cy="12" r="3.8" {...LINE} />
+          <circle cx="4" cy="18.5" r="2.5" fill="currentColor" />
+          <path d="M8 18 C 13 16.5, 16.5 16.5, 19.5 17" {...LINE} strokeDasharray="2.2 2.8" />
+          <ellipse cx="23" cy="18" rx="3.2" ry="1.6" fill="none" stroke="currentColor" strokeWidth="1.6" />
+          <path d="M23 17.5 V4.2" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+          <path d="M23 4.2 L27.5 6.6 L23 9 Z" fill="var(--accent)" />
         </>
       )}
       {kind === 'gate' && (
@@ -147,8 +177,9 @@ export function RecordMark({ metric, n }: { metric: string; n?: number | string 
       )}
       {kind === 'pace' && (
         <>
-          <path d="M2.5 8h9 M2.5 12h11 M2.5 16h9" {...LINE} />
-          <circle cx="20.5" cy="12" r="4" fill="currentColor" />
+          <path d="M9.2 3 H18.8 L23 21 H5 Z M6.6 17 H21.4" {...LINE} />
+          <path d="M14 17 L21.5 5" {...LINE} strokeWidth="2" />
+          <circle cx="19" cy="9" r="2.4" fill="var(--accent)" />
         </>
       )}
     </svg>

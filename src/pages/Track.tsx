@@ -8,7 +8,9 @@ import { ReadBreak } from '../components/ReadBreak';
 import { StrokeTags } from '../components/StrokeTags';
 import { TrackCard } from '../components/TrackCard';
 import { Sheet } from '../components/Sheet';
+import { GreenNoteBox } from '../components/GreenNoteBox';
 import { GreenOutline, GreenSheet } from '../components/GreenSheet';
+import { greenNoteForHole } from '../lib/greenNotes';
 import { dirsFromPin, greenKey, loadGreens, type GreenSet } from '../lib/greens';
 import { go, replaceRoute } from '../lib/router';
 import { ZONE_RANGE } from '../lib/pinpoint';
@@ -75,6 +77,7 @@ export function Track() {
   const [moreFor, setMoreFor] = useState<string | null>(null);
   const [allOpen, setAllOpen] = useState(false);
   const [greenOpen, setGreenOpen] = useState(false);
+  const [noteOpen, setNoteOpen] = useState(false);
   // Green maps are a casual-round extra: tournament rounds never load them (Rules of Golf 4.3).
   const [greens, setGreens] = useState<GreenSet | null>(null);
   const mapsAllowed = !!round && !round.competitive && !round.practice;
@@ -296,6 +299,17 @@ export function Track() {
         )}
       </div>
 
+      {!practice && (() => {
+        const nk = greenNoteForHole(round, track.hole, round.holeCount === 9);
+        const saved = nk ? state.greenNotes?.[nk] : undefined;
+        return saved ? (
+          <button type="button" className="trk-note-bar" onClick={() => setNoteOpen(true)}>
+            <b>Note</b>
+            <span>{saved}</span>
+          </button>
+        ) : null;
+      })()}
+
       {!hasPars && !practice && (
         <button className="btn btn-ghost btn-wide" style={{ marginTop: 12 }} onClick={() => setCourseOpen(true)}>
           Add the course to fill in pars
@@ -383,6 +397,19 @@ export function Track() {
               <button type="button" className={track.pin ? 'trk-chip trk-green on' : 'trk-chip trk-green'} onClick={() => setGreenOpen(true)}>
                 <GreenOutline map={greenMap} size={20} />
                 Green
+              </button>
+            )}
+            {!practice && greenNoteForHole(round, track.hole, round.holeCount === 9) && (
+              <button
+                type="button"
+                className={
+                  state.greenNotes?.[greenNoteForHole(round, track.hole, round.holeCount === 9)!]
+                    ? 'trk-chip on'
+                    : 'trk-chip'
+                }
+                onClick={() => setNoteOpen(true)}
+              >
+                Note
               </button>
             )}
           </div>
@@ -609,6 +636,7 @@ export function Track() {
           map={greenMap}
           title={`Hole ${track.hole}${greenName && /\D/.test(greenName) ? ` · ${greenName}` : ''}`}
           source={greens.source}
+          noteKey={greenNoteForHole(round, track.hole, round.holeCount === 9)}
           onUse={
             track.phase === 'distance'
               ? (pin, feet) => {
@@ -619,6 +647,12 @@ export function Track() {
           }
           onClose={() => setGreenOpen(false)}
         />
+      )}
+
+      {noteOpen && !practice && (
+        <Sheet title={`Hole ${track.hole} note`} onClose={() => setNoteOpen(false)}>
+          <GreenNoteBox noteKey={greenNoteForHole(round, track.hole, round.holeCount === 9)} autoFocus />
+        </Sheet>
       )}
 
       {allOpen && (

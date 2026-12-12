@@ -62,6 +62,7 @@ export type Action =
   | { t: 'setQuietTrack'; on: boolean }
   | { t: 'setGoals'; goals: Goal[] }
   | { t: 'setAvatar'; avatar?: string }
+  | { t: 'setGreenNote'; key: string; text: string }
   | { t: 'toggleFavCourse'; id: string }
   | { t: 'setQuickTags'; on: boolean }
   | { t: 'addPracticeSet'; set: PracticeSet }
@@ -406,6 +407,13 @@ export function reducer(state: AppState, a: Action): AppState {
     case 'setAvatar':
       return { ...state, avatar: a.avatar || undefined, settingsUpdated: now() };
 
+    case 'setGreenNote': {
+      const next = { ...(state.greenNotes ?? {}) };
+      if (a.text.trim()) next[a.key] = a.text;
+      else delete next[a.key];
+      return { ...state, greenNotes: next, settingsUpdated: now() };
+    }
+
     case 'addPracticeSet':
       return { ...state, practice: [...state.practice, { ...a.set, updated: now() }] };
 
@@ -605,6 +613,10 @@ export function reducer(state: AppState, a: Action): AppState {
           takeSettings && settings.avatar !== undefined
             ? (settings.avatar || undefined)
             : state.avatar,
+        greenNotes:
+          takeSettings && settings.greenNotes !== undefined
+            ? settings.greenNotes
+            : state.greenNotes,
         settingsUpdated: takeSettings ? settings.updated : state.settingsUpdated,
       };
     }

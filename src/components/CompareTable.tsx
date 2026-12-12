@@ -86,3 +86,55 @@ export function CompareRows({ lines }: { lines: GroupLine[] }) {
     </div>
   );
 }
+
+const fmtToPar = (v: number | null) => {
+  if (v === null) return '--';
+  return Number(v.toFixed(1)) === 0 ? 'E' : signed(v, 1);
+};
+
+/**
+ * Full-round splits (weekdays vs weekends, days of the week, time of day), scaled per 18 holes so
+ * nines and eighteens sit together fairly. Shows To par whenever any row in the table carries scores.
+ */
+export function RoundSplitRows({
+  lines,
+  dividerAfter,
+}: {
+  lines: GroupLine[];
+  dividerAfter?: number;
+}) {
+  const hasPar = lines.some((l) => l.toPar !== null);
+  return (
+    <div className="table-wrap">
+      <table className="compare compare-split">
+        <thead>
+          <tr>
+            <th />
+            {hasPar && <th>To par</th>}
+            <th>Putts</th>
+            <th>Gained</th>
+            <th>3–10 ft</th>
+          </tr>
+        </thead>
+        <tbody>
+          {lines.map((l, i) => (
+            <tr key={l.label} className={dividerAfter !== undefined && i === dividerAfter ? 'compare-sep' : undefined}>
+              <td>
+                {l.label}
+                <small className="compare-n">
+                  {l.rounds} {l.rounds === 1 ? 'round' : 'rounds'}
+                </small>
+              </td>
+              {hasPar && <td className="num">{fmtToPar(l.toPar)}</td>}
+              <td className="num">{l.putts === null ? '--' : l.putts.toFixed(1)}</td>
+              <td className={l.sg === null ? 'num' : l.sg >= 0 ? 'num pos' : 'num neg'}>
+                {l.sg === null ? '--' : signed(l.sg, 1)}
+              </td>
+              <td className="num">{pct(l.short.made, l.short.tried)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}

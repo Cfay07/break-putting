@@ -245,12 +245,21 @@ export function NewRoundSheet({ onClose }: { onClose: () => void }) {
                 </div>
               ))
             ))}
-          {hasGreens(course.id, course.name) && (
-            <button type="button" className="nr-scout" onClick={() => setBookOpen(true)}>
-              Scout the greens ›
-            </button>
+          <button type="button" className="nr-scout" onClick={() => setBookOpen(true)}>
+            {hasGreens(course.id, course.name) ? 'Scout the greens ›' : 'Green notes ›'}
+          </button>
+          {bookOpen && (
+            <GreensBook
+              courseId={course.id}
+              name={course.name}
+              holeCount={holeCount}
+              pars={parsForRound}
+              firstNine={nineNames.first.trim() || undefined}
+              secondNine={nineNames.second.trim() || undefined}
+              nineOnly={choice.nineOnly}
+              onClose={() => setBookOpen(false)}
+            />
           )}
-          {bookOpen && <GreensBook courseId={course.id} name={course.name} onClose={() => setBookOpen(false)} />}
           <div className={byNines ? 'nr-tee-row' : undefined}>
             {byNines && <span>Tees</span>}
             <div className="nr-tees">

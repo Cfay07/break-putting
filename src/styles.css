@@ -3807,6 +3807,8 @@ button.tile:active { filter: brightness(0.97); }
 .topic-page .tally-table td:first-child { color: var(--ink); }
 .topic-page .tally-table th .tag { font-family: var(--label); font-size: 12px; letter-spacing: 0; text-transform: none; }
 .topic-page .compare-n { display: inline; margin-left: 4px; font-family: var(--body); font-size: 11px; font-weight: 600; color: var(--ink-3); }
+.topic-page .compare-split .compare-n { display: block; margin-left: 0; margin-top: 1px; }
+.compare-split tr.compare-sep td { border-top: 1.5px solid rgb(var(--ink-rgb) / 0.24); }
 .th-vs { margin-top: 20px; align-items: end; }
 .th-vs .th + .th .th-v { font-size: 48px; color: var(--ink-2); }
 .strike-tiles { display: grid; grid-template-columns: 1fr 1.5fr 1fr; gap: 8px; margin-top: 14px; }
@@ -4400,7 +4402,7 @@ div.story-row { cursor: default; }
 .story-row > i { display: none; }
 .story-row > .story-mark { flex: 0 0 42px; flex-direction: row; align-items: center; display: flex; justify-content: center; color: var(--ink); }
 .rm-dist { font-family: var(--display); font-size: 11.5px; font-weight: 800; fill: currentColor; }
-.rm-pill { display: inline-flex; align-items: center; justify-content: center; min-width: 28px; height: 22px; padding: 0 7px; border: 1.7px solid currentColor; border-radius: 999px; font-family: var(--display); font-size: 11.5px; font-weight: 800; line-height: 1; letter-spacing: 0.01em; white-space: nowrap; }
+.rm-pill { display: inline-flex; align-items: center; justify-content: center; min-width: 28px; height: 22px; padding: 0 7px; border: 1.7px solid currentColor; border-radius: 5px; font-family: var(--display); font-size: 11.5px; font-weight: 800; line-height: 1; letter-spacing: 0.01em; white-space: nowrap; }
 .rm-birdie { display: inline-flex; align-items: center; justify-content: center; min-width: 24px; height: 24px; padding: 0 4px; border: 1.8px solid currentColor; border-radius: 999px; font-family: var(--display); font-size: 13px; font-weight: 800; }
 .story-what { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
 .story-badge { flex: 0 0 auto; min-width: 40px; height: 26px; padding: 0 10px; display: inline-flex; align-items: center; justify-content: center; gap: 1px; border-radius: 999px; background: rgb(var(--ink-rgb) / 0.07); font-style: normal; font-family: var(--display); font-size: 16px; font-weight: 800; color: var(--ink); }
@@ -5093,9 +5095,10 @@ div.story-row { cursor: default; }
 .rank-history span { font-family: var(--label); font-size: 16px; font-weight: 700; }
 .rank-history small { flex: 1; font-size: 13px; color: var(--ink-2); }
 
-/* A mark with its count: the birdie head and a 3, an eagle and a 2. */
+/* A mark with its count: the birdie head and a 3, an eagle and a 2, or = and 14 pars. */
 .mark-count { display: inline-flex; align-items: center; gap: 2px; }
 .mark-count svg { width: 22px; height: auto; }
+.mark-count svg.rm-par { width: 16px; }
 .mark-count b { font-family: var(--display); font-size: 19px; font-weight: 800; line-height: 1; color: var(--ink); }
 
 /* Overcorrecting: the miss on one green steering the next */
@@ -5236,3 +5239,20 @@ div.story-row { cursor: default; }
 .hs-go { flex: 0 0 auto; height: 34px; padding: 0 14px; border: 1.5px solid var(--ink); border-radius: 17px; background: var(--fill); border-color: var(--fill-bd); font-family: var(--label); font-size: 14px; font-weight: 700; color: var(--on-fill); cursor: pointer; touch-action: manipulation; }
 .hs-x { flex: 0 0 34px; height: 34px; border: 0; border-radius: 17px; background: none; color: var(--ink-2); display: flex; align-items: center; justify-content: center; cursor: pointer; touch-action: manipulation; }
 .hs-ios-step svg { display: inline-block; vertical-align: -3px; margin: 0 4px; }
+
+/* Per-hole yardage-book green notes: typed or spoken while scouting, visible on the hole in play. */
+.gn-box { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 8px; }
+.sheet > .gn-box:first-child { margin-top: 0; padding-top: 0; border-top: 0; }
+.gn-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.gn-head > span { font-family: var(--label); font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-2); }
+.gn-btns { display: flex; align-items: center; gap: 6px; }
+.gn-clear { border: 0; background: none; padding: 4px 6px; font-family: var(--label); font-size: 12px; font-weight: 700; color: var(--ink-2); cursor: pointer; }
+.gn-mic { display: inline-flex; align-items: center; gap: 5px; height: 28px; padding: 0 11px; border: 1.5px solid var(--line); border-radius: 999px; background: var(--card); color: var(--ink); font-family: var(--label); font-size: 12.5px; font-weight: 700; cursor: pointer; }
+.gn-mic.on { border-color: var(--accent); background: rgb(var(--accent-rgb) / 0.14); color: var(--accent-ink); }
+.gn-input { width: 100%; min-height: 62px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); color: var(--ink); font: inherit; font-size: 14.5px; line-height: 1.35; resize: vertical; }
+.gn-input:focus { outline: none; border-color: var(--ink); }
+.gb-saved { display: block; margin-top: 2px; font-style: normal; font-size: 13px; font-weight: 600; color: var(--accent-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gb-num { display: flex; align-items: center; justify-content: center; width: 38px; height: 38px; border: 1.5px solid var(--line); border-radius: 10px; font-family: var(--display); font-size: 20px; font-weight: 800; color: var(--ink); }
+.trk-note-bar { display: flex; align-items: baseline; gap: 8px; width: 100%; margin-top: 8px; padding: 9px 12px; border: 1px solid var(--line); border-left: 3px solid var(--accent); border-radius: 10px; background: var(--card); color: var(--ink); text-align: left; font: inherit; cursor: pointer; }
+.trk-note-bar b { flex: 0 0 auto; font-family: var(--label); font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent-ink); }
+.trk-note-bar span { flex: 1; min-width: 0; font-size: 14px; line-height: 1.35; color: var(--ink); }

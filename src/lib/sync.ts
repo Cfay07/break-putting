@@ -40,6 +40,7 @@ export interface Incoming {
     goals?: Goal[];
     favCourses?: string[];
     avatar?: string | null;
+    greenNotes?: Record<string, string>;
     updated: string;
   };
   practice?: PracticeSet[];
@@ -186,6 +187,7 @@ export async function sync(state: AppState): Promise<{ result: SyncResult; incom
             goals: state.goals ?? [],
             favCourses: state.favCourses ?? [],
             avatar: state.avatar ?? null,
+            greenNotes: state.greenNotes ?? {},
           },
           updated_at: state.settingsUpdated,
         },
@@ -225,6 +227,7 @@ export async function sync(state: AppState): Promise<{ result: SyncResult; incom
           goals: settingsRows[0].payload?.goals,
           favCourses: settingsRows[0].payload?.favCourses,
           avatar: settingsRows[0].payload?.avatar,
+          greenNotes: settingsRows[0].payload?.greenNotes,
           updated: settingsRows[0].updated_at,
         }
       : undefined,
