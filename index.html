@@ -37,6 +37,7 @@
             fill="currentColor"
             mask="url(#sp-m)"
           />
+          <circle class="sp-cup" cx="13" cy="83" r="7.7" />
           <circle class="sp-ball" cx="13" cy="83" r="8.5" fill="currentColor" />
         </svg>
       </div>
@@ -57,13 +58,13 @@
           window.__splashReady = Promise.resolve();
           return;
         }
-        var font = document.fonts && document.fonts.load ? document.fonts.load('500 64px "Barlow Condensed"') : Promise.resolve();
+        var font = document.fonts && document.fonts.load ? document.fonts.load('500 80px "Barlow Condensed"') : Promise.resolve();
         window.__splashReady = Promise.race([font, wait(350)]).then(function () {
           s.classList.add('go');
           setTimeout(function () {
             if (document.getElementById('splash')) s.classList.add('wait');
           }, 1500);
-          return wait(950);
+          return wait(1060);
         });
       })();
     </script>

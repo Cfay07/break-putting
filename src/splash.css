@@ -1,6 +1,7 @@
 /*
- * The loading screen in index.html: BREAK rises letter by letter, the "!" draws down like a putt
- * breaking, and the ball drops in. The coach video opens on the same animation
+ * The loading screen in index.html: BREAK rises letter by letter, then a ball rolls down the "!"
+ * the way a putt breaks. It starts straight, loses pace, curves more the slower it gets, and drops
+ * in as the dot. The line it leaves is the "!". The coach video opens on the same animation
  * (coach-video/src/Logo.tsx). Linked from index.html so it shows before the app's code loads.
  */
 @import '@fontsource/barlow-condensed/latin-500.css';
@@ -23,9 +24,9 @@
 .sp-word {
   display: flex;
   align-items: center;
-  gap: 3px;
+  gap: 0.047em;
   font-family: 'Barlow Condensed', system-ui, sans-serif;
-  font-size: 64px;
+  font-size: 80px;
   font-weight: 500;
   letter-spacing: 0.01em;
   line-height: 1;
@@ -42,9 +43,9 @@
   transform: translateY(110%);
 }
 .sp-mark {
-  width: 20px;
-  height: 45px;
-  margin-top: 5px;
+  width: 0.3125em;
+  height: 0.703em;
+  margin-top: 0.078em;
   overflow: visible;
   color: #de8e66;
 }
@@ -55,8 +56,14 @@
   stroke-dasharray: 1 2;
   stroke-dashoffset: 1;
 }
-.sp-ball {
+.sp-ball,
+.sp-cup {
   opacity: 0;
+}
+.sp-cup {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
 }
 
 .splash.go .sp-letters span {
@@ -66,11 +73,15 @@
 .splash.go .sp-letters span:nth-child(3) { animation-delay: 70ms; }
 .splash.go .sp-letters span:nth-child(4) { animation-delay: 105ms; }
 .splash.go .sp-letters span:nth-child(5) { animation-delay: 140ms; }
+/* The putt and the line behind it share one clock, so the line never runs ahead of the ball. */
 .splash.go .sp-spine {
-  animation: sp-draw 330ms cubic-bezier(0.45, 0, 0.2, 1) 210ms forwards;
+  animation: sp-draw 840ms linear 170ms forwards;
 }
 .splash.go .sp-ball {
-  animation: sp-drop 400ms linear 470ms forwards;
+  animation: sp-putt 840ms linear 170ms forwards;
+}
+.splash.go .sp-cup {
+  animation: sp-cup 840ms linear 170ms forwards;
 }
 /* Still waiting on a slow first load: the ball keeps settling, the only thing that moves. */
 .splash.wait .sp-ball {
@@ -85,17 +96,61 @@
 @keyframes sp-rise {
   to { transform: translateY(0); }
 }
-@keyframes sp-draw {
-  to { stroke-dashoffset: 0; }
+/*
+ * Both sets of steps are sampled from the spine in index.html, one every 41 ms: the ball's centre
+ * and how much of the line is drawn behind it. Pace falls off the way a putt's does (half the way
+ * gone in the first third of the time), so the curved end of the line is rolled slowly. The
+ * ball is the cream of a golf ball while it rolls and turns the colour of the "!" as it drops.
+ * After 69% it has run out of line: it drops 21 units into the dot, then settles.
+ */
+@keyframes sp-putt {
+  0% { transform: translate(14.00px, -89.00px); opacity: 0; fill: #f2efe6; }
+  4.93% { transform: translate(14.00px, -80.60px); opacity: 1; }
+  9.86% { transform: translate(14.25px, -72.73px); }
+  14.8% { transform: translate(14.49px, -65.35px); }
+  19.73% { transform: translate(14.25px, -58.49px); }
+  24.66% { transform: translate(13.53px, -52.17px); }
+  29.59% { transform: translate(12.39px, -46.44px); }
+  34.52% { transform: translate(10.91px, -41.30px); }
+  39.46% { transform: translate(9.21px, -36.78px); }
+  44.39% { transform: translate(7.40px, -32.85px); }
+  49.32% { transform: translate(5.60px, -29.49px); }
+  54.25% { transform: translate(3.90px, -26.65px); }
+  59.18% { transform: translate(2.37px, -24.31px); }
+  64.12% { transform: translate(1.05px, -22.43px); }
+  69.05% { transform: translate(0.00px, -21.00px); fill: #f2efe6; }
+  74.21% { transform: translate(0.00px, -18.67px); }
+  79.37% { transform: translate(0.00px, -11.67px); }
+  84.52% { transform: none; fill: currentColor; }
+  88.39% { transform: translate(0.00px, -1.56px); }
+  92.26% { transform: translate(0.00px, -2.20px); }
+  96.13% { transform: translate(0.00px, -1.56px); }
+  100% { transform: none; opacity: 1; fill: currentColor; }
 }
-@keyframes sp-drop {
-  0% { opacity: 0; transform: translateY(-24px); animation-timing-function: cubic-bezier(0.55, 0, 1, 0.45); }
-  12% { opacity: 1; }
-  45% { transform: translateY(0); animation-timing-function: cubic-bezier(0, 0.55, 0.45, 1); }
-  60% { transform: translateY(-5px); animation-timing-function: cubic-bezier(0.55, 0, 1, 0.45); }
-  75% { transform: translateY(0); animation-timing-function: cubic-bezier(0, 0.55, 0.45, 1); }
-  83% { transform: translateY(-1.4px); animation-timing-function: cubic-bezier(0.55, 0, 1, 0.45); }
-  91%, 100% { opacity: 1; transform: translateY(0); }
+@keyframes sp-draw {
+  0% { stroke-dashoffset: 0.9001; }
+  4.93% { stroke-dashoffset: 0.8025; }
+  9.86% { stroke-dashoffset: 0.7108; }
+  14.8% { stroke-dashoffset: 0.6251; }
+  19.73% { stroke-dashoffset: 0.5453; }
+  24.66% { stroke-dashoffset: 0.4714; }
+  29.59% { stroke-dashoffset: 0.4034; }
+  34.52% { stroke-dashoffset: 0.3413; }
+  39.46% { stroke-dashoffset: 0.2851; }
+  44.39% { stroke-dashoffset: 0.2349; }
+  49.32% { stroke-dashoffset: 0.1905; }
+  54.25% { stroke-dashoffset: 0.1521; }
+  59.18% { stroke-dashoffset: 0.1195; }
+  64.12% { stroke-dashoffset: 0.0929; }
+  69.05% { stroke-dashoffset: 0.0722; }
+  74.21% { stroke-dashoffset: 0.0000; }
+  100% { stroke-dashoffset: 0.0000; }
+}
+/* The cup shows while the putt is on its way and is gone once the ball is in it. */
+@keyframes sp-cup {
+  0% { opacity: 0; }
+  12%, 69% { opacity: 0.5; }
+  84.52%, 100% { opacity: 0; }
 }
 @keyframes sp-bob {
   0%, 100% { transform: translateY(0); }
