@@ -419,7 +419,15 @@ export function RoundDetail({ id, openHole }: { id: string; openHole?: number })
         )}
       </div>
       {bookOpen && round.course && (
-        <GreensBook courseId={round.courseId} name={round.course} onClose={() => setBookOpen(false)} />
+        <GreensBook
+          courseId={round.courseId}
+          name={round.course}
+          holeCount={round.holeCount}
+          pars={round.holes.map((h) => h.par ?? 4)}
+          firstNine={round.firstNine}
+          secondNine={round.secondNine}
+          onClose={() => setBookOpen(false)}
+        />
       )}
 
       {!practice && (

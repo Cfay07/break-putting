@@ -101,9 +101,9 @@ export function SetupPills({
             Speed and condition are what you tagged when you started the round
             {shape ? '; slopes come from the green maps for the holes you played, as the slope a putt typically sits on' : ''}.
           </p>
-          {shape && onScout && (
+          {onScout && round.course && (
             <button type="button" className="btn btn-wide" onClick={() => (setOpen(null), onScout())}>
-              Scout the greens
+              {shape ? 'Scout greens & pocket book' : 'Green notes & pocket book'}
             </button>
           )}
         </Sheet>

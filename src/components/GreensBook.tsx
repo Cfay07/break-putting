@@ -1,13 +1,14 @@
 import { useEffect, useMemo, useState } from 'react';
 import { greenNoteForHole, greenNoteKey } from '../lib/greenNotes';
 import { greenShape, greenSize, loadGreens, ROLLING_CM, type GreenSet } from '../lib/greens';
+import { buildPocketEntries, downloadPdfBytes, generatePocketGreenBookPdf, type BookMode } from '../lib/pocketBookPdf';
 import { shortCourse } from '../lib/roundSummary';
 import { useApp } from '../lib/store';
 import { GreenNoteBox } from './GreenNoteBox';
 import { GreenOutline, GreenSheet } from './GreenSheet';
 import { Sheet } from './Sheet';
 
-/** Every green on a course, for scouting before you play. Tap one for the full map and your note. */
+/** Every green on a course, for scouting before you play, plus 1-tap USGA 1:480 pocket book PDF export. */
 export function GreensBook({
   courseId,
   name,
@@ -31,6 +32,9 @@ export function GreensBook({
   const [set, setSet] = useState<GreenSet | null | undefined>(undefined);
   const [open, setOpen] = useState<string | null>(null);
   const [noteHole, setNoteHole] = useState<number | null>(null);
+  const [mode, setMode] = useState<BookMode>('usga');
+  const [exporting, setExporting] = useState(false);
+
   useEffect(() => {
     let live = true;
     loadGreens({ courseId, course: name }).then((s) => live && setSet(s));
@@ -61,6 +65,46 @@ export function GreensBook({
     return [...out.entries()];
   }, [rows]);
 
+  const exportCount = useMemo(
+    () =>
+      set === undefined
+        ? holeCount
+        : buildPocketEntries({
+            courseId,
+            courseName: name,
+            set,
+            holeCount,
+            pars,
+            firstNine,
+            secondNine,
+            nineOnly,
+            greenNotes: state.greenNotes,
+          }).length,
+    [set, courseId, name, holeCount, pars, firstNine, secondNine, nineOnly, state.greenNotes],
+  );
+
+  const exportPdf = async () => {
+    if (exporting || set === undefined) return;
+    setExporting(true);
+    try {
+      const res = await generatePocketGreenBookPdf({
+        courseId,
+        courseName: name,
+        set,
+        holeCount,
+        pars,
+        firstNine,
+        secondNine,
+        nineOnly,
+        greenNotes: state.greenNotes,
+        mode,
+      });
+      downloadPdfBytes(res.pdf, res.filename);
+    } finally {
+      setExporting(false);
+    }
+  };
+
   const shown = open && set ? set.greens[open] : null;
   const noteForHole = (h: number) =>
     greenNoteForHole({ courseId, course: name, firstNine, secondNine, holeCount }, h, nineOnly);
@@ -69,6 +113,34 @@ export function GreensBook({
     <>
       <Sheet title={`${shortCourse(name) || name} greens`} onClose={onClose}>
         {set === undefined && <p className="small muted">Loading the greens…</p>}
+        {set !== undefined && (
+          <div className="gb-print">
+            {set && (
+              <div className="seg seg-quiet" role="group" aria-label="Pocket book rule mode">
+                <button type="button" aria-pressed={mode === 'usga'} onClick={() => setMode('usga')}>
+                  NCAA / USGA 4.3
+                </button>
+                <button type="button" aria-pressed={mode === 'g11'} onClick={() => setMode('g11')}>
+                  G-11 outline
+                </button>
+              </div>
+            )}
+            <button type="button" className="btn btn-primary btn-wide" disabled={exporting} onClick={exportPdf}>
+              {exporting
+                ? `Building ${exportCount} greens…`
+                : set
+                  ? `Download pocket book · all ${exportCount} greens (PDF)`
+                  : `Download pocket notes · all ${exportCount} holes (PDF)`}
+            </button>
+            <small className="gb-print-sub">
+              {set
+                ? mode === 'usga'
+                  ? '4.0 × 5.2 in cards (4 per sheet, 1:480 legal) with LiDAR slopes + your notes.'
+                  : '4.0 × 5.2 in blank 1-yd grid outlines + your notes for strict G-11 events.'
+                : '4.0 × 5.2 in ruled pocket cards (4 per sheet) with your notes.'}
+            </small>
+          </div>
+        )}
         {set === null && (
           <>
             <p className="small muted" style={{ margin: '0 0 10px' }}>
@@ -127,8 +199,8 @@ export function GreensBook({
         ))}
         {set && (
           <p className="small muted gm-note">
-            From {set.source} and OpenStreetMap outlines. Not checked against these greens yet. Maps stay off in
-            tournament rounds; your own notes stay on.
+            From {set.source} and OpenStreetMap outlines. Not checked against these greens yet. Digital maps stay off in
+            tournament rounds; printed 1:480 books and your own notes are tournament-legal.
           </p>
         )}
       </Sheet>

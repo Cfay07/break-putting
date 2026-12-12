@@ -1,12 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
+import { appendGolfSpeech, cleanGolfSpeechChunk, pickBestGolfTranscript } from '../lib/golfVoice';
 import { useApp } from '../lib/store';
 
 interface SpeechAlternative {
   transcript: string;
+  confidence?: number;
 }
 interface SpeechResult {
   isFinal: boolean;
-  0: SpeechAlternative;
+  length: number;
+  [index: number]: SpeechAlternative;
 }
 interface SpeechEvent {
   resultIndex: number;
@@ -16,6 +19,7 @@ interface SpeechInstance {
   lang: string;
   continuous: boolean;
   interimResults: boolean;
+  maxAlternatives: number;
   onresult: ((e: SpeechEvent) => void) | null;
   onerror: (() => void) | null;
   onend: (() => void) | null;
@@ -31,13 +35,15 @@ function speechCtor(): SpeechCtor | null {
 }
 
 /**
- * Your own yardage-book note for one green, typed or dictated by voice. Saved by course + green
- * so a scouting note written before the round shows up on that hole in casual and tournament play.
+ * Your own yardage-book note for one green, typed or dictated by voice. Uses 5-alternative golf
+ * scoring and homophone cleanup ("false front", "tiers", "breaks", "pin", "hole") on both the
+ * Speak mic and keyboard voice typing.
  */
 export function GreenNoteBox({ noteKey, autoFocus }: { noteKey?: string | null; autoFocus?: boolean }) {
   const { state, dispatch } = useApp();
   const saved = noteKey ? (state.greenNotes?.[noteKey] ?? '') : '';
   const [text, setText] = useState(saved);
+  const [interim, setInterim] = useState('');
   const [listening, setListening] = useState(false);
   const recRef = useRef<SpeechInstance | null>(null);
   const textRef = useRef(text);
@@ -66,6 +72,7 @@ export function GreenNoteBox({ noteKey, autoFocus }: { noteKey?: string | null; 
   const toggleSpeak = () => {
     if (listening) {
       recRef.current?.stop();
+      setInterim('');
       setListening(false);
       return;
     }
@@ -74,27 +81,56 @@ export function GreenNoteBox({ noteKey, autoFocus }: { noteKey?: string | null; 
     try {
       const rec = new Ctor();
       rec.lang = 'en-US';
-      rec.continuous = false;
-      rec.interimResults = false;
+      rec.continuous = true;
+      rec.interimResults = true;
+      rec.maxAlternatives = 5;
       rec.onresult = (e) => {
-        const chunks: string[] = [];
+        const finals: string[] = [];
+        const live: string[] = [];
         for (let i = e.resultIndex; i < e.results.length; i++) {
-          const t = e.results[i]?.[0]?.transcript?.trim();
-          if (t) chunks.push(t);
+          const res = e.results[i];
+          if (!res || !res.length) continue;
+          const alts: SpeechAlternative[] = [];
+          for (let k = 0; k < res.length; k++) {
+            if (res[k]?.transcript) alts.push(res[k]);
+          }
+          const picked = pickBestGolfTranscript(alts).trim();
+          if (!picked) continue;
+          if (res.isFinal) finals.push(picked);
+          else live.push(picked);
         }
-        if (!chunks.length) return;
-        const cur = textRef.current.trim();
-        const spoken = chunks.join(' ');
-        save(cur ? `${cur} ${spoken}` : spoken);
+        setInterim(live.length ? cleanGolfSpeechChunk(live.join(' ')) : '');
+        if (finals.length) {
+          const merged = appendGolfSpeech(textRef.current, finals.join(' '));
+          textRef.current = merged;
+          save(merged);
+        }
       };
-      rec.onerror = () => setListening(false);
-      rec.onend = () => setListening(false);
+      rec.onerror = () => {
+        setInterim('');
+        setListening(false);
+      };
+      rec.onend = () => {
+        setInterim('');
+        setListening(false);
+      };
       recRef.current = rec;
       setListening(true);
       rec.start();
     } catch {
+      setInterim('');
       setListening(false);
     }
+  };
+
+  const tidyOnBlur = () => {
+    if (!text.trim()) return;
+    const cleaned = text
+      .split('\n')
+      .map((line) => cleanGolfSpeechChunk(line))
+      .filter(Boolean)
+      .join('\n');
+    if (cleaned !== text) save(cleaned);
   };
 
   return (
@@ -124,7 +160,7 @@ export function GreenNoteBox({ noteKey, autoFocus }: { noteKey?: string | null; 
                   strokeLinecap="round"
                 />
               </svg>
-              {listening ? 'Listening…' : 'Speak'}
+              {listening ? 'Stop' : 'Speak'}
             </button>
           )}
         </div>
@@ -135,8 +171,14 @@ export function GreenNoteBox({ noteKey, autoFocus }: { noteKey?: string | null; 
         autoFocus={autoFocus}
         value={text}
         onChange={(e) => save(e.target.value)}
+        onBlur={tidyOnBlur}
         placeholder="False front, breaks toward the water past the ridge…"
       />
+      {listening && (
+        <p className="gn-live" aria-live="polite">
+          <i>●</i> {interim || 'Listening — talk like normal, golf terms auto-fix…'}
+        </p>
+      )}
     </div>
   );
 }
