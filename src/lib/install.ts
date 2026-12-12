@@ -10,6 +10,11 @@ const listeners = new Set<() => void>();
 const tell = () => listeners.forEach((f) => f());
 
 export function listenForInstall() {
+  const win = window as Window & { __installPrompt?: InstallPrompt };
+  if (win.__installPrompt) {
+    deferred = win.__installPrompt;
+    win.__installPrompt = undefined;
+  }
   window.addEventListener('beforeinstallprompt', (e) => {
     e.preventDefault();
     deferred = e as InstallPrompt;

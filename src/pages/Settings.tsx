@@ -1,7 +1,7 @@
 import { BUILT_IN_COURSES } from '../lib/builtInCourses';
 import { loadImage } from '../lib/avatar';
 import { AvatarCrop } from '../components/AvatarCrop';
-import { canPromptInstall, isIOS, onHomeScreen, promptInstall, refreshApp } from '../lib/install';
+import { canPromptInstall, isIOS, justInstalled, onHomeScreen, promptInstall, refreshApp, subscribeInstall } from '../lib/install';
 import { dedupeCourses } from '../lib/courses';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { go } from '../lib/router';
@@ -805,20 +805,22 @@ function Profile({ onEdit, team }: { onEdit: () => void; team: string | null }) 
 }
 
 function InstallCard() {
+  const [, redraw] = useState(0);
   const [added, setAdded] = useState(false);
-  if (added) return null;
+  useEffect(() => subscribeInstall(() => redraw((n) => n + 1)), []);
+  if (added || justInstalled()) return null;
+  const canPrompt = canPromptInstall();
+  if (!canPrompt && !isIOS()) return null;
   return (
     <div className="card install-card">
       <strong>Put BREAK! on your home screen</strong>
       <p className="small">It opens full screen like an app, and keeps working with no signal on the course.</p>
-      {isIOS() ? (
-        <p className="small install-how">In Safari, tap the Share button, then Add to Home Screen.</p>
-      ) : canPromptInstall() ? (
+      {canPrompt ? (
         <button className="btn btn-primary btn-wide" onClick={() => void promptInstall().then(setAdded)}>
           Add to home screen
         </button>
       ) : (
-        <p className="small install-how">Open your browser menu and tap Install app or Add to Home screen.</p>
+        <p className="small install-how">In Safari, tap the Share button, then Add to Home Screen.</p>
       )}
     </div>
   );

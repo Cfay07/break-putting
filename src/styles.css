@@ -5232,7 +5232,6 @@ div.story-row { cursor: default; }
 .hs-what { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
 .hs-what strong { font-family: var(--label); font-size: 15px; font-weight: 700; color: var(--ink); }
 .hs-what small { font-size: 13px; line-height: 17px; color: var(--ink-2); }
-.hs-go { flex: 0 0 auto; height: 34px; padding: 0 14px; border: 1.5px solid var(--ink); border-radius: 17px; background: none; font-family: var(--label); font-size: 14px; font-weight: 700; color: var(--ink); cursor: pointer; touch-action: manipulation; }
+.hs-go { flex: 0 0 auto; height: 34px; padding: 0 14px; border: 1.5px solid var(--ink); border-radius: 17px; background: var(--fill); border-color: var(--fill-bd); font-family: var(--label); font-size: 14px; font-weight: 700; color: var(--on-fill); cursor: pointer; touch-action: manipulation; }
 .hs-x { flex: 0 0 34px; height: 34px; border: 0; border-radius: 17px; background: none; color: var(--ink-2); display: flex; align-items: center; justify-content: center; cursor: pointer; touch-action: manipulation; }
-.hs-how { margin: 10px 0 2px 52px; font-size: 14px; line-height: 20px; color: var(--ink); }
-.hs-how svg { display: inline-block; vertical-align: -3px; margin: 0 4px; }
+.hs-ios-step svg { display: inline-block; vertical-align: -3px; margin: 0 4px; }
