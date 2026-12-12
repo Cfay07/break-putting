@@ -45,6 +45,11 @@ const PRINT_INK: Ink = {
 };
 
 export type BookMode = 'usga' | 'g11';
+export type BookLayout = 'sheet' | 'cards';
+
+/** Single-sheet 18-hole layout: ~1:960 scale (0.0373 in/yd, well inside USGA's 0.075 in/yd 1:480 max). */
+export const ONE_SHEET_DPI = 300;
+export const ONE_SHEET_IN_PER_YD = 11.2 / ONE_SHEET_DPI; // 0.03733 in/yd (~1:964)
 
 export interface PocketHoleEntry {
   /** Display heading, e.g. "HOLE 1" or "HOLE 10 · WHITE 1". */
@@ -55,12 +60,17 @@ export interface PocketHoleEntry {
 }
 
 /** Exact pixels-per-metre scale for a green inside a box of `maxW × maxH` pixels, strictly <= 1:480. */
-export function scaleForCard(map: GreenMap, maxW: number, maxH: number, dpi = PRINT_DPI): Frame & { ratio: number } {
+export function scaleForCard(
+  map: GreenMap,
+  maxW: number,
+  maxH: number,
+  dpi = PRINT_DPI,
+  targetInPerYd = TARGET_IN_PER_YD,
+): Frame & { ratio: number } {
   const b = boxOf(map.outline);
   const wideM = b.u1 - b.u0 + 2 * PAD_SIDE_M;
   const tallM = b.v1 - b.v0 + PAD_BACK_M + PAD_FRONT_M;
-  const targetPxPerYd = (TARGET_IN_PER_YD / (17.6 / 240)) * 17.6 * (dpi / 240);
-  const maxLegalPxPerM = targetPxPerYd / YD;
+  const maxLegalPxPerM = (Math.min(targetInPerYd, USGA_MAX_IN_PER_YD) * dpi) / YD;
   const fitPxPerM = Math.min(maxW / wideM, maxH / tallM);
   const scale = Math.min(maxLegalPxPerM, fitPxPerM);
   const inPerYd = (scale * YD) / dpi;
@@ -641,7 +651,324 @@ const FACES = [
   '600 24px "Barlow"',
 ];
 
-/** Render every green + cover card onto 8.5" × 11" 2×2 pocket sheets and return the PDF bytes. */
+const ONE_W = Math.round(SHEET_W_IN * ONE_SHEET_DPI); // 2550 px
+const ONE_H = Math.round(SHEET_H_IN * ONE_SHEET_DPI); // 3300 px
+
+function shortHoleHeading(heading: string): string {
+  // "HOLE 1" -> "1", "HOLE 10 · WHITE 1" -> "10 · WHITE 1"
+  return heading.replace(/^HOLE\s+/i, '');
+}
+
+function paintCompactHoleCell(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  entry: PocketHoleEntry,
+  mode: BookMode,
+) {
+  const pad = 18;
+  ctx.save();
+  ctx.translate(x, y);
+
+  ctx.fillStyle = PRINT_INK.card;
+  ctx.fillRect(0, 0, w, h);
+  ctx.strokeStyle = `rgb(${PRINT_INK.inkRgb} / 0.24)`;
+  ctx.lineWidth = 1.6;
+  ctx.strokeRect(0.8, 0.8, w - 1.6, h - 1.6);
+
+  // Header strip
+  const label = shortHoleHeading(entry.heading);
+  ctx.textBaseline = 'alphabetic';
+  ctx.textAlign = 'left';
+  ctx.fillStyle = PRINT_INK.ink;
+  ctx.font = '800 32px "Barlow Condensed", system-ui, sans-serif';
+  ctx.fillText(label, pad, 36);
+
+  if (entry.par) {
+    const lw = ctx.measureText(label).width;
+    ctx.fillStyle = PRINT_INK.ink2;
+    ctx.font = '700 19px "Barlow Semi Condensed", system-ui, sans-serif';
+    ctx.fillText(`PAR ${entry.par}`, pad + lw + 10, 35);
+  }
+
+  if (entry.map) {
+    const size = greenSize(entry.map);
+    const field = buildField(entry.map);
+    const { low, high } = relief(field, entry.map.outline);
+    const fallIn = (high - low) / 0.0254;
+
+    ctx.textAlign = 'right';
+    ctx.fillStyle = PRINT_INK.ink2;
+    ctx.font = '700 18px "Barlow Semi Condensed", system-ui, sans-serif';
+    ctx.fillText(
+      `${Math.round(size.deep)}×${Math.round(size.wide)} YD${mode === 'usga' ? ` · ${howMuchIn(fallIn)}` : ''}`,
+      w - pad,
+      35,
+    );
+
+    ctx.strokeStyle = PRINT_INK.ink;
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.moveTo(pad, 47);
+    ctx.lineTo(w - pad, 47);
+    ctx.stroke();
+
+    // Left: Green map (454 × 406 px)
+    const mapX = 8;
+    const mapY = 54;
+    const mapMaxW = 454;
+    const mapMaxH = h - 62;
+    const physFrame = scaleForCard(entry.map, mapMaxW, mapMaxH, ONE_SHEET_DPI, ONE_SHEET_IN_PER_YD);
+    const logicalScale = 9.4 / YD;
+    const k = logicalScale / physFrame.scale;
+    const logicalFrame: Frame = {
+      cw: Math.max(1, Math.round(physFrame.cw * k)),
+      ch: Math.max(1, Math.round(physFrame.ch * k)),
+      scale: logicalScale,
+      uMid: physFrame.uMid,
+      vTop: physFrame.vTop,
+    };
+
+    const dpr = 2.4;
+    const sub = document.createElement('canvas');
+    sub.width = Math.round(logicalFrame.cw * dpr);
+    sub.height = Math.round(logicalFrame.ch * dpr);
+    const subCtx = sub.getContext('2d');
+    if (subCtx) {
+      subCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      if (mode === 'g11') paintG11Outline(subCtx, entry.map, logicalFrame);
+      else paintPage(subCtx, entry.map, field, logicalFrame, 'slope', PRINT_INK);
+      const dx = mapX + Math.round((mapMaxW - physFrame.cw) / 2);
+      const dy = mapY + Math.round((mapMaxH - physFrame.ch) / 2);
+      ctx.drawImage(sub, dx, dy, physFrame.cw, physFrame.ch);
+    }
+
+    // Subtle vertical separator between green and notes
+    const noteX = 472;
+    const noteW = w - noteX - pad;
+    ctx.strokeStyle = `rgb(${PRINT_INK.inkRgb} / 0.12)`;
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(noteX - 10, 56);
+    ctx.lineTo(noteX - 10, h - 12);
+    ctx.stroke();
+
+    ctx.textAlign = 'left';
+    ctx.fillStyle = PRINT_INK.accent;
+    ctx.font = '700 15px "Barlow Semi Condensed", system-ui, sans-serif';
+    ctx.fillText('NOTES', noteX, 72);
+
+    ctx.textAlign = 'right';
+    ctx.fillStyle = `rgb(${PRINT_INK.inkRgb} / 0.5)`;
+    ctx.font = '600 14px "Barlow Semi Condensed", system-ui, sans-serif';
+    ctx.fillText(`1:${physFrame.ratio}`, w - pad, 72);
+
+    const lineCount = 6;
+    const firstY = 114;
+    const gap = 54;
+    for (let i = 0; i < lineCount; i++) {
+      const ly = firstY + i * gap;
+      ctx.strokeStyle = `rgb(${PRINT_INK.inkRgb} / 0.17)`;
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(noteX, ly + 8);
+      ctx.lineTo(noteX + noteW, ly + 8);
+      ctx.stroke();
+    }
+
+    if (entry.note?.trim()) {
+      ctx.textAlign = 'left';
+      ctx.fillStyle = PRINT_INK.ink;
+      ctx.font = '600 19.5px "Barlow", system-ui, sans-serif';
+      wrapLines(ctx, entry.note.trim(), noteW - 2, lineCount).forEach((line, i) => {
+        ctx.fillText(line, noteX, firstY + i * gap);
+      });
+    }
+  } else {
+    ctx.strokeStyle = PRINT_INK.ink;
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.moveTo(pad, 47);
+    ctx.lineTo(w - pad, 47);
+    ctx.stroke();
+
+    const lineCount = 6;
+    const firstY = 104;
+    const gap = 56;
+    const noteW = w - pad * 2;
+    for (let i = 0; i < lineCount; i++) {
+      const ly = firstY + i * gap;
+      ctx.strokeStyle = `rgb(${PRINT_INK.inkRgb} / 0.17)`;
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(pad, ly + 8);
+      ctx.lineTo(pad + noteW, ly + 8);
+      ctx.stroke();
+    }
+    if (entry.note?.trim()) {
+      ctx.textAlign = 'left';
+      ctx.fillStyle = PRINT_INK.ink;
+      ctx.font = '600 21px "Barlow", system-ui, sans-serif';
+      wrapLines(ctx, entry.note.trim(), noteW - 4, lineCount).forEach((line, i) => {
+        ctx.fillText(line, pad, firstY + i * gap);
+      });
+    }
+  }
+
+  ctx.restore();
+}
+
+function paintOneSheetPage(
+  entries: PocketHoleEntry[],
+  courseName: string,
+  totalCount: number,
+  mode: BookMode,
+  hasMaps: boolean,
+  source?: string,
+  pageIndex = 0,
+): { jpeg: Uint8Array; width: number; height: number } {
+  const sheet = document.createElement('canvas');
+  sheet.width = ONE_W;
+  sheet.height = ONE_H;
+  const ctx = sheet.getContext('2d')!;
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, ONE_W, ONE_H);
+
+  const colW = 780;
+  const colX = [42, 885, 1728];
+  const cellH = 472;
+
+  // Tri-fold & half-fold dashed guide lines (exact 1/3, 2/3 vertical + 1/2 horizontal)
+  ctx.save();
+  ctx.strokeStyle = 'rgba(16, 45, 34, 0.28)';
+  ctx.lineWidth = 1.4;
+  ctx.setLineDash([10, 10]);
+  ctx.beginPath();
+  ctx.moveTo(850, 16);
+  ctx.lineTo(850, ONE_H - 16);
+  ctx.moveTo(1700, 16);
+  ctx.lineTo(1700, ONE_H - 16);
+  ctx.moveTo(16, 1650);
+  ctx.lineTo(ONE_W - 16, 1650);
+  ctx.stroke();
+  ctx.restore();
+
+  // Top 3-panel header (sits inside the 3 vertical fold panels so folds never crease mid-block)
+  ctx.textBaseline = 'top';
+  ctx.textAlign = 'left';
+  ctx.fillStyle = PRINT_INK.accent;
+  ctx.font = '700 17px "Barlow Semi Condensed", system-ui, sans-serif';
+  ctx.fillText('BREAK! · 1-PAGE POCKET GREEN SHEET', colX[0], 38);
+
+  const rawTitle = (shortCourse(courseName) || courseName || 'Course Green Sheet').toUpperCase();
+  ctx.fillStyle = PRINT_INK.ink;
+  ctx.font = '800 42px "Barlow Condensed", system-ui, sans-serif';
+  const fittedTitle = wrapLines(ctx, rawTitle, colW, 1)[0] ?? rawTitle;
+  ctx.fillText(fittedTitle, colX[0], 60);
+
+  ctx.fillStyle = PRINT_INK.ink2;
+  ctx.font = '700 18px "Barlow Semi Condensed", system-ui, sans-serif';
+  const modeLabel = !hasMaps
+    ? `${totalCount} HOLES · SCOUTING NOTES`
+    : mode === 'usga'
+      ? `${totalCount} GREENS · NCAA / USGA RULE 4.3a`
+      : `${totalCount} GREENS · USGA MLR G-11 OUTLINE`;
+  ctx.fillText(pageIndex > 0 ? `${modeLabel} (PART ${pageIndex + 1})` : modeLabel, colX[0], 108);
+
+  // Middle header panel: Slope legend
+  if (hasMaps && mode === 'usga') {
+    ctx.fillStyle = PRINT_INK.ink;
+    ctx.font = '700 17px "Barlow Semi Condensed", system-ui, sans-serif';
+    ctx.fillText('SLOPE % (ARROWS DOWNHILL · WHITE LINES = 3")', colX[1], 40);
+    const sw = colW / SLOPE_BANDS.length;
+    SLOPE_BANDS.forEach((b, i) => {
+      ctx.fillStyle = b.color;
+      ctx.fillRect(colX[1] + i * sw, 68, sw - 3, 22);
+      ctx.fillStyle = PRINT_INK.ink;
+      ctx.font = '700 16px "Barlow Condensed", system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(b.label, colX[1] + i * sw + (sw - 3) / 2, 95);
+    });
+    ctx.textAlign = 'left';
+    ctx.fillStyle = PRINT_INK.ink2;
+    ctx.font = '500 16px "Barlow", system-ui, sans-serif';
+    ctx.fillText('Grid = 1 yd (bold every 5 yds) · Front circle = front edge', colX[1], 116);
+  } else {
+    ctx.fillStyle = PRINT_INK.ink;
+    ctx.font = '700 18px "Barlow Semi Condensed", system-ui, sans-serif';
+    ctx.fillText(mode === 'g11' ? 'MODEL LOCAL RULE G-11 EDITION' : 'POCKET HOLE NOTES', colX[1], 48);
+    ctx.fillStyle = PRINT_INK.ink2;
+    ctx.font = '500 17px "Barlow", system-ui, sans-serif';
+    ctx.fillText('1-yd & 5-yd grid outlines with your personal notes.', colX[1], 78);
+  }
+
+  // Right header panel: USGA Scale Check Bar + Fold guide
+  ctx.fillStyle = PRINT_INK.ink;
+  ctx.font = '700 17px "Barlow Semi Condensed", system-ui, sans-serif';
+  ctx.fillText('USGA RULE 4.3a SCALE CHECK (PRINT 100%)', colX[2], 40);
+
+  const fiveYdPx = Math.round(5 * ONE_SHEET_IN_PER_YD * ONE_SHEET_DPI); // 56 px = 0.187"
+  const maxLegalPx = Math.round(5 * USGA_MAX_IN_PER_YD * ONE_SHEET_DPI); // 112.5 px = 0.375" (3/8")
+  const barY = 80;
+  ctx.strokeStyle = PRINT_INK.ink;
+  ctx.lineWidth = 2.6;
+  ctx.beginPath();
+  ctx.moveTo(colX[2], barY - 8);
+  ctx.lineTo(colX[2], barY + 8);
+  ctx.moveTo(colX[2], barY);
+  ctx.lineTo(colX[2] + fiveYdPx, barY);
+  ctx.moveTo(colX[2] + fiveYdPx, barY - 8);
+  ctx.lineTo(colX[2] + fiveYdPx, barY + 8);
+  ctx.stroke();
+
+  ctx.fillStyle = PRINT_INK.ink;
+  ctx.font = '700 17px "Barlow", system-ui, sans-serif';
+  ctx.fillText('5 yds (≤ 3/8 in max · 1:964 scale)', colX[2] + fiveYdPx + 16, barY - 10);
+
+  // Small tick showing the 3/8" maximum ceiling for official inspection
+  ctx.strokeStyle = `rgb(${PRINT_INK.inkRgb} / 0.35)`;
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.moveTo(colX[2], barY + 14);
+  ctx.lineTo(colX[2] + maxLegalPx, barY + 14);
+  ctx.moveTo(colX[2] + maxLegalPx, barY + 9);
+  ctx.lineTo(colX[2] + maxLegalPx, barY + 19);
+  ctx.stroke();
+
+  ctx.fillStyle = PRINT_INK.ink2;
+  ctx.font = '500 16px "Barlow", system-ui, sans-serif';
+  ctx.fillText('Fold in half + tri-fold → 2.8 × 5.5 in pocket sheet', colX[2], 112);
+
+  // 18 holes in 6 rows × 3 cols: Rows 0..2 above y=1650 fold (Front 9), Rows 3..5 below y=1650 fold (Back 9)
+  const rowY = [156, 640, 1124, 1686, 2170, 2654];
+  entries.forEach((entry, idx) => {
+    const r = Math.floor(idx / 3);
+    const c = idx % 3;
+    if (r >= 6) return;
+    paintCompactHoleCell(ctx, colX[c], rowY[r], colW, cellH, entry, mode);
+  });
+
+  // Footer below row 5
+  ctx.textBaseline = 'alphabetic';
+  ctx.fillStyle = PRINT_INK.ink2;
+  ctx.font = '600 16px "Barlow", system-ui, sans-serif';
+  ctx.textAlign = 'left';
+  ctx.fillText('FRONT 9 TOP HALF · BACK 9 BOTTOM HALF · PRINT AT ACTUAL SIZE (100%)', colX[0], 3206);
+  if (source && hasMaps) {
+    ctx.textAlign = 'right';
+    ctx.fillText(`${source} & OpenStreetMap · Paper sheet legal under USGA Rule 4.3a (< 4.25 × 7 in folded)`, colX[2] + colW, 3206);
+  }
+
+  return {
+    jpeg: dataUrlToBytes(sheet.toDataURL('image/jpeg', 0.93)),
+    width: ONE_W,
+    height: ONE_H,
+  };
+}
+
+/** Render all greens onto 1 single 8.5" × 11" sheet (default) or 2×2 pocket cards and return PDF bytes. */
 export async function generatePocketGreenBookPdf({
   courseId,
   courseName,
@@ -653,6 +980,7 @@ export async function generatePocketGreenBookPdf({
   nineOnly,
   greenNotes,
   mode = 'usga',
+  layout = 'sheet',
 }: {
   courseId?: string;
   courseName: string;
@@ -664,6 +992,7 @@ export async function generatePocketGreenBookPdf({
   nineOnly?: boolean;
   greenNotes?: Record<string, string>;
   mode?: BookMode;
+  layout?: BookLayout;
 }): Promise<{ pdf: Uint8Array; filename: string; holeCount: number; sheetCount: number }> {
   if (typeof document !== 'undefined' && document.fonts) {
     await Promise.all(FACES.map((f) => document.fonts.load(f).catch(() => null)));
@@ -681,54 +1010,63 @@ export async function generatePocketGreenBookPdf({
     greenNotes,
   });
 
-  // Card 0 is the Cover + USGA Scale Check; Cards 1..N are all holes in order.
-  const totalCards = 1 + entries.length;
-  const sheetCount = Math.ceil(totalCards / 4);
   const pages: { jpeg: Uint8Array; width: number; height: number }[] = [];
 
-  const slots: [number, number][] = [
-    [MARGIN_X, MARGIN_Y],
-    [MARGIN_X + CARD_W, MARGIN_Y],
-    [MARGIN_X, MARGIN_Y + CARD_H],
-    [MARGIN_X + CARD_W, MARGIN_Y + CARD_H],
-  ];
-
-  for (let s = 0; s < sheetCount; s++) {
-    // Yield once between sheets so the UI stays responsive on mobile.
-    if (s > 0) await new Promise((r) => setTimeout(r, 0));
-    const sheet = document.createElement('canvas');
-    sheet.width = SHEET_W;
-    sheet.height = SHEET_H;
-    const ctx = sheet.getContext('2d')!;
-    ctx.fillStyle = '#ffffff';
-    ctx.fillRect(0, 0, SHEET_W, SHEET_H);
-
-    for (let slot = 0; slot < 4; slot++) {
-      const idx = s * 4 + slot;
-      if (idx >= totalCards) break;
-      const [sx, sy] = slots[slot];
-      if (idx === 0) {
-        paintCoverCard(ctx, sx, sy, courseName, entries.length, mode, !!set, set?.source);
-      } else {
-        paintHoleCard(ctx, sx, sy, entries[idx - 1], mode);
-      }
+  if (layout === 'sheet') {
+    const pageCount = Math.max(1, Math.ceil(entries.length / 18));
+    for (let p = 0; p < pageCount; p++) {
+      if (p > 0) await new Promise((r) => setTimeout(r, 0));
+      const slice = entries.slice(p * 18, (p + 1) * 18);
+      pages.push(paintOneSheetPage(slice, courseName, entries.length, mode, !!set, set?.source, p));
     }
+  } else {
+    // Card 0 is the Cover + USGA Scale Check; Cards 1..N are all holes in order (4 per sheet).
+    const totalCards = 1 + entries.length;
+    const sheetCount = Math.ceil(totalCards / 4);
+    const slots: [number, number][] = [
+      [MARGIN_X, MARGIN_Y],
+      [MARGIN_X + CARD_W, MARGIN_Y],
+      [MARGIN_X, MARGIN_Y + CARD_H],
+      [MARGIN_X + CARD_W, MARGIN_Y + CARD_H],
+    ];
 
-    paintTrimMarks(ctx);
-    const jpeg = dataUrlToBytes(sheet.toDataURL('image/jpeg', 0.92));
-    pages.push({ jpeg, width: SHEET_W, height: SHEET_H });
+    for (let s = 0; s < sheetCount; s++) {
+      if (s > 0) await new Promise((r) => setTimeout(r, 0));
+      const sheet = document.createElement('canvas');
+      sheet.width = SHEET_W;
+      sheet.height = SHEET_H;
+      const ctx = sheet.getContext('2d')!;
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, SHEET_W, SHEET_H);
+
+      for (let slot = 0; slot < 4; slot++) {
+        const idx = s * 4 + slot;
+        if (idx >= totalCards) break;
+        const [sx, sy] = slots[slot];
+        if (idx === 0) {
+          paintCoverCard(ctx, sx, sy, courseName, entries.length, mode, !!set, set?.source);
+        } else {
+          paintHoleCard(ctx, sx, sy, entries[idx - 1], mode);
+        }
+      }
+
+      paintTrimMarks(ctx);
+      const jpeg = dataUrlToBytes(sheet.toDataURL('image/jpeg', 0.92));
+      pages.push({ jpeg, width: SHEET_W, height: SHEET_H });
+    }
   }
 
   const slug = (shortCourse(courseName) || courseName || 'course')
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-|-$/g, '');
-  const suffix = !set ? 'notes' : mode === 'g11' ? 'g11-book' : 'green-book';
+  const kind = layout === 'sheet' ? '1page' : 'book';
+  const suffix = !set ? `notes-${kind}` : mode === 'g11' ? `g11-${kind}` : `greens-${kind}`;
   return {
     pdf: imagesToLetterPdf(pages),
     filename: `${slug || 'break'}-${suffix}.pdf`,
     holeCount: entries.length,
-    sheetCount,
+    sheetCount: pages.length,
   };
 }
 

@@ -1,7 +1,13 @@
 import { useEffect, useMemo, useState } from 'react';
 import { greenNoteForHole, greenNoteKey } from '../lib/greenNotes';
 import { greenShape, greenSize, loadGreens, ROLLING_CM, type GreenSet } from '../lib/greens';
-import { buildPocketEntries, downloadPdfBytes, generatePocketGreenBookPdf, type BookMode } from '../lib/pocketBookPdf';
+import {
+  buildPocketEntries,
+  downloadPdfBytes,
+  generatePocketGreenBookPdf,
+  type BookLayout,
+  type BookMode,
+} from '../lib/pocketBookPdf';
 import { shortCourse } from '../lib/roundSummary';
 import { useApp } from '../lib/store';
 import { GreenNoteBox } from './GreenNoteBox';
@@ -33,6 +39,7 @@ export function GreensBook({
   const [open, setOpen] = useState<string | null>(null);
   const [noteHole, setNoteHole] = useState<number | null>(null);
   const [mode, setMode] = useState<BookMode>('usga');
+  const [layout, setLayout] = useState<BookLayout>('sheet');
   const [exporting, setExporting] = useState(false);
 
   useEffect(() => {
@@ -98,6 +105,7 @@ export function GreensBook({
         nineOnly,
         greenNotes: state.greenNotes,
         mode,
+        layout,
       });
       downloadPdfBytes(res.pdf, res.filename);
     } finally {
@@ -106,38 +114,57 @@ export function GreensBook({
   };
 
   const shown = open && set ? set.greens[open] : null;
+  const openIdx = open ? rows.findIndex((r) => r.key === open) : -1;
+  const prevKey = openIdx > 0 ? rows[openIdx - 1]?.key : null;
+  const nextKey = openIdx >= 0 && openIdx < rows.length - 1 ? rows[openIdx + 1]?.key : null;
   const noteForHole = (h: number) =>
     greenNoteForHole({ courseId, course: name, firstNine, secondNine, holeCount }, h, nineOnly);
 
   return (
     <>
-      <Sheet title={`${shortCourse(name) || name} greens`} onClose={onClose}>
+      <Sheet title={`${shortCourse(name) || name} greens`} onClose={onClose} onBack={onClose}>
         {set === undefined && <p className="small muted">Loading the greens…</p>}
         {set !== undefined && (
           <div className="gb-print">
-            {set && (
-              <div className="seg seg-quiet" role="group" aria-label="Pocket book rule mode">
-                <button type="button" aria-pressed={mode === 'usga'} onClick={() => setMode('usga')}>
-                  NCAA / USGA 4.3
+            <div className="gb-print-opts">
+              <div className="seg seg-quiet" role="group" aria-label="Sheet layout">
+                <button type="button" aria-pressed={layout === 'sheet'} onClick={() => setLayout('sheet')}>
+                  1 page
                 </button>
-                <button type="button" aria-pressed={mode === 'g11'} onClick={() => setMode('g11')}>
-                  G-11 outline
+                <button type="button" aria-pressed={layout === 'cards'} onClick={() => setLayout('cards')}>
+                  Pocket cards
                 </button>
               </div>
-            )}
+              {set && (
+                <div className="seg seg-quiet" role="group" aria-label="Pocket book rule mode">
+                  <button type="button" aria-pressed={mode === 'usga'} onClick={() => setMode('usga')}>
+                    USGA 4.3
+                  </button>
+                  <button type="button" aria-pressed={mode === 'g11'} onClick={() => setMode('g11')}>
+                    G-11
+                  </button>
+                </div>
+              )}
+            </div>
             <button type="button" className="btn btn-primary btn-wide" disabled={exporting} onClick={exportPdf}>
               {exporting
                 ? `Building ${exportCount} greens…`
-                : set
-                  ? `Download pocket book · all ${exportCount} greens (PDF)`
-                  : `Download pocket notes · all ${exportCount} holes (PDF)`}
+                : layout === 'sheet'
+                  ? `Download 1-page sheet · all ${exportCount} ${set ? 'greens' : 'holes'} (PDF)`
+                  : `Download pocket cards · all ${exportCount} ${set ? 'greens' : 'holes'} (PDF)`}
             </button>
             <small className="gb-print-sub">
-              {set
-                ? mode === 'usga'
-                  ? '4.0 × 5.2 in cards (4 per sheet, 1:480 legal) with LiDAR slopes + your notes.'
-                  : '4.0 × 5.2 in blank 1-yd grid outlines + your notes for strict G-11 events.'
-                : '4.0 × 5.2 in ruled pocket cards (4 per sheet) with your notes.'}
+              {layout === 'sheet'
+                ? set
+                  ? mode === 'usga'
+                    ? 'All 18 greens + your notes on one 8.5 × 11 sheet (folds to 2.8 × 5.5 in, USGA 1:480 legal).'
+                    : 'All 18 blank 1-yd outlines + your notes on one 8.5 × 11 sheet for strict G-11 events.'
+                  : 'All 18 ruled hole-note boxes on one foldable 8.5 × 11 sheet.'
+                : set
+                  ? mode === 'usga'
+                    ? '4.0 × 5.2 in cards (4 per sheet, 1:491 scale) with LiDAR slopes + your notes.'
+                    : '4.0 × 5.2 in blank 1-yd grid outlines + your notes for strict G-11 events.'
+                  : '4.0 × 5.2 in ruled pocket cards (4 per sheet) with your notes.'}
             </small>
           </div>
         )}
@@ -210,11 +237,15 @@ export function GreensBook({
           title={/\D/.test(open!) ? open! : `Hole ${open}`}
           source={set.source}
           noteKey={greenNoteKey(courseId, name, open!)}
+          onBack={() => setOpen(null)}
+          backLabel="Greens"
+          onPrev={prevKey ? () => setOpen(prevKey) : undefined}
+          onNext={nextKey ? () => setOpen(nextKey) : undefined}
           onClose={() => setOpen(null)}
         />
       )}
       {noteHole !== null && (
-        <Sheet title={`Hole ${noteHole}`} onClose={() => setNoteHole(null)}>
+        <Sheet title={`Hole ${noteHole}`} onClose={() => setNoteHole(null)} onBack={() => setNoteHole(null)} backLabel="Holes">
           <GreenNoteBox noteKey={noteForHole(noteHole)} autoFocus />
         </Sheet>
       )}

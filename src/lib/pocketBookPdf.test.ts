@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import {
   CARD_H_IN,
   CARD_W_IN,
+  ONE_SHEET_DPI,
+  ONE_SHEET_IN_PER_YD,
   PRINT_DPI,
   USGA_MAX_IN_PER_YD,
   buildPocketEntries,
@@ -43,6 +45,11 @@ describe('USGA Rule 4.3a Pocket Green Book', () => {
       const fiveYardsIn = (5 * f.scale * YD) / PRINT_DPI;
       expect(fiveYardsIn).toBeLessThanOrEqual(5 * USGA_MAX_IN_PER_YD); // <= 0.375 in (3/8")
       expect(f.ratio).toBeGreaterThanOrEqual(480);
+
+      const one = scaleForCard(rectGreen(w, d), 454, 406, ONE_SHEET_DPI, ONE_SHEET_IN_PER_YD);
+      const oneFiveYardsIn = (5 * one.scale * YD) / ONE_SHEET_DPI;
+      expect(oneFiveYardsIn).toBeLessThanOrEqual(5 * USGA_MAX_IN_PER_YD);
+      expect(one.ratio).toBeGreaterThanOrEqual(480);
     }
   });
 

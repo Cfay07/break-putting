@@ -115,6 +115,10 @@ export function GreenSheet({
   source,
   noteKey,
   onUse,
+  onBack,
+  backLabel,
+  onPrev,
+  onNext,
   onClose,
 }: {
   map: GreenMap;
@@ -123,6 +127,10 @@ export function GreenSheet({
   noteKey?: string | null;
   /** Logging only: puts the distance in the box and keeps the spots on the putt. */
   onUse?: (pin: MapPin, feet: number) => void;
+  onBack?: () => void;
+  backLabel?: string;
+  onPrev?: () => void;
+  onNext?: () => void;
   onClose: () => void;
 }) {
   const wrap = useRef<HTMLDivElement>(null);
@@ -136,6 +144,12 @@ export function GreenSheet({
   const [ball, setBall] = useState<Pt | null>(null);
   const [target, setTarget] = useState<'flag' | 'ball'>('flag');
   const dragging = useRef<'flag' | 'ball' | null>(null);
+
+  useEffect(() => {
+    setFlag(null);
+    setBall(null);
+    setTarget('flag');
+  }, [map]);
 
   useLayoutEffect(() => {
     const el = wrap.current;
@@ -244,8 +258,25 @@ export function GreenSheet({
         ? 'Tap to move your ball. Drag either one.'
         : 'Tap to move the flag. Drag either one.';
 
+  const navHead =
+    onPrev || onNext ? (
+      <div className="gm-step-head">
+        <button type="button" className="pill-btn icon" disabled={!onPrev} aria-label="Previous green" onClick={onPrev}>
+          <svg width="8" height="13" viewBox="0 0 9 14" aria-hidden="true">
+            <path d="M7.5 1.5 2 7l5.5 5.5" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+        </button>
+        <h3 className="sheet-title">{title}</h3>
+        <button type="button" className="pill-btn icon" disabled={!onNext} aria-label="Next green" onClick={onNext}>
+          <svg width="8" height="13" viewBox="0 0 9 14" aria-hidden="true">
+            <path d="M1.5 1.5 7 7l-5.5 5.5" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+        </button>
+      </div>
+    ) : undefined;
+
   return (
-    <Sheet title={title} onClose={onClose} tall>
+    <Sheet title={title} onClose={onClose} onBack={onBack} backLabel={backLabel} head={navHead} tall>
       <div className="seg seg-quiet gm-views" role="group" aria-label="Page">
         {VIEWS.map(([k, label]) => (
           <button key={k} type="button" aria-pressed={view === k} onClick={() => pick(k)}>
