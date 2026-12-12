@@ -53,12 +53,9 @@ export function RecordMark({ metric, n }: { metric: string; n?: number | string 
   if (MOMENT[metric]) return <MomentMark kind={MOMENT[metric]} />;
   if (DISTANCE[metric])
     return (
-      <svg className="rm" width="28" height="24" viewBox="0 0 28 24" aria-hidden="true">
-        <rect x="1" y="4.5" width="26" height="15" rx="7.5" fill="none" stroke="currentColor" strokeWidth="1.6" />
-        <text className="rm-dist" x="14" y="15.6" textAnchor="middle">
-          {DISTANCE[metric]}
-        </text>
-      </svg>
+      <span className="rm-pill num" aria-hidden="true">
+        {DISTANCE[metric]}
+      </span>
     );
   if (kind === 'birdie')
     return (
