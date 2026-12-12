@@ -4,14 +4,14 @@ import { CountMark, MomentMark } from './MomentMark';
  * records in one round never wear the same icon, and a record about lag or par saves borrows the
  * mark its moment already uses.
  */
-type Kind = 'birdie' | 'read' | 'three' | 'cup' | 'face' | 'flag' | 'gained' | 'tally' | 'ruler' | 'longest' | 'gate' | 'pace';
+type Kind = 'birdie' | 'burger' | 'read' | 'three' | 'cup' | 'face' | 'flag' | 'gained' | 'tally' | 'ruler' | 'longest' | 'gate' | 'pace';
 
 const KIND: Record<string, Kind> = {
   birdies: 'birdie',
   score: 'birdie',
   pars: 'birdie',
   par: 'birdie',
-  nodouble: 'birdie',
+  nodouble: 'burger',
   reads: 'read',
   threes: 'three',
   nothree: 'three',
@@ -45,6 +45,29 @@ export function FormMark({ ink }: { ink: string }) {
   );
 }
 
+/**
+ * No doubles: a double cheeseburger, crossed out. Ink buns and patties, copper cheese and a copper
+ * X, the same two colours every other mark is drawn in. The X sits on a paper edge so it reads
+ * as lying over the burger at 30 px.
+ */
+function NoDoubles() {
+  const x = 'M6.5 4.5 L25.5 25.5 M25.5 4.5 L6.5 25.5';
+  return (
+    <svg className="rm" width="30" height="28" viewBox="0 0 32 30" aria-hidden="true">
+      <path d="M6 10.2 C6 3.5, 26 3.5, 26 10.2 Z" fill="currentColor" />
+      <circle cx="11" cy="7.4" r="0.9" fill="var(--paper)" />
+      <circle cx="21" cy="7.4" r="0.9" fill="var(--paper)" />
+      <rect x="4" y="11.8" width="24" height="3.1" rx="1.55" fill="currentColor" />
+      <path d="M6.5 11.8 H12.8 L9.6 15.8 Z" fill="var(--accent)" />
+      <rect x="4" y="16.6" width="24" height="3.1" rx="1.55" fill="currentColor" />
+      <path d="M19.2 16.6 H25.5 L22.4 20.6 Z" fill="var(--accent)" />
+      <path d="M6 21.3 H26 V22.8 C26 24.7, 24.5 25.8, 22.5 25.8 H9.5 C7.5 25.8, 6 24.7, 6 22.8 Z" fill="currentColor" />
+      <path d={x} stroke="var(--paper)" strokeWidth="4.4" strokeLinecap="round" />
+      <path d={x} stroke="var(--accent)" strokeWidth="2.3" strokeLinecap="round" />
+    </svg>
+  );
+}
+
 const LINE = { fill: 'none', stroke: 'currentColor', strokeWidth: 1.8, strokeLinecap: 'round', strokeLinejoin: 'round' } as const;
 
 export function RecordMark({ metric, n }: { metric: string; n?: number | string }) {
@@ -57,6 +80,7 @@ export function RecordMark({ metric, n }: { metric: string; n?: number | string 
         {DISTANCE[metric]}
       </span>
     );
+  if (kind === 'burger') return <NoDoubles />;
   if (kind === 'birdie')
     return (
       <span className="rm-birdie num" aria-hidden="true">
