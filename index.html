@@ -14,14 +14,18 @@
     <title>BREAK!</title>
     <script>
       (function () {
+        window.addEventListener('beforeinstallprompt', function (e) {
+          e.preventDefault();
+          window.__installPrompt = e;
+        });
         var t = localStorage.getItem('break.theme');
         var forceLight = location.hash === '#/track' && localStorage.getItem('break.lightTrack') !== '0';
         var dark = !forceLight && (t === 'dark' || (t !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches));
         document.documentElement.dataset.theme = dark ? 'dark' : 'light';
       })();
     </script>
-    <script type="module" crossorigin src="./assets/index-BfzctawH.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-C1nuGgHY.css">
+    <script type="module" crossorigin src="./assets/index-DWhbZCct.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-BwY-st6n.css">
   </head>
   <body>
     <div id="splash" class="splash" aria-hidden="true">
