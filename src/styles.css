@@ -5148,9 +5148,11 @@ div.story-row { cursor: default; }
 .trk-green { display: inline-flex; align-items: center; gap: 6px; }
 .trk-green.on { border-color: var(--good); }
 .gm-wrap { position: relative; display: flex; justify-content: center; width: 100%; }
-.gm-canvas { display: block; touch-action: none; border-radius: 10px; }
-.gm-front { position: absolute; left: 50%; bottom: -4px; transform: translate(-50%, 100%); font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-2); }
-.gm-pick { display: flex; justify-content: center; gap: 8px; margin-top: 28px; }
+.sheet-tall { max-height: 94vh; max-height: 94dvh; }
+.gm-canvas { display: block; touch-action: none; border-radius: 10px; box-shadow: 0 0 0 1px var(--line); }
+.gm-views { margin-bottom: 8px; }
+.gm-views > button { min-height: 32px; }
+.gm-pick { display: flex; justify-content: center; gap: 8px; margin-top: 12px; }
 .gm-pick button { min-width: 84px; height: 38px; padding: 0 16px; border: 1.5px solid var(--line); border-radius: 999px; background: var(--paper); color: var(--ink); font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
 .gm-pick button[aria-pressed='true'] { background: var(--sel-bg); border-color: var(--sel-bd); color: var(--sel-fg); }
 .gm-prompt { margin: 10px 0 10px; text-align: center; font-size: 15px; font-weight: 600; color: var(--ink); }
@@ -5163,9 +5165,21 @@ div.story-row { cursor: default; }
 .gm-line span { color: var(--ink); text-align: right; }
 .gm-actions { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
 .gm-note { margin: 8px 0 0; }
-.gm-key { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 12px; margin-top: 14px; font-family: var(--label); font-size: 12px; font-weight: 700; color: var(--ink); }
-.gm-key span { display: inline-flex; align-items: center; gap: 5px; }
-.gm-key i { width: 16px; height: 12px; border-radius: 3px; border: 1px solid rgb(var(--ink-rgb) / 0.25); }
+/* The key sits under the page like the strip printed under a green in a green book. */
+.gm-key { margin-top: 10px; font-family: var(--label); color: var(--ink); }
+.gm-key-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; font-size: 12px; }
+.gm-key-head b { font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; }
+.gm-key-head span { font-weight: 600; color: var(--ink-2); }
+.gm-strip { display: grid; grid-template-columns: repeat(9, 1fr); margin-top: 6px; }
+.gm-strip span { display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.gm-strip i { align-self: stretch; height: 10px; }
+.gm-strip span:first-child i { border-radius: 4px 0 0 4px; }
+.gm-strip span:last-child i { border-radius: 0 4px 4px 0; }
+/* The numbers page prints the colours pale, so its key does too. */
+.gm-strip.pale i { opacity: 0.42; }
+.gm-ramp { display: block; height: 10px; margin-top: 6px; border-radius: 4px; }
+.gm-ramp-ends { display: flex; justify-content: space-between; gap: 8px; margin-top: 3px; font-size: 12px; font-weight: 700; }
+.gm-ramp-ends span:nth-child(2) { color: var(--ink-2); }
 .nr-scout { justify-self: start; margin-top: 8px; padding: 0; border: 0; background: none; font: inherit; font-size: 13px; font-weight: 700; color: var(--good); cursor: pointer; }
 .gb-group + .gb-group { margin-top: 8px; }
 .gb-row { display: flex; align-items: center; gap: 14px; width: 100%; padding: 12px 0; border: 0; border-bottom: 1px solid var(--line); background: none; font: inherit; color: var(--ink); text-align: left; cursor: pointer; }

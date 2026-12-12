@@ -1,18 +1,28 @@
-import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent } from 'react';
-import { inside, readLine, slopeAt, type GreenMap, type MapPin } from '../lib/greens';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
+import { greenSize, readLine, type GreenMap, type MapPin } from '../lib/greens';
+import { HEIGHT_RAMP, SLOPE_BANDS, buildField, relief, type GreenView } from '../lib/greenBook';
+import { frameFor, paintPage, paintPutt, readInk, toGreen } from '../lib/greenPaint';
 import { Sheet } from './Sheet';
 
-const YD = 0.9144;
-const PAD = 1.5;
-const SHADES: [number, string][] = [
-  [1, '#e2ecd6'],
-  [2, '#eee4be'],
-  [3, '#f0d2a8'],
-  [4, '#eab896'],
-  [99, '#e29c86'],
+const VIEWS: [GreenView, string][] = [
+  ['slope', 'Slope'],
+  ['height', 'Height'],
+  ['numbers', 'Numbers'],
 ];
+const VIEW_KEY = 'break.greenView';
+/** The faces the page prints in. Canvas text does not wait for a font, so the sheet asks first. */
+const FACES = ['700 12px "Barlow Condensed"', '700 10px "Barlow Semi Condensed"'];
 
 type Pt = [number, number];
+
+function savedView(): GreenView {
+  try {
+    const v = localStorage.getItem(VIEW_KEY);
+    return VIEWS.find(([k]) => k === v)?.[0] ?? 'slope';
+  } catch {
+    return 'slope';
+  }
+}
 
 /** 7 inches, 1 foot, 1½ feet: inches under a foot, then feet to the nearest half. */
 export function howMuch(inches: number): string {
@@ -49,11 +59,54 @@ export function GreenOutline({ map, size = 22 }: { map: GreenMap; size?: number 
   );
 }
 
+/** What the colours mean, printed under the page the way a green book prints it. */
+function GreenKey({ view, deep, wide, fallIn }: { view: GreenView; deep: number; wide: number; fallIn: number }) {
+  return (
+    <div className="gm-key">
+      <div className="gm-key-head">
+        <b>{view === 'height' ? 'Height' : 'Slope, percent'}</b>
+        <span>
+          {Math.round(deep)} yards deep, {Math.round(wide)} wide
+        </span>
+      </div>
+      {view === 'height' ? (
+        <>
+          <i
+            className="gm-ramp"
+            style={{ background: `linear-gradient(90deg, ${HEIGHT_RAMP.map(([t, c]) => `${c} ${t * 100}%`).join(', ')})` }}
+          />
+          <div className="gm-ramp-ends">
+            <span>Low</span>
+            <span>{howMuch(fallIn)} from low to high</span>
+            <span>High</span>
+          </div>
+        </>
+      ) : (
+        <div className={view === 'numbers' ? 'gm-strip pale' : 'gm-strip'}>
+          {SLOPE_BANDS.map((b) => (
+            <span key={b.label}>
+              <i style={{ background: b.color }} />
+              {b.label}
+            </span>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+const NOTES: Record<GreenView, string> = {
+  slope: 'Arrows run downhill. Thin lines are 3 inches of height apart.',
+  height: 'Arrows run downhill, longer where it is steeper.',
+  numbers: '',
+};
+
 /**
- * One green, all of it on screen, front at the bottom. Tap the flag, then your ball, and it reads
- * the line: how far, how much up or down, and which way it falls across. After that a tap moves
- * whichever of Flag or Ball is picked (the ball, unless you pick the flag), and either one can be
- * dragged by grabbing it. Moving "the nearer one" kept grabbing the wrong marker.
+ * One green, all of it on screen, front at the bottom, drawn like a page from a green book. Three
+ * pages: slope in colour, height from low to high, and slope numbers. Tap the flag, then your
+ * ball, and it reads the line: how far, how much up or down, and which way it falls across. After
+ * that a tap moves whichever of Flag or Ball is picked (the ball, unless you pick the flag), and
+ * either one can be dragged by grabbing it. Moving "the nearer one" kept grabbing the wrong marker.
  */
 export function GreenSheet({
   map,
@@ -71,7 +124,11 @@ export function GreenSheet({
 }) {
   const wrap = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
+  /** Each page without the flag and ball. Painted once, so a drag only redraws the putt and turning back to a page is instant. */
+  const pages = useRef<{ made: string; map: GreenMap; byView: Map<GreenView, HTMLCanvasElement> } | null>(null);
   const [width, setWidth] = useState(0);
+  const [view, setView] = useState<GreenView>(savedView);
+  const [faces, setFaces] = useState(false);
   const [flag, setFlag] = useState<Pt | null>(null);
   const [ball, setBall] = useState<Pt | null>(null);
   const [target, setTarget] = useState<'flag' | 'ball'>('flag');
@@ -87,190 +144,67 @@ export function GreenSheet({
     return () => ro.disconnect();
   }, []);
 
-  const us = map.outline.map((p) => p[0]);
-  const vs = map.outline.map((p) => p[1]);
-  const umin = Math.min(...us) - PAD;
-  const umax = Math.max(...us) + PAD;
-  const vmin = Math.min(...vs) - PAD;
-  const vmax = Math.max(...vs) + PAD;
-  const maxH = Math.min(typeof window === 'undefined' ? 480 : window.innerHeight * 0.46, 520);
-  const scale = width ? Math.min(width / (umax - umin), maxH / (vmax - vmin)) : 0;
-  const cw = (umax - umin) * scale;
-  const ch = (vmax - vmin) * scale;
-  const toPx = (u: number, v: number): Pt => [(u - umin) * scale, (vmax - v) * scale];
+  useEffect(() => {
+    if (!document.fonts) return;
+    let live = true;
+    Promise.all(FACES.map((f) => document.fonts.load(f))).then(
+      () => live && setFaces(true),
+      () => {},
+    );
+    return () => {
+      live = false;
+    };
+  }, []);
+
+  const field = useMemo(() => buildField(map), [map]);
+  const maxH = Math.min(typeof window === 'undefined' ? 480 : window.innerHeight * 0.42, 520);
+  const frame = useMemo(() => (width ? frameFor(map, width, maxH) : null), [map, width, maxH]);
 
   useEffect(() => {
     const cv = canvas.current;
-    if (!cv || !scale) return;
+    if (!cv || !frame) return;
     const dpr = window.devicePixelRatio || 1;
-    cv.width = Math.round(cw * dpr);
-    cv.height = Math.round(ch * dpr);
+    const ink = readInk();
+    const made = [frame.cw, frame.ch, dpr, ink.card, faces].join('|');
+    if (pages.current?.made !== made || pages.current.map !== map) pages.current = { made, map, byView: new Map() };
+    let base = pages.current.byView.get(view);
+    if (!base) {
+      base = document.createElement('canvas');
+      base.width = Math.round(frame.cw * dpr);
+      base.height = Math.round(frame.ch * dpr);
+      const pen = base.getContext('2d');
+      if (!pen) return;
+      pen.setTransform(dpr, 0, 0, dpr, 0, 0);
+      paintPage(pen, map, field, frame, view, ink);
+      pages.current.byView.set(view, base);
+    }
+    if (cv.width !== base.width || cv.height !== base.height) {
+      cv.width = base.width;
+      cv.height = base.height;
+    }
     const ctx = cv.getContext('2d');
     if (!ctx) return;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, cv.width, cv.height);
+    ctx.drawImage(base, 0, 0);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const css = getComputedStyle(document.documentElement);
-    const inkRgb = css.getPropertyValue('--ink-rgb').trim() || '20 57 43';
-    const ink = css.getPropertyValue('--ink').trim() || '#14392b';
-    const accent = css.getPropertyValue('--accent').trim() || '#b5603a';
-    ctx.clearRect(0, 0, cw, ch);
+    paintPutt(ctx, frame, flag, ball, ink);
+  }, [map, field, frame, view, faces, flag, ball]);
 
-    const path = new Path2D();
-    map.outline.forEach(([u, v], i) => {
-      const [x, y] = toPx(u, v);
-      if (i) path.lineTo(x, y);
-      else path.moveTo(x, y);
-    });
-    path.closePath();
-
-    // Steepness, shaded in small cells inside the outline.
-    ctx.save();
-    ctx.clip(path);
-    const cell = 3;
-    for (let y = 0; y < ch; y += cell)
-      for (let x = 0; x < cw; x += cell) {
-        const u = umin + (x + cell / 2) / scale;
-        const v = vmax - (y + cell / 2) / scale;
-        const [gu, gv] = slopeAt(map, u, v);
-        const pct = Math.hypot(gu, gv) * 100;
-        ctx.fillStyle = (SHADES.find(([lim]) => pct < lim) ?? SHADES[SHADES.length - 1])[1];
-        ctx.fillRect(x, y, cell + 0.5, cell + 0.5);
-      }
-    ctx.restore();
-
-    // One-yard grid.
-    ctx.strokeStyle = `rgb(${inkRgb} / 0.1)`;
-    ctx.lineWidth = 1;
-    for (let k = Math.ceil(umin / YD); k * YD < umax; k++) {
-      const [x] = toPx(k * YD, 0);
-      ctx.beginPath();
-      ctx.moveTo(x, 0);
-      ctx.lineTo(x, ch);
-      ctx.stroke();
+  const pick = (v: GreenView) => {
+    setView(v);
+    try {
+      localStorage.setItem(VIEW_KEY, v);
+    } catch {
+      // Private windows can refuse storage; the page still turns.
     }
-    for (let k = Math.ceil(vmin / YD); k * YD < vmax; k++) {
-      const [, y] = toPx(0, k * YD);
-      ctx.beginPath();
-      ctx.moveTo(0, y);
-      ctx.lineTo(cw, y);
-      ctx.stroke();
-    }
-
-    // Arrows downhill, every two yards, longer where it is steeper.
-    // Full-strength ink and a heavier line: this gets read in direct sun.
-    ctx.strokeStyle = `rgb(${inkRgb} / 0.9)`;
-    ctx.fillStyle = `rgb(${inkRgb} / 0.9)`;
-    ctx.lineWidth = Math.max(1.8, scale * 0.1);
-    const stepM = 2 * YD;
-    for (let u = Math.ceil(umin / stepM) * stepM; u < umax; u += stepM)
-      for (let v = Math.ceil(vmin / stepM) * stepM; v < vmax; v += stepM) {
-        if (!inside(map.outline, u, v)) continue;
-        const [gu, gv] = slopeAt(map, u, v);
-        const pct = Math.hypot(gu, gv) * 100;
-        const [x, y] = toPx(u, v);
-        if (pct < 0.4) {
-          ctx.beginPath();
-          ctx.arc(x, y, 1.5, 0, Math.PI * 2);
-          ctx.fill();
-          continue;
-        }
-        const n = Math.hypot(gu, gv);
-        const dx = -gu / n;
-        const dy = gv / n;
-        const len = scale * (0.55 + Math.min(pct, 5) * 0.12);
-        const [x0, y0, x1, y1] = [x - (dx * len) / 2, y - (dy * len) / 2, x + (dx * len) / 2, y + (dy * len) / 2];
-        ctx.beginPath();
-        ctx.moveTo(x0, y0);
-        ctx.lineTo(x1, y1);
-        ctx.stroke();
-        const hs = Math.max(3, scale * 0.2);
-        ctx.beginPath();
-        ctx.moveTo(x1 + dx * hs, y1 + dy * hs);
-        ctx.lineTo(x1 - dy * hs * 0.8, y1 + dx * hs * 0.8);
-        ctx.lineTo(x1 + dy * hs * 0.8, y1 - dx * hs * 0.8);
-        ctx.closePath();
-        ctx.fill();
-      }
-
-    // Slope in percent printed across the green like a green book: every four yards, set between
-    // the arrows, with a paper halo so it reads over the shading in sun.
-    const paper = css.getPropertyValue('--paper').trim() || '#f2efe6';
-    const numStep = 4 * YD;
-    ctx.font = `700 ${Math.max(11, Math.min(14, scale * 0.55))}px "Barlow Condensed", system-ui, sans-serif`;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.lineJoin = 'round';
-    for (let u = Math.ceil(umin / numStep) * numStep + YD; u < umax; u += numStep)
-      for (let v = Math.ceil(vmin / numStep) * numStep + YD; v < vmax; v += numStep) {
-        // Only where the whole number fits on the green, so none run over the outline.
-        const half = 14 / scale;
-        if (![[-half, 0], [half, 0], [0, half * 0.6], [0, -half * 0.6]].every(([du, dv]) => inside(map.outline, u + du, v + dv)))
-          continue;
-        const [gu, gv] = slopeAt(map, u, v);
-        const label = (Math.hypot(gu, gv) * 100).toFixed(1);
-        const [x, y] = toPx(u, v);
-        ctx.lineWidth = 3.5;
-        ctx.strokeStyle = paper;
-        ctx.strokeText(label, x, y);
-        ctx.fillStyle = ink;
-        ctx.fillText(label, x, y);
-      }
-
-    ctx.strokeStyle = ink;
-    ctx.lineWidth = 3.5;
-    ctx.lineJoin = 'round';
-    ctx.stroke(path);
-
-    if (flag && ball) {
-      const [fx, fy] = toPx(...flag);
-      const [bx, by] = toPx(...ball);
-      ctx.save();
-      ctx.setLineDash([6, 5]);
-      ctx.strokeStyle = ink;
-      ctx.lineWidth = 2.2;
-      ctx.beginPath();
-      ctx.moveTo(bx, by);
-      ctx.lineTo(fx, fy);
-      ctx.stroke();
-      ctx.restore();
-    }
-    if (ball) {
-      const [bx, by] = toPx(...ball);
-      ctx.beginPath();
-      ctx.arc(bx, by, 7, 0, Math.PI * 2);
-      ctx.fillStyle = '#ffffff';
-      ctx.fill();
-      ctx.strokeStyle = ink;
-      ctx.lineWidth = 2.2;
-      ctx.stroke();
-    }
-    if (flag) {
-      const [fx, fy] = toPx(...flag);
-      ctx.fillStyle = ink;
-      ctx.beginPath();
-      ctx.arc(fx, fy, 4, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = ink;
-      ctx.lineWidth = 2.2;
-      ctx.beginPath();
-      ctx.moveTo(fx, fy);
-      ctx.lineTo(fx, fy - 30);
-      ctx.stroke();
-      ctx.fillStyle = accent;
-      ctx.beginPath();
-      ctx.moveTo(fx, fy - 30);
-      ctx.lineTo(fx + 17, fy - 24);
-      ctx.lineTo(fx, fy - 18);
-      ctx.closePath();
-      ctx.fill();
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [map, scale, flag, ball, width]);
+  };
 
   const at = (e: PointerEvent<HTMLCanvasElement>): Pt => {
     const box = e.currentTarget.getBoundingClientRect();
-    return [umin + (e.clientX - box.left) / scale, vmax - (e.clientY - box.top) / scale];
+    return frame ? toGreen(frame, e.clientX - box.left, e.clientY - box.top) : [0, 0];
   };
-  const near = (p: Pt, q: Pt | null) => !!q && Math.hypot(p[0] - q[0], p[1] - q[1]) * scale < 26;
+  const near = (p: Pt, q: Pt | null) => !!q && !!frame && Math.hypot(p[0] - q[0], p[1] - q[1]) * frame.scale < 26;
   const put = (which: 'flag' | 'ball', p: Pt) => (which === 'flag' ? setFlag(p) : setBall(p));
 
   const down = (e: PointerEvent<HTMLCanvasElement>) => {
@@ -292,6 +226,11 @@ export function GreenSheet({
     if (target === 'flag' && !ball) setTarget('ball');
   };
 
+  const size = useMemo(() => greenSize(map), [map]);
+  const fallIn = useMemo(() => {
+    const { low, high } = relief(field, map.outline);
+    return (high - low) / 0.0254;
+  }, [field, map]);
   const read = flag && ball ? readLine(map, flag, ball) : null;
   const feet = read ? Math.max(1, Math.round(read.feet)) : 0;
   const prompt = !flag
@@ -303,20 +242,27 @@ export function GreenSheet({
         : 'Tap to move the flag. Drag either one.';
 
   return (
-    <Sheet title={title} onClose={onClose}>
+    <Sheet title={title} onClose={onClose} tall>
+      <div className="seg seg-quiet gm-views" role="group" aria-label="Page">
+        {VIEWS.map(([k, label]) => (
+          <button key={k} type="button" aria-pressed={view === k} onClick={() => pick(k)}>
+            {label}
+          </button>
+        ))}
+      </div>
       <div className="gm-wrap" ref={wrap}>
         <canvas
           ref={canvas}
           className="gm-canvas"
-          style={{ width: cw, height: ch }}
+          style={{ width: frame?.cw ?? 0, height: frame?.ch ?? 0 }}
           onPointerDown={down}
           onPointerMove={move}
           onPointerUp={up}
           role="img"
-          aria-label="Green map. Arrows run downhill. Tap to place the flag, then your ball."
+          aria-label="Green map, front at the bottom. Arrows run downhill. Tap to place the flag, then your ball."
         />
-        <span className="gm-front">Front</span>
       </div>
+      <GreenKey view={view} deep={size.deep} wide={size.wide} fallIn={fallIn} />
       <div className="gm-pick">
         {(['flag', 'ball'] as const).map((w) => (
           <button key={w} type="button" aria-pressed={target === w} onClick={() => setTarget(w)}>
@@ -385,17 +331,9 @@ export function GreenSheet({
           </button>
         )}
       </div>
-      <div className="gm-key" aria-label="Slope key">
-        {SHADES.map(([lim, col], i) => (
-          <span key={lim}>
-            <i style={{ background: col }} />
-            {i === SHADES.length - 1 ? `${SHADES[i - 1][0]}%+` : `${i === 0 ? 0 : SHADES[i - 1][0]}–${lim}%`}
-          </span>
-        ))}
-      </div>
       <p className="small muted gm-note">
-        Numbers are the slope in percent. Arrows run downhill. Each square is 1 yard. From {source} and OpenStreetMap
-        outlines; not checked against this green yet.
+        {NOTES[view]} Squares are 1 yard, and the numbers down the sides are yards from the front. From {source} and
+        OpenStreetMap outlines; not checked against this green yet.
       </p>
     </Sheet>
   );

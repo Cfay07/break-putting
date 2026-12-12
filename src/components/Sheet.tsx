@@ -32,12 +32,15 @@ export function Sheet({
   onClose,
   children,
   head,
+  tall,
 }: {
   title: string;
   onClose: () => void;
   children: ReactNode;
   /** A richer header in place of the plain title row. */
   head?: ReactNode;
+  /** Nearly the whole screen, for the green page, which needs its map and its read on screen together. */
+  tall?: boolean;
 }) {
   useEffect(() => {
     lockPage();
@@ -46,7 +49,7 @@ export function Sheet({
 
   return (
     <div className="sheet-backdrop" onClick={onClose} role="dialog" aria-modal="true" aria-label={title}>
-      <div className="sheet" onClick={(e) => e.stopPropagation()}>
+      <div className={tall ? 'sheet sheet-tall' : 'sheet'} onClick={(e) => e.stopPropagation()}>
         <div className="sheet-head">
           {head ?? <h3 className="sheet-title">{title}</h3>}
           <button type="button" className="pill-btn icon" aria-label="Close" onClick={onClose}>

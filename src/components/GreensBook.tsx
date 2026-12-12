@@ -79,7 +79,7 @@ export function GreensBook({ courseId, name, onClose }: { courseId?: string; nam
       {shown && set && (
         <GreenSheet
           map={shown}
-          title={open!.replace(/^(\D+)\s(\d+)$/, '$1 $2')}
+          title={/\D/.test(open!) ? open! : `Hole ${open}`}
           source={set.source}
           onClose={() => setOpen(null)}
         />
