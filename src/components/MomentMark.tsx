@@ -58,14 +58,16 @@ export function MomentMark({ kind }: { kind: MomentKind | 'oneputts' }) {
       );
     case 'eagle':
       return (
-        <svg width="32" height="28" viewBox="0 0 36 32" aria-hidden="true">
-          <path d="M16 15 C 12 10, 6 8, 1 9 L 4 11 L 1 13 L 5 14 L 2 16.5 L 8 16.5 C 11 17, 13 18, 15 20 Z" fill={INK} />
-          <path d="M20 15 C 24 10, 30 8, 35 9 L 32 11 L 35 13 L 31 14 L 34 16.5 L 28 16.5 C 25 17, 23 18, 21 20 Z" fill={INK} />
-          <ellipse cx="18" cy="19" rx="4.5" ry="7" fill={INK} />
-          <path d="M15 25 L18 31 L21 25 Z" fill={INK} />
-          <circle cx="18" cy="9.5" r="4.2" fill={PAPER} stroke={INK} strokeWidth="1.6" />
-          <path d="M20.8 9.8 L24 11.2 L20.8 12.6 Z" fill={COPPER} />
-          <circle cx="19.2" cy="8.6" r="0.9" fill={INK} />
+        <svg width="30" height="25" viewBox="0 0 34 28" aria-hidden="true">
+          <path
+            d="M2.5 23.1 C 4.3 19, 6.7 16, 9.5 14.1 L 5.9 14.7 C 8.7 10.5, 13.7 7.7, 19.9 7.7 C 21.8 7.7, 23.3 8.5, 24.1 9.9 L 21.1 11.9 L 22.9 15.9 C 18.1 16.3, 11.7 19, 2.5 23.1 Z"
+            fill={INK}
+          />
+          <path
+            d="M23.4 9.7 C 28.8 9.9, 32.3 13.1, 31.3 18.9 C 29 15.8, 26.4 14.8, 22.5 15.2 L 20.7 11.8 Z"
+            fill={COPPER}
+          />
+          <path d="M16.3 11.8 L 20.4 12.6 L 17.5 14.1 Z" fill={PAPER} />
         </svg>
       );
     case 'save':
